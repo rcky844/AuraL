@@ -42,6 +42,11 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
+      - name: Embed Entitlements with ldid
+        run: |
+          brew install ldid
+          ldid -SAura/Aura/Aura.entitlements "$RUNNER_TEMP/DerivedData/Build/Products/${{ inputs.configuration }}-iphoneos/Aura.app"
+
       - name: Package .app into Unsigned .ipa
         run: |
           mkdir -p $RUNNER_TEMP/Payload
