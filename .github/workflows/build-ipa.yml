@@ -33,7 +33,7 @@ jobs:
       - name: Build Unsigned App
         run: |
           xcodebuild build \
-            -workspace Aura.xcworkspace \
+            -project Aura.xcodeproj \
             -scheme Aura \
             -configuration ${{ inputs.configuration }} \
             -sdk iphoneos \
