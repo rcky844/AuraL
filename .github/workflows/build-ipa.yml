@@ -42,10 +42,23 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Embed Entitlements with ldid
+      - name: Embed Entitlements (Ad-Hoc Sign)
         run: |
-          brew install ldid
-          ldid -SAura/Aura/Aura.entitlements "$RUNNER_TEMP/DerivedData/Build/Products/${{ inputs.configuration }}-iphoneos/Aura.app"
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/${{ inputs.configuration }}-iphoneos/Aura.app"
+          ENTITLEMENTS_PATH="Aura/Aura/Aura.entitlements"
+
+          # Verify the entitlements file exists before signing
+          if [ ! -f "$ENTITLEMENTS_PATH" ]; then
+            echo "Error: Entitlements file not found at $ENTITLEMENTS_PATH"
+            find . -name "*.entitlements"
+            exit 1
+          fi
+
+          # Ad-hoc sign with entitlements (no Apple certificate needed)
+          codesign --force --sign - --entitlements "$ENTITLEMENTS_PATH" --timestamp=none "$APP_PATH"
+
+          # Verify entitlements were embedded
+          codesign -d --entitlements :- "$APP_PATH"
 
       - name: Package .app into Unsigned .ipa
         run: |
