@@ -36,7 +36,7 @@ struct AboutView: View {
             .padding(.bottom, 150 + BottomChrome.shared.cardInset)
         }
         .scrollIndicators(.hidden)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .navigationTitle("about")
         .navigationBarTitleDisplayMode(.inline)

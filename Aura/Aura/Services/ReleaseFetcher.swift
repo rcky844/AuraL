@@ -365,7 +365,7 @@ final class ReleaseFetcher {
             let began = Date()
             var best: [SoulseekPick.Candidate] = []
             while Date().timeIntervalSince(began) < Self.searchWindow {
-                try await Task.sleep(for: .seconds(1.5))
+                try await Task.auraSleep(seconds: 1.5)
                 guard let status = try? await client.getSearch(id: search.id),
                       let responses = try? await client.getSearchResponses(id: search.id) else { continue }
                 best = SoulseekPick.candidates(for: tracks, artist: release.artist.name,
@@ -416,7 +416,7 @@ final class ReleaseFetcher {
         var lastMove = Date()
         let limit = isLast ? Self.lastStallLimit : Self.stallLimit
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.auraSleep(seconds: 2)
             guard let groups = try? await client.getDownloads() else { continue }
             let transfers = Self.latest(groups, username: peer, files: Set(wanted.keys))
             let bytes = transfers.reduce(Int64(0)) { $0 + ($1.bytesTransferred ?? 0) }
@@ -479,7 +479,7 @@ final class ReleaseFetcher {
             }
             update(id) { _ in }
             // One search a fetch: cheap enough that the card goes the moment the song is in.
-            try? await Task.sleep(for: .seconds(10))
+            try? await Task.auraSleep(seconds: 10)
         }
     }
 
@@ -553,7 +553,7 @@ final class ReleaseFetcher {
 
     private func letReadyGo(_ id: String, after seconds: TimeInterval) {
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(max(0, seconds)))
+            try? await Task.auraSleep(seconds: max(0, seconds))
             guard self?.fetch(for: id)?.stage == .ready else { return }
             self?.fetches.removeAll { $0.id == id }
             self?.save()
@@ -564,7 +564,7 @@ final class ReleaseFetcher {
         update(id) { $0.stage = .failed; $0.failure = reason; $0.failedAt = Date() }
         AppLogger.shared.log("⬇️ Fetch of \(id) failed: \(reason)")
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.failedKept))
+            try? await Task.auraSleep(seconds: Self.failedKept)
             guard self?.fetch(for: id)?.stage == .failed else { return }
             self?.fetches.removeAll { $0.id == id }
             self?.save()
@@ -604,7 +604,7 @@ final class ReleaseFetcher {
         // Asleep, the app can't move the cards on: each goes once its step should be over,
         // rather than saying "Adding to your library" for hours.
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(24))
+            try? await Task.auraSleep(seconds: 24)
             guard let self, UIApplication.shared.applicationState == .background else { return }
             for fetch in self.fetches where fetch.isActive { self.activities.letGo(fetch) }
         }
@@ -706,7 +706,7 @@ private final class BackgroundGrace {
             MainActor.assumeIsolated { self.end() }
         }
         Task {
-            try? await Task.sleep(for: .seconds(seconds))
+            try? await Task.auraSleep(seconds: seconds)
             end()
         }
     }

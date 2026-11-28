@@ -174,7 +174,7 @@ struct NowPlayingView: View {
                 }
             }
             .ignoresSafeArea()
-            .toolbar(.hidden, for: .navigationBar)
+            .auraToolbarHidden()
             .toolbarBackground(.hidden, for: .navigationBar)
             .gesture(
                 DragGesture(minimumDistance: 30, coordinateSpace: .global)
@@ -239,20 +239,20 @@ struct NowPlayingView: View {
             }
         }
         // Opening the Duo with the phone's lyrics up would show them twice.
-        .onChange(of: queueInline) { _, open in if !open { queueScrolled = false } }
-        .onChange(of: lyricsBeside) { _, beside in
+        .auraOnChange(of: queueInline) { _, open in if !open { queueScrolled = false } }
+        .auraOnChange(of: lyricsBeside) { _, beside in
             if beside { showLyrics = false }
         }
         // Words found after all, by the second look: they take the column back.
-        .onChange(of: player.lyrics.isEmpty || player.lyricsAreInstrumental) { _, wordless in
+        .auraOnChange(of: player.lyrics.isEmpty || player.lyricsAreInstrumental) { _, wordless in
             if !wordless { wordlessQueue = false }
         }
-        .onChange(of: player.currentSong?.id) { oldId, newId in
+        .auraOnChange(of: player.currentSong?.id) { oldId, newId in
             previousSongId = oldId
             wordlessQueue = false
             if showLyrics && !queueInline {
                 Task {
-                    try? await Task.sleep(for: .milliseconds(500))
+                    try? await Task.auraSleep(milliseconds: 500)
                     if player.lyrics.isEmpty {
                         withAnimation(.easeInOut(duration: 0.35)) { showLyrics = false }
                     }
@@ -780,7 +780,7 @@ struct NowPlayingView: View {
         toolbarHideTask?.cancel()
         withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { toolbarRevealed = true }
         toolbarHideTask = Task {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.auraSleep(seconds: 3)
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.38, dampingFraction: 0.9)) { toolbarRevealed = false }
         }
@@ -1172,7 +1172,7 @@ struct NowPlayingView: View {
     private func scheduleDragDismiss() {
         dismissTask?.cancel()
         dismissTask = Task {
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.auraSleep(milliseconds: 250)
             guard !Task.isCancelled else { return }
             dismiss()
         }
@@ -1199,13 +1199,13 @@ struct NowPlayingView: View {
             player.isShowingNowPlaying = false
             if player.radioPlaylistName == name {
                 Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(400))
+                    try? await Task.auraSleep(milliseconds: 400)
                     player.pendingRadioOpen = true
                 }
             } else {
                 // In-memory radio was overwritten — search for saved playlist with this name
                 Task {
-                    try? await Task.sleep(for: .milliseconds(400))
+                    try? await Task.auraSleep(milliseconds: 400)
                     if let server = ServerManager.shared.currentServer,
                        let playlists = try? await SubsonicClient.shared.getPlaylists(server: server),
                        let saved = playlists.first(where: { $0.name == name }) {
@@ -1260,7 +1260,7 @@ struct NowPlayingView: View {
     /// A song with no words to show steps aside after 2s: the phone goes back to the
     /// artwork, the open Duo shows the queue beside the player.
     private func leaveWordless() async {
-        try? await Task.sleep(for: .seconds(2))
+        try? await Task.auraSleep(seconds: 2)
         guard !Task.isCancelled, !player.isLoadingLyrics,
               player.lyrics.isEmpty || player.lyricsAreInstrumental else { return }
         withAnimation(.easeInOut(duration: 0.35)) {
@@ -1386,7 +1386,7 @@ struct NowPlayingView: View {
                 } else if newPhase == .idle && isUserScrolling {
                     scrollReturnTask?.cancel()
                     scrollReturnTask = Task {
-                        try? await Task.sleep(for: .seconds(1))
+                        try? await Task.auraSleep(seconds: 1)
                         guard !Task.isCancelled else { return }
                         await MainActor.run {
                             isUserScrolling = false
@@ -1400,23 +1400,23 @@ struct NowPlayingView: View {
                 updateLyricIndices()
                 scrollToSungLine(proxy)
             }
-            .onChange(of: player.lyricsTime) { _, _ in
+            .auraOnChange(of: player.lyricsTime) { _, _ in
                 updateLyricIndices()
             }
-            .onChange(of: player.lyrics.count) { _, _ in
+            .auraOnChange(of: player.lyrics.count) { _, _ in
                 updateLyricIndices()
             }
-            .onChange(of: currentLyricId) { _, newId in
+            .auraOnChange(of: currentLyricId) { _, newId in
                 guard newId != nil, !isUserScrolling else { return }
                 withAnimation(.easeInOut(duration: 0.4)) { scrollToSungLine(proxy) }
             }
             // The first line beginning takes the sheet from its top to the centre.
-            .onChange(of: nearestLineIndex == nil) { _, _ in
+            .auraOnChange(of: nearestLineIndex == nil) { _, _ in
                 guard !isUserScrolling else { return }
                 withAnimation(.easeInOut(duration: 0.4)) { scrollToSungLine(proxy) }
             }
             // A new song's words: the list keeps its offset, which is the end of the song before.
-            .onChange(of: player.lyrics.first?.id) { _, _ in
+            .auraOnChange(of: player.lyrics.first?.id) { _, _ in
                 Task { @MainActor in
                     await Task.yield()  // the new lines have to be laid out to be scrolled to
                     guard !isUserScrolling else { return }
@@ -1431,8 +1431,8 @@ struct NowPlayingView: View {
             // Translations shown, hidden or arriving change every line's height, and the
             // list keeps its offset: the line being sung drifted off the centre, then was
             // brought back in a second movement.
-            .onChange(of: appSettings.translateLyrics) { _, _ in recenterLyrics(proxy) }
-            .onChange(of: translator.lines.count) { _, _ in
+            .auraOnChange(of: appSettings.translateLyrics) { _, _ in recenterLyrics(proxy) }
+            .auraOnChange(of: translator.lines.count) { _, _ in
                 if appSettings.translateLyrics { recenterLyrics(proxy) }
             }
         }
@@ -1982,11 +1982,11 @@ struct SongActionsRow: View, Equatable {
         }
         .accessibilityLabel(player.isTogglingFavorite ? "Saving favourite"
                             : (isStarred ? "Remove from favourites" : "Add to favourites"))
-        .onChange(of: player.favoriteCelebration) { _, _ in
+        .auraOnChange(of: player.favoriteCelebration) { _, _ in
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation(.spring(response: 0.28, dampingFraction: 0.45)) { heartPop = true }
             Task {
-                try? await Task.sleep(for: .milliseconds(220))
+                try? await Task.auraSleep(milliseconds: 220)
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { heartPop = false }
             }
         }
@@ -2059,7 +2059,7 @@ struct SongActionsRow: View, Equatable {
                 ReleaseFetcher.shared.get(preview: song)
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.45)) { heartPop = true }
                 Task {
-                    try? await Task.sleep(for: .milliseconds(220))
+                    try? await Task.auraSleep(milliseconds: 220)
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { heartPop = false }
                 }
             }

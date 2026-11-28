@@ -282,7 +282,7 @@ struct LibraryFoundView: View {
         // public demo) left the screen on grey blocks. Late covers and count still come in.
         await withTaskGroup(of: Void.self) { group in
             group.addTask { _ = await images.value }
-            group.addTask { try? await Task.sleep(for: .seconds(6)) }
+            group.addTask { try? await Task.auraSleep(seconds: 6) }
             await group.next()
             group.cancelAll()
         }

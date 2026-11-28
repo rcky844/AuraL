@@ -112,15 +112,15 @@ struct Marquee<Content: View>: View {
         startOver()
         let travel = Double(overflow / speed)
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(startPause))
+            try? await Task.auraSleep(seconds: startPause)
             guard !Task.isCancelled else { return }
             withAnimation(.linear(duration: travel)) { offset = -overflow }
 
-            try? await Task.sleep(for: .seconds(travel + endPause))
+            try? await Task.auraSleep(seconds: travel + endPause)
             guard !Task.isCancelled else { return }
             withAnimation(.linear(duration: travel)) { offset = 0 }
 
-            try? await Task.sleep(for: .seconds(travel))
+            try? await Task.auraSleep(seconds: travel)
         }
     }
 

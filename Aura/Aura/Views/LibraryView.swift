@@ -51,7 +51,7 @@ struct LibraryView: View {
                 }
             }
             .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .auraScrollContentBackgroundHidden()
             .scrollIndicators(.hidden)
             .endsAboveBottomChrome()
             // Paints the page itself, with the glow at its top.
@@ -105,12 +105,12 @@ struct LibraryView: View {
             if Shot.name == "downloads", navPath.isEmpty { navPath.append(LibraryCategory.downloaded) }
             #endif
         }
-        .onChange(of: player.pendingArtistId) { _, _ in consumePendingArtist() }
-        .onChange(of: player.pendingAlbumId) { _, _ in consumePendingAlbum() }
-        .onChange(of: player.pendingFavoritesOpen) { _, _ in consumePendingFavorites() }
-        .onChange(of: player.pendingGenreName) { _, _ in consumePendingGenre() }
-        .onChange(of: player.pendingRecentlyPlayedOpen) { _, _ in consumePendingRecentlyPlayed() }
-        .onChange(of: player.pendingFrequentlyPlayedOpen) { _, _ in consumePendingFrequentlyPlayed() }
+        .auraOnChange(of: player.pendingArtistId) { _, _ in consumePendingArtist() }
+        .auraOnChange(of: player.pendingAlbumId) { _, _ in consumePendingAlbum() }
+        .auraOnChange(of: player.pendingFavoritesOpen) { _, _ in consumePendingFavorites() }
+        .auraOnChange(of: player.pendingGenreName) { _, _ in consumePendingGenre() }
+        .auraOnChange(of: player.pendingRecentlyPlayedOpen) { _, _ in consumePendingRecentlyPlayed() }
+        .auraOnChange(of: player.pendingFrequentlyPlayedOpen) { _, _ in consumePendingFrequentlyPlayed() }
     }
 
     // MARK: - Pending deep-link consumption
@@ -133,7 +133,7 @@ struct LibraryView: View {
         if !navPath.isEmpty {
             navPath = NavigationPath()
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(350))
+                try? await Task.auraSleep(milliseconds: 350)
                 guard !Task.isCancelled else { return }
                 navPath.append(DeepLinkArtist(id: id))
             }
@@ -360,7 +360,7 @@ struct GenresListView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
             } else if loadFailed && genres.isEmpty {
@@ -386,7 +386,7 @@ struct GenresListView: View {
                     .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
                 .endsAboveBottomChrome()
@@ -437,7 +437,7 @@ struct GenreSongsView: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
             } else {
@@ -460,7 +460,7 @@ struct GenreSongsView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
                 .endsAboveBottomChrome()
@@ -562,7 +562,7 @@ struct ArtistsFullListView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
             } else if loadFailed && allArtists.isEmpty {
@@ -593,7 +593,7 @@ struct ArtistsFullListView: View {
                     .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
                 .endsAboveBottomChrome()

@@ -78,7 +78,7 @@ struct AuraApp: App {
                     .tint(appSettings.activeTheme.accentColor)
                     .environment(\.appAccentColor, appSettings.activeTheme.accentColor)
                     .onOpenURL { AuraURL.open($0) }
-                    .onChange(of: scenePhase) { oldPhase, newPhase in
+                    .auraOnChange(of: scenePhase) { oldPhase, newPhase in
                         // No auto-open of NowPlayingView on return from background.
                         // Dynamic Island / Control Center / Lock Screen taps already
                         // trigger isShowingNowPlaying via remote command handlers.
@@ -107,14 +107,14 @@ struct AuraApp: App {
                             }
                         }
                     }
-                    .onChange(of: appSettings.offlineMode) { _, offline in
+                    .auraOnChange(of: appSettings.offlineMode) { _, offline in
                         if offline { audioPlayer.refillWithDownloadsIfNothingAhead() }
                     }
-                    .onChange(of: appSettings.activeTheme) { _, _ in
+                    .auraOnChange(of: appSettings.activeTheme) { _, _ in
                         applyThemeAppearance()
                         forceUIKitRefresh()
                     }
-                    .onChange(of: appSettings.appAccentColor) { _, accent in
+                    .auraOnChange(of: appSettings.appAccentColor) { _, accent in
                         // Not for a custom colour: it's set from inside the colour picker,
                         // and re-mounting the window's views under it would close it.
                         if accent != .custom { forceUIKitRefresh() }
@@ -160,12 +160,12 @@ struct AuraApp: App {
                 SpokenRequestHandler.prepare(ask: !onboarding)
                 // Wordmark finishes its entrance at ~1.5s (0.3s delay + 1.2s ease); hold a
                 // beat past that, then fade. 2.5s felt draggy.
-                try? await Task.sleep(for: .seconds(1.8))
+                try? await Task.auraSleep(seconds: 1.8)
                 if isFirstLaunchFlow {
                     // First launch: show onboarding immediately, keep splash behind it
                     showOnboarding = true
                     // Small delay then fade splash so onboarding aurora is seamless
-                    try? await Task.sleep(for: .seconds(0.3))
+                    try? await Task.auraSleep(seconds: 0.3)
                     showSplash = false
                 } else {
                     showSplash = false

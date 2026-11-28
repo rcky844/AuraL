@@ -101,7 +101,7 @@ struct HomeView: View {
         NavigationStack(path: $navPath) {
             Group {
                     if let loadError, !hasHomeContent, !isLoading {
-                        ContentUnavailableView {
+                        auraContentUnavailable {
                             Label(loadError, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
                         } description: {
                             Text("Check your connection or server, then try again.")
@@ -129,7 +129,7 @@ struct HomeView: View {
                 }
             // The page, the glow at its top, and the cutting mat drawn over both.
             .tabRootCanvas(grid: true)
-            .toolbar(.hidden, for: .navigationBar)
+            .auraToolbarHidden()
             .sheet(item: $addingToPlaylist) { AddToPlaylistView(song: $0) }
             .auraSettledNavigationDestination(for: Album.self) { AlbumDetailView(albumId: $0.id) }
             .auraSettledNavigationDestination(for: Artist.self) { ArtistDetailView(artistId: $0.id, artistName: $0.name, coverArt: $0.coverArt) }
@@ -158,7 +158,7 @@ struct HomeView: View {
                 QueueView()
             }
         }
-        .onChange(of: player.pendingWrappedPeriod) { _, period in
+        .auraOnChange(of: player.pendingWrappedPeriod) { _, period in
             // Tapping the "Wrapped • …" source on Now Playing brings us here.
             guard let period else { return }
             player.pendingWrappedPeriod = nil
@@ -166,11 +166,11 @@ struct HomeView: View {
             Task { @MainActor in
                 // Push once Now Playing has finished dismissing — otherwise the root
                 // flashes and a second copy stacks behind it.
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await Task.auraSleep(milliseconds: 250)
                 navPath.append(HomeRoute.wrapped(period))
             }
         }
-        .onChange(of: player.pendingMixId) { _, newId in
+        .auraOnChange(of: player.pendingMixId) { _, newId in
             // Tapping a "mix" source on Now Playing brings us here — open that mix.
             guard let id = newId else { return }
             player.pendingMixId = nil
@@ -180,7 +180,7 @@ struct HomeView: View {
             if !navPath.isEmpty { navPath = NavigationPath() }
             Task { @MainActor in
                 // Push while Now Playing is still dismissing → no root flash, no duplicate.
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await Task.auraSleep(milliseconds: 250)
                 navPath.append(mix)
             }
         }
@@ -200,7 +200,7 @@ struct HomeView: View {
             await mixRefresh
             await radarRefresh
         }
-        .onChange(of: serverManager.currentServer?.id) { _, newId in
+        .auraOnChange(of: serverManager.currentServer?.id) { _, newId in
             // Server switched: clear the previous server's content immediately, then show
             // the NEW server's own cached home if we have it, otherwise a loading skeleton
             // — never the old server's data, never a black screen.
@@ -749,7 +749,7 @@ struct HomeView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .scrollDisabled(true)
                 .frame(height: CGFloat(songsToShow.count) * rowHeight)
             }

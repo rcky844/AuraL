@@ -83,7 +83,7 @@ struct LyricsSyncView: View {
         #endif
         .task(id: song.coverArt) { await loadBackdrop() }
         // Another song's lyrics would be timed against this one's.
-        .onChange(of: player.currentSong?.id) { _, id in
+        .auraOnChange(of: player.currentSong?.id) { _, id in
             if id != song.id { dismiss() }
         }
         .alert(savedLocally ? savedHereOnly : "Not saved",
@@ -243,7 +243,7 @@ struct LyricsSyncView: View {
                                        .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
-            .onChange(of: armed, initial: true) { _, line in
+            .auraOnChange(of: armed, initial: true) { _, line in
                 guard let line else { return }
                 withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(line, anchor: .center) }
             }

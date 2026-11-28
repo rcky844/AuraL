@@ -441,7 +441,7 @@ struct ArtistAllSongsView: View {
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .scrollIndicators(.hidden)
         .navigationTitle("Songs by \(artistName)")
@@ -462,7 +462,7 @@ extension View {
     /// An artist page's list under its hero, online or offline alike.
     func artistHeroPage(_ scroll: Binding<ArtistHeroScroll>, title: String) -> some View {
         listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .auraScrollContentBackgroundHidden()
             .scrollIndicators(.hidden)
             // The hero runs up under the status bar and the floating buttons, so the list opts
             // out of the top safe area and starts at the very top of the screen — the move the

@@ -34,7 +34,7 @@ struct FetchProgressBanner: View {
         FetchDeck(items: items, selected: $selected, openDownloads: openDownloads)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .padding(.bottom, items.isEmpty ? 0 : bottomGap)
-            .onChange(of: items.map(\.id)) { old, new in
+            .auraOnChange(of: items.map(\.id)) { old, new in
                 withAnimation(FetchDeck.settle) {
                     // One just asked for comes to the front; one that's gone hands the front
                     // over to its neighbour.

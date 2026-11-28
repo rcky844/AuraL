@@ -25,7 +25,7 @@ struct RecentlyPlayedSongsView: View {
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .scrollIndicators(.hidden)
         .navigationTitle("Recently Played")
@@ -39,7 +39,7 @@ struct RecentlyPlayedSongsView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
             }

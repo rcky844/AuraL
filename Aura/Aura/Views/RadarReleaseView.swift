@@ -61,7 +61,7 @@ struct RadarReleaseView: View {
                 // Closes the list as it does an album's.
                 ListSummaryRow(text: meta)
             } else if unreachable {
-                ContentUnavailableView {
+                auraContentUnavailable {
                     Label("Deezer couldn't be reached", systemImage: "wifi.exclamationmark")
                 } description: {
                     Text("Pull down to try again.")
@@ -79,7 +79,7 @@ struct RadarReleaseView: View {
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint))
         .scrollIndicators(.hidden)
         .navigationTitle("")

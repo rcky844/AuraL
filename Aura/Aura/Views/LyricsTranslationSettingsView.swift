@@ -44,7 +44,7 @@ struct LyricsTranslationSettingsView: View {
             }
 
             Section {
-                LabeledContent("Translated Into", value: targetName)
+                auraLabeledContent("Translated Into", value: targetName)
             } footer: {
                 Text(Self.onMac ? LocalizedStringKey("Your Mac's language. Songs already in it aren't translated.") : LocalizedStringKey("Your iPhone's language. Songs already in it aren't translated."))
             }

@@ -270,7 +270,7 @@ struct PlaylistsView: View {
                     if isLoading {
                         loadingPlaceholder
                     } else if playlists.isEmpty {
-                        ContentUnavailableView("No Playlists",
+                        auraContentUnavailable("No Playlists",
                             systemImage: "music.note.list",
                             description: Text("Create playlists on your server"))
                             .padding(.top, 100)
@@ -375,7 +375,7 @@ struct PlaylistsView: View {
             }
             .auraSettledNavigationDestination(for: PlaylistDeepLink.self) { detail(for: $0.id) }
             .offlineDestinations()
-            .onChange(of: downloadSignature, initial: true) {
+            .auraOnChange(of: downloadSignature, initial: true) {
                 downloadedIds = PlaylistFilterContext.downloadedPlaylistIds()
             }
             .onAppear {
@@ -387,12 +387,12 @@ struct PlaylistsView: View {
                 if let id = player.pendingPlaylistId {
                     player.pendingPlaylistId = nil
                     Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(300))
+                        try? await Task.auraSleep(milliseconds: 300)
                         navPath.append(PlaylistDeepLink(id: id))
                     }
                 }
             }
-            .onChange(of: player.pendingPlaylistId) { _, newId in
+            .auraOnChange(of: player.pendingPlaylistId) { _, newId in
                 guard let id = newId else { return }
                 player.pendingPlaylistId = nil
                 // Pop to root first so tapping the source doesn't stack a duplicate when
@@ -400,14 +400,14 @@ struct PlaylistsView: View {
                 if !navPath.isEmpty { navPath = NavigationPath() }
                 // Delay to ensure NavigationStack is active after tab switch / fullScreenCover dismiss
                 Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(500))
+                    try? await Task.auraSleep(milliseconds: 500)
                     navPath.append(PlaylistDeepLink(id: id))
                 }
             }
             .auraSettledNavigationDestination(for: RadioNavLink.self) { _ in
                 RadioPlaylistView()
             }
-            .onChange(of: player.isShowingRadioPlaylist) { _, newValue in
+            .auraOnChange(of: player.isShowingRadioPlaylist) { _, newValue in
                 if newValue {
                     player.isShowingRadioPlaylist = false
                     // Push onto current navPath so back returns to wherever the user was
@@ -747,7 +747,7 @@ struct PlaylistsView: View {
 
         // Actually delete from server after a delay (undo window)
         Task {
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.auraSleep(seconds: 5)
             // If not undone, actually delete
             if !recentlyDeletedPlaylists.isEmpty {
                 guard let server = serverManager.currentServer else { return }

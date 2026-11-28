@@ -166,7 +166,7 @@ struct PlaylistDetailView: View {
                         .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(ArtworkCanvas(coverArt: playlist.coverArt))
                 .scrollIndicators(.hidden)
             } else if isLoading {
@@ -183,7 +183,7 @@ struct PlaylistDetailView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
             } else {
@@ -273,7 +273,7 @@ struct PlaylistDetailView: View {
             }
         }
         .photosPicker(isPresented: $showCoverPicker, selection: $selectedPhoto, matching: .images)
-        .onChange(of: selectedPhoto) { _, newItem in
+        .auraOnChange(of: selectedPhoto) { _, newItem in
             handlePhotoPicked(newItem)
         }
     }
@@ -327,7 +327,7 @@ struct PlaylistDetailView: View {
             if let earlier {
                 try? await PlaylistEditQueue.shared.remove([earlier.song.id], at: [earlier.index], from: playlistId)
             }
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.auraSleep(seconds: 4)
             guard !Task.isCancelled else { return }
             // Commit removal to server
             await commitRemoval(song, at: index)
@@ -387,7 +387,7 @@ struct PlaylistDetailView: View {
     /// Shown when the playlist couldn't be loaded (e.g. the server is
     /// unreachable) so navigating in never leaves a blank screen.
     private var loadFailedView: some View {
-        ContentUnavailableView {
+        auraContentUnavailable {
             Label("Couldn't load playlist",
                   systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
         } description: {
@@ -763,7 +763,7 @@ struct AddSongsSheet: View {
                 guard !text.isEmpty else { results = []; return }
                 isSearching = true
                 defer { isSearching = false }
-                try? await Task.sleep(for: .milliseconds(300))
+                try? await Task.auraSleep(milliseconds: 300)
                 guard !Task.isCancelled, let server = serverManager.currentServer else { return }
                 let found = try? await SubsonicClient.shared.search3(server: server, query: text,
                                                                      artistCount: 0, albumCount: 0, songCount: 40)

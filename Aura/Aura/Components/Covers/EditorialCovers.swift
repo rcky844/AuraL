@@ -224,7 +224,7 @@ struct EditorialMixCover: View {
                 // away for a few seconds once its quota is reached, and a cover left flat
                 // stayed flat until the app was reopened.
                 for pause in [0, 8, 30] {
-                    if pause > 0 { try? await Task.sleep(for: .seconds(pause)) }
+                    if pause > 0 { try? await Task.auraSleep(seconds: pause) }
                     guard !Task.isCancelled else { return }
                     if let result = await MixCoverArt.load(spec), !Task.isCancelled {
                         loaded = (spec.taskKey, result)

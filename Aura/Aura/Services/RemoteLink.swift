@@ -643,7 +643,7 @@ struct PlayingElsewhereRow: View {
             #endif
         }
         }
-        .onChange(of: link.playingElsewhere?.name) { _, name in
+        .auraOnChange(of: link.playingElsewhere?.name) { _, name in
             if name != dismissed { dismissed = nil }
         }
     }

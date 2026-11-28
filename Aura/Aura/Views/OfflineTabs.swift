@@ -51,7 +51,7 @@ struct OfflineHomeView: View {
                     .padding(.bottom, 15 - 24)
 
                     if library.songs.isEmpty {
-                        ContentUnavailableView(
+                        auraContentUnavailable(
                             "Nothing on This iPhone Yet",
                             systemImage: "arrow.down.circle",
                             description: Text("Download songs, albums or playlists while you're online, and they'll be here.")
@@ -68,14 +68,14 @@ struct OfflineHomeView: View {
             .ignoresSafeArea(.container, edges: .top)
             .contentMargins(.top, TabChrome.contentTop, for: .scrollContent)
             .tabRootCanvas(grid: true)
-            .toolbar(.hidden, for: .navigationBar)
+            .auraToolbarHidden()
             .offlineDestinations()
         }
         .onAppear {
             library.refresh()
             consumePendingMix()
         }
-        .onChange(of: player.pendingMixId) { _, _ in consumePendingMix() }
+        .auraOnChange(of: player.pendingMixId) { _, _ in consumePendingMix() }
     }
 
     /// A mix Now Playing was playing from, opened here.
@@ -262,7 +262,7 @@ struct OfflineSearchView: View {
                 ListEndSpacer().clearRow()
             }
             .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .auraScrollContentBackgroundHidden()
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
             .tabRootGlass(scrollY: $scrollY)

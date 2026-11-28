@@ -442,7 +442,7 @@ struct SlskdSearchView: View {
 
                 // Poll for results
                 for i in 0..<20 {
-                    try await Task.sleep(for: .seconds(i < 5 ? 1.0 : 2.0))
+                    try await Task.auraSleep(seconds: i < 5 ? 1.0 : 2.0)
                     if Task.isCancelled { return }
 
                     let status = try await SlskdClient.shared.getSearch(id: search.id)
@@ -477,7 +477,7 @@ struct SlskdSearchView: View {
     private func scheduleCleanup(searchId: String) {
         cleanupTask?.cancel()
         cleanupTask = Task {
-            try? await Task.sleep(for: .seconds(300)) // 5 minutes
+            try? await Task.auraSleep(seconds: 300) // 5 minutes
             if Task.isCancelled { return }
             try? await SlskdClient.shared.deleteSearch(id: searchId)
         }
@@ -740,7 +740,7 @@ struct SlskdDownloadsView: View {
         #endif
         .scrollIndicators(.hidden)
         .refreshable { await loadDownloads() }
-        .onChange(of: isVisible) { _, visible in
+        .auraOnChange(of: isVisible) { _, visible in
             if visible {
                 // Refresh immediately when switching to Downloads tab
                 Task { await loadDownloads() }
@@ -756,7 +756,7 @@ struct SlskdDownloadsView: View {
         pollTask?.cancel()
         pollTask = Task {
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3))
+                try? await Task.auraSleep(seconds: 3)
                 if Task.isCancelled { break }
                 await loadDownloads()
             }

@@ -83,9 +83,9 @@ struct ServerDetailView: View {
             loaded = true
         }
         // Saved as it's typed: no button to find at the bottom of the page.
-        .onChange(of: editedName) { _, _ in save() }
-        .onChange(of: editedLocalURL) { _, _ in save() }
-        .onChange(of: editedHeaders) { _, _ in save() }
+        .auraOnChange(of: editedName) { _, _ in save() }
+        .auraOnChange(of: editedLocalURL) { _, _ in save() }
+        .auraOnChange(of: editedHeaders) { _, _ in save() }
         // The address and headers are tried once, on leaving, not at every keystroke.
         .onDisappear {
             if changed, serverManager.currentServer?.id == server.id {

@@ -215,7 +215,7 @@ struct QueueView: View {
         .animation(.smooth(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
         .animation(.smooth(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
         .scrollIndicators(.hidden)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .onDisappear { undoTimer?.invalidate() }
         .overlay(alignment: .bottom) {
             if undoQueue != nil {
@@ -326,7 +326,7 @@ extension QueueView {
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
-            .scrollContentBackground(.hidden)
+            .auraScrollContentBackgroundHidden()
             // Rows fade out under the head as they scroll up and at the foot (Now Playing's
             // mask); a margin as tall as each fade lets the first and last rows rest clear of it.
             .contentMargins(.top, 12, for: .scrollContent)

@@ -321,7 +321,7 @@ final class ServerManager {
             if !reachable, hasNetwork {
                 // The first request after a wake often fails while Wi-Fi or the VPN comes
                 // back up; one more try, a moment later, before calling it offline.
-                try? await Task.sleep(for: .seconds(1.5))
+                try? await Task.auraSleep(seconds: 1.5)
                 reachable = await testConnection(timeout: openCheckTimeout)
             }
         }
@@ -341,7 +341,7 @@ final class ServerManager {
     private func waitForFirstPath() async {
         var waits = 0
         while !pathKnown && waits < 20 {
-            try? await Task.sleep(for: .milliseconds(50))
+            try? await Task.auraSleep(milliseconds: 50)
             waits += 1
         }
     }
@@ -392,7 +392,7 @@ final class ServerManager {
     private func goOfflineIfNetworkStaysLost() {
         lostNetworkTask?.cancel()
         lostNetworkTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(self?.lostNetworkGrace ?? 10))
+            try? await Task.auraSleep(seconds: self?.lostNetworkGrace ?? 10)
             guard let self, !Task.isCancelled, !self.hasNetwork else { return }
             if let manualDate = self.manualOnlineDate,
                Date().timeIntervalSince(manualDate) < self.manualOnlineGracePeriod { return }

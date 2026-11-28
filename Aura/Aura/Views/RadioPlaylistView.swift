@@ -126,7 +126,7 @@ struct RadioPlaylistView: View {
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint?.seed == radioSeed?.id ? tint?.color : nil))
         .task(id: radioSeed?.id) {
             guard let seed = radioSeed else { return }
@@ -226,7 +226,7 @@ struct NonstopView: View {
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint))
         .task(id: player.nonstopCoverArtists?.first?.id) {
             guard let lead = player.nonstopCoverArtists?.first ?? songs.first.flatMap(CoverArtists.lead(of:)) else { return }
@@ -275,7 +275,7 @@ struct SaveAsPlaylistButton: View {
         }
         .buttonStyle(.borderless)
         .disabled(isSaving || isSaved)
-        .onChange(of: isSaving, initial: true) { _, saving in
+        .auraOnChange(of: isSaving, initial: true) { _, saving in
             guard saving else { breathing = false; return }
             withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { breathing = true }
         }

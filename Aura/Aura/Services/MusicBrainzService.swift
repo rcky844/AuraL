@@ -212,7 +212,7 @@ actor MusicBrainzService {
             AppLogger.shared.log("🎵 MusicBrainz: Found recording '\(recording.title ?? "?")' id=\(recording.id)")
 
             // Step 2: Fetch recording details with artist-rels AND work-rels (composers are on works!)
-            try await Task.sleep(for: .milliseconds(1100))
+            try await Task.auraSleep(milliseconds: 1100)
 
             let incParams = "artist-rels+work-rels+recording-rels+isrcs+tags+releases"
             guard let detailURL = URL(string: "\(baseURL)/recording/\(recording.id)?inc=\(incParams)&fmt=json") else { return nil }
@@ -231,7 +231,7 @@ actor MusicBrainzService {
 
                     // Work relations — follow the work to get composer/writer info
                     if rel.targetType == "work", let workRef = rel.work {
-                        try await Task.sleep(for: .milliseconds(1100))
+                        try await Task.auraSleep(milliseconds: 1100)
                         await fetchWorkCredits(workId: workRef.id, into: &credits)
                     }
                 }
@@ -243,7 +243,7 @@ actor MusicBrainzService {
                 credits.releaseCountry = release.country
 
                 // Fetch label info from release
-                try await Task.sleep(for: .milliseconds(1100))
+                try await Task.auraSleep(milliseconds: 1100)
                 await fetchReleaseLabel(releaseId: release.id, into: &credits)
             }
 
@@ -281,7 +281,7 @@ actor MusicBrainzService {
 
         if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 503 {
             // Rate limited, retry after delay
-            try await Task.sleep(for: .seconds(2))
+            try await Task.auraSleep(seconds: 2)
             let (retryData, _) = try await URLSession.shared.data(for: request)
             return try JSONDecoder().decode(T.self, from: retryData)
         }

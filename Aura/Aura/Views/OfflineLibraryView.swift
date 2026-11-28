@@ -124,7 +124,7 @@ struct OfflineLibraryView: View {
                 ListEndSpacer().clearRow()
             }
             .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .auraScrollContentBackgroundHidden()
             .scrollIndicators(.hidden)
             .tabRootGlass(scrollY: $scrollY)
             .offlineDestinations()
@@ -133,13 +133,13 @@ struct OfflineLibraryView: View {
             library.refresh()
             consumePending()
         }
-        .onChange(of: scenePhase) { _, phase in
+        .auraOnChange(of: scenePhase) { _, phase in
             if phase == .active { library.refresh() }
         }
-        .onChange(of: player.pendingArtistId) { _, _ in consumePending() }
-        .onChange(of: player.pendingAlbumId) { _, _ in consumePending() }
-        .onChange(of: player.pendingGenreName) { _, _ in consumePending() }
-        .onChange(of: player.pendingFavoritesOpen) { _, _ in consumePending() }
+        .auraOnChange(of: player.pendingArtistId) { _, _ in consumePending() }
+        .auraOnChange(of: player.pendingAlbumId) { _, _ in consumePending() }
+        .auraOnChange(of: player.pendingGenreName) { _, _ in consumePending() }
+        .auraOnChange(of: player.pendingFavoritesOpen) { _, _ in consumePending() }
     }
 
     static func route(for category: LibraryCategory) -> OfflineRoute? {
@@ -192,7 +192,7 @@ struct OfflineSongsPage: View {
         let songs = library.songs(of: list)
         List {
             if songs.isEmpty {
-                ContentUnavailableView(emptyTitle, systemImage: "music.note",
+                auraContentUnavailable(emptyTitle, systemImage: "music.note",
                                        description: Text("Download songs while you're online, and they'll be here."))
                     .padding(.top, 60)
                     .clearRow()
@@ -212,7 +212,7 @@ struct OfflineSongsPage: View {
             ListEndSpacer(height: 60).clearRow()
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .scrollIndicators(.hidden)
         .navigationTitle(list.title)
@@ -295,7 +295,7 @@ struct OfflineArtistsPage: View {
             ListEndSpacer(height: 60).clearRow()
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .scrollIndicators(.hidden)
         .navigationTitle("Artists")
@@ -325,7 +325,7 @@ struct OfflineGenresPage: View {
             ListEndSpacer(height: 60).clearRow()
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .scrollIndicators(.hidden)
         .navigationTitle("Genres")
@@ -350,7 +350,7 @@ struct OfflineMixDetailView: View {
             ListEndSpacer().clearRow()
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .scrollIndicators(.hidden)
         .background(Color.themeBg)
         .navigationTitle(mix.title)
@@ -576,7 +576,7 @@ private extension View {
     /// pages' — the name is under the cover already.
     func offlinePage(title: String, coverArt: String?) -> some View {
         listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .auraScrollContentBackgroundHidden()
             .scrollIndicators(.hidden)
             .background(ArtworkCanvas(coverArt: coverArt))
             .navigationBarTitleDisplayMode(.inline)

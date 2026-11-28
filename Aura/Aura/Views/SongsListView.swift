@@ -278,7 +278,7 @@ struct SongsListView: View {
         // out before the scroll, or scrollTo silently no-ops on an unknown id.
         displayLimit = target + 44
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(30))
+            try? await Task.auraSleep(milliseconds: 30)
             proxy.scrollTo(target, anchor: .top)
         }
     }
@@ -301,10 +301,10 @@ struct SongsListView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .scrollIndicators(.hidden)
             } else if songs.isEmpty, let loadError {
-                ContentUnavailableView {
+                auraContentUnavailable {
                     Label(loadError, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
                 } description: {
                     Text("Check your connection or server, then try again.")
@@ -317,7 +317,7 @@ struct SongsListView: View {
                     .buttonStyle(.borderedProminent)
                 }
             } else if songs.isEmpty {
-                ContentUnavailableView("No Songs",
+                auraContentUnavailable("No Songs",
                     systemImage: "music.note",
                     description: Text("No songs found"))
             } else {
@@ -423,7 +423,7 @@ struct SongsListView: View {
                     }
 
                     if sortedSongs.isEmpty, !searchText.isEmpty {
-                        ContentUnavailableView.search(text: searchText)
+                        auraContentUnavailableSearch(text: searchText)
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                     }
@@ -441,7 +441,7 @@ struct SongsListView: View {
                         .listRowSeparator(.hidden)
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
                 .overlay(alignment: .trailing) {
@@ -523,23 +523,23 @@ struct SongsListView: View {
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic),
                     prompt: Text("Search these songs"))
         .onAppear { resort() }
-        .onChange(of: sortOrder) { _, _ in
+        .auraOnChange(of: sortOrder) { _, _ in
             displayLimit = 44
             resort()
         }
-        .onChange(of: sortAscending) { _, _ in resort() }
-        .onChange(of: isStreaming) { _, _ in
+        .auraOnChange(of: sortAscending) { _, _ in resort() }
+        .auraOnChange(of: isStreaming) { _, _ in
             resort()
             if !isStreaming { SongLanguages.shared.detect(songs) }
         }
         // Languages are told once the list is whole, not on every page of a streaming library.
         .task(id: songs.count) { if !isStreaming { SongLanguages.shared.detect(songs) } }
-        .onChange(of: SongLanguages.shared.codes.count) { _, _ in resort() }
-        .onChange(of: language) { _, _ in
+        .auraOnChange(of: SongLanguages.shared.codes.count) { _, _ in resort() }
+        .auraOnChange(of: language) { _, _ in
             displayLimit = 44
             resort()
         }
-        .onChange(of: searchText) { _, _ in
+        .auraOnChange(of: searchText) { _, _ in
             displayLimit = 44
             resort()
         }

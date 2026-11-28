@@ -173,7 +173,7 @@ struct OfflineRouteView: View {
     }
 
     private var gone: some View {
-        ContentUnavailableView("Not on This iPhone", systemImage: "arrow.down.circle",
+        auraContentUnavailable("Not on This iPhone", systemImage: "arrow.down.circle",
                                description: Text("Its songs were removed from this iPhone."))
     }
 }

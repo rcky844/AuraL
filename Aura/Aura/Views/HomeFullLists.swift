@@ -89,7 +89,7 @@ struct ArtistsListView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
             } else {
@@ -108,7 +108,7 @@ struct ArtistsListView: View {
                     .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
                 .endsAboveBottomChrome()

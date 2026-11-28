@@ -207,7 +207,7 @@ struct AlbumDetailView: View {
                         .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(ArtworkCanvas(coverArt: album.coverArt))
                 .scrollIndicators(.hidden)
             } else if isLoading {
@@ -223,7 +223,7 @@ struct AlbumDetailView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
                 .scrollIndicators(.hidden)
             } else {
@@ -239,7 +239,7 @@ struct AlbumDetailView: View {
             edition = await AlbumCompletion.edition(of: album)
         }
         // Songs got for it join the list as soon as the server has them.
-        .onChange(of: arrivals) { _, _ in Task { await loadAlbum() } }
+        .auraOnChange(of: arrivals) { _, _ in Task { await loadAlbum() } }
         #endif
     }
 
@@ -279,7 +279,7 @@ struct AlbumDetailView: View {
     /// Shown when the album couldn't be loaded (e.g. the server is unreachable)
     /// so navigating in never leaves a blank screen.
     private var loadFailedView: some View {
-        ContentUnavailableView {
+        auraContentUnavailable {
             Label("Couldn't load album",
                   systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
         } description: {

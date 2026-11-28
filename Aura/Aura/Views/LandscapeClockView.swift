@@ -90,7 +90,7 @@ struct LandscapeClockView: View {
     private func leave() {
         withAnimation(Self.fade) { isShown = false }
         Task {
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.auraSleep(milliseconds: 250)
             close()
         }
     }

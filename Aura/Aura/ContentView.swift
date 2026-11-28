@@ -27,10 +27,10 @@ struct ContentView: View {
         }
         // Online and offline alike, and at launch as well as on coming back to the front.
         .sheet(isPresented: Bindable(SupportPrompt.shared).isShown) { SupportCard() }
-        .onChange(of: scenePhase, initial: true) { _, phase in
+        .auraOnChange(of: scenePhase, initial: true) { _, phase in
             // A rating prompt that came due while the app was in the background.
             guard phase == .active else { return }
-            Task { try? await Task.sleep(for: .seconds(2)); audioPlayer.requestReviewIfDue() }
+            Task { try? await Task.auraSleep(seconds: 2); audioPlayer.requestReviewIfDue() }
             // The saved playlists answer Add to Playlist's ticks at once: keep them current.
             OfflinePlaylistsStore.shared.refreshFromServer()
         }
@@ -77,7 +77,7 @@ struct ContentView: View {
             }
             .tint(appSettings.activeTheme.accentColor)
             // Eased, with a little give, so lists ride up and down with the cards instead of jumping.
-            .onChange(of: fetchCardInset, initial: true) { _, inset in
+            .auraOnChange(of: fetchCardInset, initial: true) { _, inset in
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { BottomChrome.shared.cardInset = inset }
             }
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.leading > 0 || $0.safeAreaInsets.trailing > 0 } action: {
@@ -140,48 +140,48 @@ struct ContentView: View {
                 DownloadManagerView()
             }
         }
-        .onChange(of: audioPlayer.pendingArtistId) { _, newId in
+        .auraOnChange(of: audioPlayer.pendingArtistId) { _, newId in
             guard newId != nil else { return }
             switchToLibraryTab()
         }
         #if DEBUG
         .task { await shoot() }
         #endif
-        .onChange(of: audioPlayer.pendingAlbumId) { _, newId in
+        .auraOnChange(of: audioPlayer.pendingAlbumId) { _, newId in
             guard newId != nil else { return }
             switchToLibraryTab()
         }
-        .onChange(of: audioPlayer.pendingPlaylistId) { _, newId in
+        .auraOnChange(of: audioPlayer.pendingPlaylistId) { _, newId in
             guard newId != nil else { return }
             switchToPlaylistsTab()
         }
-        .onChange(of: audioPlayer.pendingRadioOpen) { _, newValue in
+        .auraOnChange(of: audioPlayer.pendingRadioOpen) { _, newValue in
             if newValue {
                 handlePostDismissNavigation()
             }
         }
-        .onChange(of: audioPlayer.pendingFavoritesOpen) { _, newValue in
+        .auraOnChange(of: audioPlayer.pendingFavoritesOpen) { _, newValue in
             if newValue && !audioPlayer.isShowingNowPlaying {
                 // Only switch immediately if NowPlaying is already dismissed.
                 // Otherwise handlePostDismissNavigation will handle it.
                 switchToLibraryTab()
             }
         }
-        .onChange(of: audioPlayer.pendingGenreName) { _, newName in
+        .auraOnChange(of: audioPlayer.pendingGenreName) { _, newName in
             guard newName != nil else { return }
             switchToLibraryTab()
         }
-        .onChange(of: audioPlayer.pendingRecentlyPlayedOpen) { _, newValue in
+        .auraOnChange(of: audioPlayer.pendingRecentlyPlayedOpen) { _, newValue in
             if newValue { switchToLibraryTab() }
         }
-        .onChange(of: audioPlayer.pendingFrequentlyPlayedOpen) { _, newValue in
+        .auraOnChange(of: audioPlayer.pendingFrequentlyPlayedOpen) { _, newValue in
             if newValue { switchToLibraryTab() }
         }
-        .onChange(of: audioPlayer.pendingMixId) { _, newId in
+        .auraOnChange(of: audioPlayer.pendingMixId) { _, newId in
             guard newId != nil else { return }
             switchToHomeTab()
         }
-        .onChange(of: audioPlayer.pendingWrappedPeriod) { _, period in
+        .auraOnChange(of: audioPlayer.pendingWrappedPeriod) { _, period in
             guard period != nil else { return }
             switchToHomeTab()
         }
@@ -236,22 +236,22 @@ struct ContentView: View {
                 .duoPreview()
         }
         // Now Playing's links open in the tab that holds them, as online.
-        .onChange(of: audioPlayer.pendingArtistId) { _, newId in
+        .auraOnChange(of: audioPlayer.pendingArtistId) { _, newId in
             if newId != nil { switchToLibraryTab() }
         }
-        .onChange(of: audioPlayer.pendingAlbumId) { _, newId in
+        .auraOnChange(of: audioPlayer.pendingAlbumId) { _, newId in
             if newId != nil { switchToLibraryTab() }
         }
-        .onChange(of: audioPlayer.pendingGenreName) { _, newName in
+        .auraOnChange(of: audioPlayer.pendingGenreName) { _, newName in
             if newName != nil { switchToLibraryTab() }
         }
-        .onChange(of: audioPlayer.pendingFavoritesOpen) { _, open in
+        .auraOnChange(of: audioPlayer.pendingFavoritesOpen) { _, open in
             if open && !audioPlayer.isShowingNowPlaying { switchToLibraryTab() }
         }
-        .onChange(of: audioPlayer.pendingPlaylistId) { _, newId in
+        .auraOnChange(of: audioPlayer.pendingPlaylistId) { _, newId in
             if newId != nil { switchToPlaylistsTab() }
         }
-        .onChange(of: audioPlayer.pendingMixId) { _, newId in
+        .auraOnChange(of: audioPlayer.pendingMixId) { _, newId in
             if newId != nil { switchToHomeTab() }
         }
         .task {
@@ -340,11 +340,11 @@ struct ContentView: View {
             audioPlayer.volume = 0
             audioPlayer.playSong(song, fromQueue: songs, startIndex: 0)
             audioPlayer.isShowingNowPlaying = true
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.auraSleep(seconds: 2)
             audioPlayer.seek(to: UserDefaults.standard.double(forKey: "shotAt"))
             // A layout check, not a listening session: the phone may be in a pocket.
             if DuoPreview.size != nil {
-                for _ in 0..<20 where !audioPlayer.isPlaying { try? await Task.sleep(for: .milliseconds(250)) }
+                for _ in 0..<20 where !audioPlayer.isPlaying { try? await Task.auraSleep(milliseconds: 250) }
                 // `-duoPlaying YES` keeps it playing, to see the cover at its playing size.
                 if !UserDefaults.standard.bool(forKey: "duoPlaying") { audioPlayer.pause() }
             }
@@ -352,7 +352,7 @@ struct ContentView: View {
             break
         }
         // The script captures the screen only once this says "active": never another app.
-        try? await Task.sleep(for: .seconds(3))
+        try? await Task.auraSleep(seconds: 3)
         #if os(iOS)
         Shot.note(UIApplication.shared.applicationState == .active ? "active" : "background")
         #endif
@@ -390,7 +390,7 @@ struct ContentView: View {
             switchToLibraryTab()
             // Delay so LibraryView mounts before it reads the flag
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(300))
+                try? await Task.auraSleep(milliseconds: 300)
                 // LibraryView .onAppear / .onChange will pick up the flag
             }
         }
@@ -576,7 +576,7 @@ struct LoadErrorView: View {
     @Environment(ServerManager.self) private var serverManager
 
     var body: some View {
-        ContentUnavailableView {
+        auraContentUnavailable {
             Label(
                 serverManager.hasNetwork ? "Server Unreachable" : "No Internet Connection",
                 systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash"

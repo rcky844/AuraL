@@ -374,7 +374,7 @@ final class AudioPlayer {
                     return
                 }
                 AppLogger.shared.log("⏳ Session not handed back yet (attempt \(attempt))")
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.auraSleep(milliseconds: 500)
             }
         }
     }
@@ -1526,7 +1526,7 @@ final class AudioPlayer {
         crossfadeTask = Task { @MainActor [weak self] in
             let steps = max(1, Int(length * 20))
             for step in 1...steps {
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await Task.auraSleep(milliseconds: 50)
                 guard let self, !Task.isCancelled else { return }
                 // Equal power: the sum stays as loud as either song alone.
                 let t = Double(step) / Double(steps)
@@ -1609,7 +1609,7 @@ final class AudioPlayer {
         playHistoryTask = Task {
             let songDuration = Double(song.duration ?? 0)
             let delay = songDuration > 0 ? min(30.0, songDuration / 2) : 30.0
-            try? await Task.sleep(for: .seconds(delay))
+            try? await Task.auraSleep(seconds: delay)
             guard !Task.isCancelled, !song.isPreview else { return }
             PlayHistory.shared.record(song: song)
         }
@@ -2033,7 +2033,7 @@ final class AudioPlayer {
         playbackWatchdog = Task { @MainActor [weak self] in
             // Long enough that a slow start is not mistaken for a dead one; short enough
             // that the user has not yet reached for the button a second time.
-            try? await Task.sleep(for: .milliseconds(700))
+            try? await Task.auraSleep(milliseconds: 700)
             guard let self, !Task.isCancelled,
                   self.isPlaying, self.currentSong?.id == song.id else { return }
             // `paused` is the telling state. A player that is merely buffering reports
@@ -2111,7 +2111,7 @@ final class AudioPlayer {
         if remote != nil { return true }
         for _ in 0..<Int(seconds * 4) {
             if player?.timeControlStatus == .playing { return true }
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.auraSleep(milliseconds: 250)
         }
         return false
     }
@@ -2513,7 +2513,7 @@ final class AudioPlayer {
         defaults.set(Date().timeIntervalSince1970, forKey: "reviewPromptDate")
         SupportPrompt.shared.askedThisLaunch = true
         // A beat after the moment itself, so the heart or the last slide is seen first.
-        Task { try? await Task.sleep(for: .seconds(1.5)); AppStore.requestReview(in: scene) }
+        Task { try? await Task.auraSleep(seconds: 1.5); AppStore.requestReview(in: scene) }
         #endif
     }
 
@@ -2778,7 +2778,7 @@ final class AudioPlayer {
         guard let seed = currentSong, !seed.isPreview else { return }
         startRadioFromSong(seed)
         pendingRadioOpen = false
-        while isFetchingRadioSongs { try? await Task.sleep(for: .milliseconds(300)) }
+        while isFetchingRadioSongs { try? await Task.auraSleep(milliseconds: 300) }
         guard currentSong?.id == seed.id, radioPlaylistSongs.first?.id == seed.id,
               radioPlaylistSongs.count > 1 else { return }
         queue = radioPlaylistSongs
@@ -3050,7 +3050,7 @@ final class AudioPlayer {
         let wait = (meetHost - CMClockGetTime(clock)).seconds
         guard wait > 0.02 else { return false }
         incoming.setRate(1, time: .invalid, atHostTime: meetHost)
-        try? await Task.sleep(for: .seconds(wait))
+        try? await Task.auraSleep(seconds: wait)
 
         let from = outgoing.volume
         let to = Float(volume * replayGainFactor(for: full))
@@ -3059,7 +3059,7 @@ final class AudioPlayer {
             let share = Float(step) / Float(steps)
             outgoing.volume = from * (1 - share)
             incoming.volume = to * share
-            try? await Task.sleep(for: .seconds(Self.crossover / Double(steps)))
+            try? await Task.auraSleep(seconds: Self.crossover / Double(steps))
         }
         adopt(incoming, playing: item, as: full, replacing: outgoing)
         AppLogger.shared.log("🔀 Preview handed over to \(full.title) at \(meet + offset)s")
@@ -3073,7 +3073,7 @@ final class AudioPlayer {
             switch item.status {
             case .readyToPlay: return true
             case .failed: return false
-            default: try? await Task.sleep(for: .milliseconds(100))
+            default: try? await Task.auraSleep(milliseconds: 100)
             }
         }
         return false
@@ -3322,7 +3322,7 @@ final class AudioPlayer {
         let fromServer = Task { await tryServerLyrics(server: server, song: song, generation: generation) }
         let quick = await withTaskGroup(of: Bool?.self) { group in
             group.addTask { await fromServer.value }
-            group.addTask { try? await Task.sleep(for: .seconds(4)); return nil }
+            group.addTask { try? await Task.auraSleep(seconds: 4); return nil }
             let first = await group.next() ?? nil
             group.cancelAll()
             return first
@@ -3707,7 +3707,7 @@ final class AudioPlayer {
         AppLogger.shared.log("😴 Sleep timer: \(minutes) min")
         sleepTimerTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.auraSleep(seconds: 1)
                 guard !Task.isCancelled, let self else { return }
                 self.sleepTimerRemaining -= 1
                 if self.sleepTimerRemaining <= 0 {

@@ -106,7 +106,7 @@ struct MixDetailView: View {
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint ?? PageTint.tone(spec.accent(MixCoverArt.cached(spec)))))
         .scrollIndicators(.hidden)
         // Title is shown under the cover already — keep the nav bar title empty to avoid a duplicate.

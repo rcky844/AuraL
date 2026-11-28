@@ -570,7 +570,7 @@ private extension View {
     func listChrome() -> some View {
         endsAboveBottomChrome()
             .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .auraScrollContentBackgroundHidden()
             .scrollIndicators(.hidden)
     }
 }

@@ -214,7 +214,7 @@ struct SettingsView: View {
         .listSectionSpacing(.compact)
         .scrollIndicators(.hidden)
         .auraSettingsRowHeight()
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         // A grouped list keeps its own side margin: on an iPad the cards and title stand
         // as far in as the other tabs' rows.
         .padding(.horizontal, BottomChrome.isPad ? 12 : 0)
@@ -382,7 +382,7 @@ struct SettingsView: View {
                 }
             }
             if let made = MixGenerator.shared.generatedAt {
-                LabeledContent {
+                auraLabeledContent {
                     Text("Updated \(made, format: Calendar.current.isDateInToday(made) ? .dateTime.hour().minute() : .dateTime.weekday().hour().minute())")
                 } label: {
                     Label("Made For You", systemImage: "sparkles")
@@ -482,7 +482,7 @@ struct SettingsView: View {
                     .navigationTitle("Last.fm")
                     .navigationBarTitleDisplayMode(.inline)
             } label: {
-                LabeledContent("Last.fm") {
+                auraLabeledContent("Last.fm") {
                     if appSettings.lastfmConfigured {
                         Label(appSettings.lastfmUsername, systemImage: "checkmark.seal.fill")
                             .labelStyle(SealLabelStyle())
@@ -496,7 +496,7 @@ struct SettingsView: View {
                     .navigationTitle("ListenBrainz")
                     .navigationBarTitleDisplayMode(.inline)
             } label: {
-                LabeledContent("ListenBrainz") {
+                auraLabeledContent("ListenBrainz") {
                     if appSettings.listenbrainzUsername.isEmpty {
                         Text("Off")
                     } else {
@@ -634,7 +634,7 @@ struct SettingsView: View {
             }
             if appSettings.wrappedShowOnHome {
                 // Off its window the card is simply absent, which read as broken: say when.
-                LabeledContent("Next on Home") {
+                auraLabeledContent("Next on Home") {
                     if !WrappedAvailability.offeredPeriods().isEmpty {
                         Text("Now")
                     } else if let next = Calendar.current.dateInterval(of: .month, for: .now)?.end {
@@ -657,7 +657,7 @@ struct SettingsView: View {
                 Label("Show Radar on Home", systemImage: "dot.radiowaves.left.and.right")
             }
             if let watched = RadarService.shared.watched {
-                LabeledContent {
+                auraLabeledContent {
                     Text("\(watched.count)")
                 } label: {
                     Label("Followed with SoulSync", systemImage: "arrow.down.circle")
@@ -665,7 +665,7 @@ struct SettingsView: View {
             }
             if !RadarService.shared.unfollowed.isEmpty {
                 auraNavigationLink { UnfollowedArtistsView() } label: {
-                    LabeledContent {
+                    auraLabeledContent {
                         Text("\(RadarService.shared.unfollowed.count)")
                     } label: {
                         Label("Unfollowed Artists", systemImage: "person.crop.circle.badge.minus")
@@ -864,7 +864,7 @@ struct SettingsView: View {
                     UIApplication.shared.open(url)
                 }
             } label: {
-                LabeledContent("Language",
+                auraLabeledContent("Language",
                                value: Bundle.main.preferredLocalizations.first
                                    .flatMap { Locale.current.localizedString(forLanguageCode: $0) }?
                                    .localizedCapitalized ?? "")
@@ -891,7 +891,7 @@ struct SettingsView: View {
             auraNavigationLink {
                 LyricsTranslationSettingsView()
             } label: {
-                LabeledContent("Translation", value: GeminiLyricsTranslator.isConfigured ? "Gemini" : String(localized: "Off"))
+                auraLabeledContent("Translation", value: GeminiLyricsTranslator.isConfigured ? "Gemini" : String(localized: "Off"))
             }
             Toggle("Word-by-Word Highlight", isOn: $appSettings.betaKaraokeLyrics)
             VStack(alignment: .leading, spacing: 2) {
@@ -987,13 +987,13 @@ struct SettingsView: View {
     private var slskdConnectionForm: some View {
         Form {
             Section {
-                LabeledContent("Host") {
+                auraLabeledContent("Host") {
                     TextField("IP address", text: $appSettings.externalServiceURL)
                         .multilineTextAlignment(.trailing)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                 }
-                LabeledContent("Port") {
+                auraLabeledContent("Port") {
                     TextField("Port", value: $appSettings.externalServicePort, format: .number.grouping(.never))
                         .multilineTextAlignment(.trailing)
                         .keyboardType(.numberPad)
@@ -1002,13 +1002,13 @@ struct SettingsView: View {
                 Text("Address")
             }
             Section {
-                LabeledContent("Username") {
+                auraLabeledContent("Username") {
                     TextField("slskd", text: $appSettings.slskdUsername)
                         .multilineTextAlignment(.trailing)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                 }
-                LabeledContent("Password") {
+                auraLabeledContent("Password") {
                     SecureField("Password", text: $appSettings.slskdPassword)
                         .multilineTextAlignment(.trailing)
                 }
@@ -1185,7 +1185,7 @@ struct SettingsView: View {
     private func pollScanStatus() async {
         guard let server = serverManager.currentServer else { return }
         for _ in 0..<120 { // Poll up to 2 minutes
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.auraSleep(seconds: 1)
             do {
                 let status = try await SubsonicClient.shared.getScanStatus(server: server)
                 await MainActor.run {
@@ -1264,7 +1264,7 @@ extension View {
                     AudioCacheManager.shared.clearCache()
                     ArtworkCache.shared.clearAll()
                     URLCache.shared.removeAllCachedResponses()
-                    try? await Task.sleep(for: .milliseconds(500))
+                    try? await Task.auraSleep(milliseconds: 500)
                     isClearing.wrappedValue = false
                     ToastManager.shared.show(String(localized: "Cache cleared — \(freed) freed"), icon: "trash")
                 }
@@ -1305,7 +1305,7 @@ private struct LyricsOnServerRows: View {
                 .navigationTitle("File Browser Sign-In")
                 .navigationBarTitleDisplayMode(.inline)
             } label: {
-                LabeledContent("File Browser Sign-In") {
+                auraLabeledContent("File Browser Sign-In") {
                     switch testResult {
                     case .success: Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
                     case .failure: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
@@ -1356,7 +1356,7 @@ private struct LyricsOnServerRows: View {
             .autocorrectionDisabled()
         SecureField("Password", text: $password)
             .textContentType(.password)
-            .onChange(of: password) { _, value in
+            .auraOnChange(of: password) { _, value in
                 if value.isEmpty {
                     KeychainHelper.delete(for: LyricsOnServer.passwordAccount)
                 } else {

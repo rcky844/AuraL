@@ -175,7 +175,7 @@ final class LastfmService: @unchecked Sendable {
     private func aggregateTags(from artists: [LastfmArtist]) async -> [LastfmTag] {
         var perArtist: [[(String, Int)]] = []
         for (index, artist) in artists.enumerated() {
-            if index > 0 { try? await Task.sleep(for: .milliseconds(200)) }
+            if index > 0 { try? await Task.auraSleep(milliseconds: 200) }
             guard let tags = try? await topTags(artist: artist.name) else { continue }
             // Top 3 tags for this artist, weighted by the artist's own play count.
             perArtist.append(tags.prefix(3).map { ($0.name.capitalized, max(1, artist.playcount)) })

@@ -59,7 +59,7 @@ struct SearchView: View {
                     scrollY = y
                 }
                 .tabRootCanvas()
-                .toolbar(.hidden, for: .navigationBar)
+                .auraToolbarHidden()
                 .searchDestinations()
         }
         .onReceive(NotificationCenter.default.publisher(for: .searchTabReselected)) { _ in
@@ -149,7 +149,7 @@ struct SearchResultsContainer: View {
         // A plain List holds every row to 44pt, so the one-line rows — "Did you mean", "Show
         // more" — stood in tall empty boxes whatever their insets said.
         .environment(\.defaultMinListRowHeight, 0)
-        .scrollContentBackground(.hidden)
+        .auraScrollContentBackgroundHidden()
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
         // A changed query goes back to the first results: the rows scrolled past were the old
@@ -165,11 +165,11 @@ struct SearchResultsContainer: View {
         .task(id: query) { await identifyPastedLink() }
         // What turns a look into a listen. An album or artist opened from search sits armed
         // until something from it actually plays.
-        .onChange(of: player.playbackSource) { _, source in
+        .auraOnChange(of: player.playbackSource) { _, source in
             if !navPath.isEmpty { history.commitIfPlaying(source: source) }
         }
         // Back at the root without having played anything — the entry was just browsing.
-        .onChange(of: navPath.count) { _, depth in
+        .auraOnChange(of: navPath.count) { _, depth in
             if depth == 0 { history.disarm() }
         }
     }
@@ -231,14 +231,14 @@ struct SearchResultsContainer: View {
         if q == searchedQuery, !results.isEmpty { return }
         expandedSections = []
         // A pasted link is about to be replaced by the song it plays: no "No results" for the URL.
-        if PastedLink.url(in: q) != nil { isSearching = true; try? await Task.sleep(for: .seconds(4)) }
+        if PastedLink.url(in: q) != nil { isSearching = true; try? await Task.auraSleep(seconds: 4) }
         if Task.isCancelled { return }
         // Raise the spinner BEFORE the debounce sleep — otherwise the empty query state
         // sits with isSearching == false during those 350ms and the empty-state flashes.
         isSearching = true
         // `.task(id:)` cancels the previous run on each keystroke → debounce + cancel.
         // Answered on the phone, a search needs only to wait out a burst of typing.
-        try? await Task.sleep(for: .milliseconds(LibraryIndex.shared.isReady ? 120 : 350))
+        try? await Task.auraSleep(milliseconds: LibraryIndex.shared.isReady ? 120 : 350)
         if Task.isCancelled { return }
         lyricMatches = LyricsIndex.shared.search(q)
         lyricsQuery = q
@@ -262,12 +262,12 @@ struct SearchResultsContainer: View {
             return
         }
         if deezer.query == q { return }
-        try? await Task.sleep(for: .milliseconds(500))
+        try? await Task.auraSleep(milliseconds: 500)
         if Task.isCancelled { return }
         let deezerQuery = LocalSearch.deezerQuery(q)
         guard !deezerQuery.isEmpty, let found = await RadarCatalog.search(deezerQuery), !Task.isCancelled else { return }
         for _ in 0..<100 where searchedQuery != q {
-            try? await Task.sleep(for: .milliseconds(100))
+            try? await Task.auraSleep(milliseconds: 100)
             if Task.isCancelled { return }
         }
         let finds = DeezerFinds(query: q, songs: found.songs, albums: found.albums, library: results)
@@ -308,7 +308,7 @@ struct SearchResultsContainer: View {
     @ViewBuilder
     private var recentsRows: some View {
         if history.entries.isEmpty {
-            ContentUnavailableView(
+            auraContentUnavailable(
                 "Search Your Library",
                 systemImage: "magnifyingglass",
                 description: Text("Find artists, albums, songs and playlists.")
@@ -461,7 +461,7 @@ struct SearchResultsContainer: View {
             }
 
             if results.isEmpty && matchingMixes.isEmpty && lyricMatches.isEmpty && !deezerShown && !isSearching && searchedQuery == trimmedQuery {
-                ContentUnavailableView.search(text: trimmedQuery)
+                auraContentUnavailableSearch(text: trimmedQuery)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }

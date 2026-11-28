@@ -458,7 +458,7 @@ enum RadarCatalog {
                     return decoded
                 }
                 guard attempt == 0, isQuotaError(data) else { return nil }
-                try await Task.sleep(for: .seconds(5))
+                try await Task.auraSleep(seconds: 5)
             } catch {
                 AppLogger.shared.log("⚠️ Radar: Deezer call failed: \(error.localizedDescription)", level: .debug)
                 return nil

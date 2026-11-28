@@ -98,7 +98,7 @@ extension View {
     func auraSettleTopBar() -> some View {
         if #available(iOS 26.0, *) {
             self
-        } else if UIDevice.current.userInterfaceIdiom == .pad {
+        } else if #available(iOS 18.0, *), UIDevice.current.userInterfaceIdiom == .pad {
             background {
                 TopBarSettler()
                     .frame(width: 0, height: 0)
@@ -229,6 +229,207 @@ private final class TopBarSettlerController: UIViewController {
     }
 }
 #endif
+
+// MARK: - Older-iOS compatibility shims
+
+extension View {
+    /// The two-parameter and `initial:` forms of `onChange` are iOS 17. On older systems the
+    /// old one-parameter form is used, with the previous value held locally.
+    @ViewBuilder
+    func auraOnChange<Value: Equatable>(
+        of value: Value,
+        initial: Bool = false,
+        perform: @escaping (Value, Value) -> Void
+    ) -> some View {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *) {
+            onChange(of: value, initial: initial, perform: perform)
+        } else {
+            AuraLegacyOnChange(value: value, initial: initial, perform: perform, content: self)
+        }
+    }
+
+    /// List backgrounds need iOS 16; older systems keep the system background.
+    @ViewBuilder
+    func auraScrollContentBackgroundHidden() -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            scrollContentBackground(.hidden)
+        } else {
+            self
+        }
+    }
+
+    /// The `toolbar(_:for:)` hiding form needs iOS 16; older systems use the bar's own flag.
+    @ViewBuilder
+    func auraToolbarHidden() -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            toolbar(.hidden, for: .navigationBar)
+        } else {
+            #if os(iOS)
+            navigationBarHidden(true)
+            #else
+            self
+            #endif
+        }
+    }
+}
+
+private struct AuraLegacyOnChange<Value: Equatable, Content: View>: View {
+    let value: Value
+    let initial: Bool
+    let perform: (Value, Value) -> Void
+    let content: Content
+
+    @State private var previous: Value?
+
+    var body: some View {
+        content
+            .onAppear {
+                if initial { perform(value, value) }
+                previous = value
+            }
+            .onChange(of: value) { newValue in
+                guard let old = previous else {
+                    previous = newValue
+                    return
+                }
+                perform(old, newValue)
+                previous = newValue
+            }
+    }
+}
+
+extension Task where Success == Never, Failure == Never {
+    /// `Task.sleep(for:)` and `Duration` need iOS 16. The app only sleeps in seconds and
+    /// milliseconds, so these cover every call site on older systems too.
+    static func auraSleep(seconds: Double) async throws {
+        try await sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+    }
+
+    static func auraSleep(milliseconds: Double) async throws {
+        try await sleep(nanoseconds: UInt64(max(0, milliseconds) * 1_000_000))
+    }
+}
+
+private struct AuraEmptyState<Label: View, Description: View, Actions: View>: View {
+    let label: Label
+    let description: Description
+    let actions: Actions
+
+    var body: some View {
+        VStack(spacing: 12) {
+            label
+            description
+            actions
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(32)
+        .foregroundStyle(.secondary)
+    }
+}
+
+@ViewBuilder
+func auraContentUnavailable<Label: View, Description: View, Actions: View>(
+    @ViewBuilder label: () -> Label,
+    @ViewBuilder description: () -> Description,
+    @ViewBuilder actions: () -> Actions
+) -> some View {
+    AuraEmptyState(label: label(), description: description(), actions: actions())
+}
+
+@ViewBuilder
+func auraContentUnavailable<Label: View, Description: View>(
+    @ViewBuilder label: () -> Label,
+    @ViewBuilder description: () -> Description
+) -> some View {
+    auraContentUnavailable(label: label, description: description) { EmptyView() }
+}
+
+@ViewBuilder
+func auraContentUnavailable<Label: View>(@ViewBuilder label: () -> Label) -> some View {
+    auraContentUnavailable(label: label) { EmptyView() } actions: { EmptyView() }
+}
+
+@ViewBuilder
+func auraContentUnavailable(title: String, systemImage: String, description: Text? = nil) -> some View {
+    auraContentUnavailable {
+        Label(title, systemImage: systemImage)
+            .font(.title2)
+            .foregroundStyle(.primary)
+    } description: {
+        if let description { description }
+    } actions: {
+        EmptyView()
+    }
+}
+
+@ViewBuilder
+func auraContentUnavailableSearch(text: String) -> some View {
+    auraContentUnavailable {
+        Image(systemName: "magnifyingglass")
+            .font(.largeTitle)
+    } description: {
+        Text("No results for “\(text)”")
+    } actions: {
+        EmptyView()
+    }
+}
+
+private struct AuraLabeledRow<Label: View, Content: View>: View {
+    let label: Label
+    let content: Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            label
+            Spacer(minLength: 12)
+            content
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func auraLabeledContent<Content: View>(
+        _ titleKey: LocalizedStringKey,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            LabeledContent(titleKey, content: content)
+        } else {
+            AuraLabeledRow(label: Text(titleKey), content: content())
+        }
+    }
+
+    @ViewBuilder
+    func auraLabeledContent(_ titleKey: LocalizedStringKey, value: String) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            LabeledContent(titleKey, value: value)
+        } else {
+            AuraLabeledRow(label: Text(titleKey), content: Text(value).foregroundStyle(.secondary))
+        }
+    }
+
+    @ViewBuilder
+    func auraLabeledContent(_ title: String, value: String) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            LabeledContent(title, value: value)
+        } else {
+            AuraLabeledRow(label: Text(title), content: Text(value).foregroundStyle(.secondary))
+        }
+    }
+
+    @ViewBuilder
+    func auraLabeledContent<Content: View, Label: View>(
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            LabeledContent(content: content, label: label)
+        } else {
+            AuraLabeledRow(label: label(), content: content())
+        }
+    }
+}
 
 #if !os(iOS)
 extension View {

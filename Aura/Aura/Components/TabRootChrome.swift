@@ -268,7 +268,7 @@ struct TabRootGlow: View {
         .offset(y: -scrolled)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onChange(of: paused, initial: true) { _, isPaused in
+        .auraOnChange(of: paused, initial: true) { _, isPaused in
             if isPaused { pausedAt = pausedAt ?? Date() }
             else if let start = pausedAt { lost += Date().timeIntervalSince(start); pausedAt = nil }
         }
@@ -320,7 +320,7 @@ struct TabRootGlass: ViewModifier {
                 scrollY = y
             }
             .tabRootCanvas(page)
-            .toolbar(.hidden, for: .navigationBar)
+            .auraToolbarHidden()
     }
 }
 

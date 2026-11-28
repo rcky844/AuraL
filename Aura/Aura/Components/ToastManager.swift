@@ -26,7 +26,7 @@ final class ToastManager {
             currentToast = ToastMessage(text: text, icon: icon, action: action)
         }
         dismissTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(duration))
+            try? await Task.auraSleep(seconds: duration)
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.3)) {
                 currentToast = nil

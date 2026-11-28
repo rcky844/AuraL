@@ -575,7 +575,7 @@ struct OnboardingView: View {
                     try await SubsonicClient.shared.ping(server: server)
                 }
                 group.addTask {
-                    try await Task.sleep(for: .seconds(10))
+                    try await Task.auraSleep(seconds: 10)
                     throw URLError(.timedOut)
                 }
                 let result = try await group.next()!

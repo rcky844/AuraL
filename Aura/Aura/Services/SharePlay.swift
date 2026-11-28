@@ -126,7 +126,7 @@ final class SharePlay {
                 }
             }
             // Lets a song change settle (it flips isPlaying and the song in a row).
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.auraSleep(milliseconds: 300)
             await send()
         }
     }
@@ -158,7 +158,7 @@ final class SharePlay {
             if target > 2 {
                 // ponytail: waits a fixed second for the stream to open; seeking earlier is lost.
                 Task {
-                    try? await Task.sleep(for: .seconds(1))
+                    try? await Task.auraSleep(seconds: 1)
                     player.seek(to: target + 1)
                 }
             }

@@ -106,7 +106,7 @@ enum GeminiLyricsTranslator {
     // MARK: Translating
 
     /// How long to wait before asking overloaded models once more.
-    private static let busyPause: Duration = .seconds(4)
+    private static let busyPause = 4.0
 
     /// Each line with its translation. Lines Gemini leaves out are simply missing.
     static func translate(_ lines: [String], song: LyricsSong,
@@ -118,7 +118,7 @@ enum GeminiLyricsTranslator {
         // asked once more after a pause — Google's overloads are over in seconds, and a
         // refused request costs no quota.
         for attempt in 0..<2 {
-            if attempt > 0 { try await Task.sleep(for: busyPause) }
+            if attempt > 0 { try await Task.auraSleep(seconds: busyPause) }
             var lastFailure: Failure?
             var sawBusy = false
             for model in models where (spentUntil[model.id] ?? .distantPast) <= Date() {
