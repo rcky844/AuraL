@@ -36,7 +36,7 @@ jobs:
             -project Aura/Aura.xcodeproj \
             -scheme Aura \
             -configuration ${{ inputs.configuration }} \
-            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath $RUNNER_TEMP/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -45,7 +45,7 @@ jobs:
       - name: Package .app into Unsigned .ipa
         run: |
           mkdir -p $RUNNER_TEMP/Payload
-          cp -r $RUNNER_TEMP/DerivedData/Build/Products/${{ inputs.configuration }}-iphoneos/*.app $RUNNER_TEMP/Payload/
+          cp -r $RUNNER_TEMP/DerivedData/Build/Products/${{ inputs.configuration }}-iphoneos/Aura.app $RUNNER_TEMP/Payload/
           cd $RUNNER_TEMP
           zip -r -y Aura-unsigned.ipa Payload
 
