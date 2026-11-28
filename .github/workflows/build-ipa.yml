@@ -1,0 +1,50 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: 'Build configuration (Release or Debug)'
+        required: true
+        default: 'Release'
+        type: choice
+        options:
+          - Release
+          - Debug
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode version
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Build Unsigned App
+        run: |
+          xcodebuild build \
+            -workspace YourApp.xcworkspace \
+            -scheme YourScheme \
+            -configuration ${{ inputs.configuration }} \
+            -sdk iphoneos \
+            -derivedDataPath $RUNNER_TEMP/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package .app into Unsigned .ipa
+        run: |
+          mkdir -p $RUNNER_TEMP/Payload
+          cp -r $RUNNER_TEMP/DerivedData/Build/Products/${{ inputs.configuration }}-iphoneos/*.app $RUNNER_TEMP/Payload/
+          cd $RUNNER_TEMP
+          zip -r -y YourApp-unsigned.ipa Payload
+
+      - name: Upload Unsigned IPA as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa-${{ github.ref_name }}
+          path: ${{ runner.temp }}/YourApp-unsigned.ipa
+          retention-days: 14
