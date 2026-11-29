@@ -4,9 +4,9 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @EnvironmentObject private var serverManager: ServerManager
     @State private var showAddServer = false
-    @AppStorage(ServerManager.autoSwitchKey) private var autoSwitch = false
-    @StateObject private var appSettings = AppSettings.shared
-    @StateObject private var downloadManager = DownloadManager.shared
+    @AuraAppStorage(ServerManager.autoSwitchKey) private var autoSwitch = false
+    @AuraStateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var downloadManager = DownloadManager.shared
     @State private var scanStatus: ScanStatus?
     @State private var isScanning = false
     @State private var serverStats: ServerStats?
@@ -65,12 +65,12 @@ struct SettingsView: View {
                 .sheet(isPresented: $showDownloadManager) {
                     AuraPlainNavigationStack { DownloadManagerView() }
                 }
-                .task {
+                .auraTask {
                     await loadServerStats()
                     await loadMusicFolders()
                 }
         }
-        .tint(accentColor)
+        .auraTint(accentColor)
     }
 
     private var settingsList: some View {
@@ -142,10 +142,10 @@ struct SettingsView: View {
             VStack(spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 26 * Pad.scale, weight: .medium))
-                    .foregroundStyle(color)
+                    .auraForegroundStyle(color)
                 Text(label)
                     .font((BottomChrome.isPad ? Font.subheadline : .caption).weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
@@ -164,7 +164,7 @@ struct SettingsView: View {
             // with the cards/tiles below and matches the other tabs' left edge.
             Text("settings")
                 .auraSettingsTitleFont(Pad.titleSize)
-                .foregroundStyle(.primary)
+                .auraForegroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .auraSettingsTitleSpacing()
                 .scrollEnter()
@@ -272,7 +272,7 @@ struct SettingsView: View {
 
             Button { showAddServer = true } label: {
                 Label("Add Server", systemImage: "plus.circle.fill")
-                    .foregroundStyle(accentColor)
+                    .auraForegroundStyle(accentColor)
             }
         } header: {
             Text("Servers")
@@ -289,17 +289,17 @@ struct SettingsView: View {
             // rows are a single-choice list, so the control should say "pick me".
             Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(isActive ? accentColor : .secondary.opacity(0.5))
+                .auraForegroundStyle(isActive ? accentColor : .secondary.opacity(0.5))
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(server.friendlyName).font(.subheadline.weight(.medium))
-                Text(server.url).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(server.url).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
             if isActive {
                 Text(serverManager.isConnected ? "Online" : "Offline")
                     .font(.subheadline)
-                    .foregroundStyle(serverManager.isConnected ? .green : .red)
+                    .auraForegroundStyle(serverManager.isConnected ? .green : .red)
             }
         }
         .contentShape(Rectangle())
@@ -335,10 +335,10 @@ struct SettingsView: View {
     private func folderRow(_ name: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(name).foregroundStyle(.primary)
+                Text(name).auraForegroundStyle(.primary)
                 Spacer()
                 if selected {
-                    Image(systemName: "checkmark").foregroundStyle(accentColor)
+                    Image(systemName: "checkmark").auraForegroundStyle(accentColor)
                 }
             }
             .contentShape(Rectangle())
@@ -364,7 +364,7 @@ struct SettingsView: View {
                         if let count = scanStatus?.count {
                             Text("\(count) items scanned")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                         }
                     }
                 }
@@ -445,10 +445,10 @@ struct SettingsView: View {
                 // One-second steps from 1 to 12, as the system's own music app.
                 HStack(spacing: 12) {
                     Slider(value: $appSettings.crossfadeSeconds, in: 1...12, step: 1)
-                        .tint(accentColor)
+                        .auraTint(accentColor)
                     Text("\(Int(appSettings.crossfadeSeconds)) s")
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .frame(minWidth: 36, alignment: .trailing)
                 }
             }
@@ -487,8 +487,8 @@ struct SettingsView: View {
         Section {
             auraNavigationLink {
                 Form { lastfmSection }
-                    .navigationTitle("Last.fm")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .auraNavigationTitle("Last.fm")
+                    .auraNavigationBarTitleDisplayMode(.inline)
             } label: {
                 auraLabeledContent("Last.fm") {
                     if appSettings.lastfmConfigured {
@@ -501,8 +501,8 @@ struct SettingsView: View {
             }
             auraNavigationLink {
                 Form { listenbrainzSection }
-                    .navigationTitle("ListenBrainz")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .auraNavigationTitle("ListenBrainz")
+                    .auraNavigationBarTitleDisplayMode(.inline)
             } label: {
                 auraLabeledContent("ListenBrainz") {
                     if appSettings.listenbrainzUsername.isEmpty {
@@ -524,13 +524,13 @@ struct SettingsView: View {
         Section {
             if lastfmShowsAccount {
                 HStack(spacing: 12) {
-                    Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
+                    Image(systemName: "checkmark.seal.fill").auraForegroundStyle(.green)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(appSettings.lastfmUsername)
                         if case .ok(_, let scrobbles?) = lfResult {
-                            Text("\(scrobbles) scrobbles").font(.caption).foregroundStyle(.secondary)
+                            Text("\(scrobbles) scrobbles").font(.caption).auraForegroundStyle(.secondary)
                         } else {
-                            Text("Connected — powers your Wrapped").font(.caption).foregroundStyle(.secondary)
+                            Text("Connected — powers your Wrapped").font(.caption).auraForegroundStyle(.secondary)
                         }
                     }
                     Spacer()
@@ -540,7 +540,7 @@ struct SettingsView: View {
                         lfResult = nil
                         lfEditing = true
                     }
-                    .foregroundStyle(accentColor)
+                    .auraForegroundStyle(accentColor)
                     .buttonStyle(.borderless)
                 }
                 Button("Disconnect", role: .destructive) {
@@ -574,18 +574,18 @@ struct SettingsView: View {
                         }
                         Spacer()
                     }
-                    .foregroundStyle(lastfmCanSave ? accentColor : .secondary)
+                    .auraForegroundStyle(lastfmCanSave ? accentColor : .secondary)
                 }
                 .disabled(!lastfmCanSave)
 
                 if case .failed(let message) = lfResult {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .auraForegroundStyle(.orange)
                 }
                 if lfEditing {
                     Button("Cancel") { lfEditing = false; lfResult = nil }
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
             }
         } header: {
@@ -723,13 +723,13 @@ struct SettingsView: View {
                     Label("Equalizer", systemImage: "slider.vertical.3")
                     Spacer()
                     Text(LocalizedStringKey(appSettings.eqPreset.rawValue))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                     Image(systemName: "chevron.right")
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .auraForegroundStyle(.tertiary)
                 }
             }
-            .foregroundStyle(.primary)
+            .auraForegroundStyle(.primary)
         }
     }
 
@@ -757,14 +757,14 @@ struct SettingsView: View {
                 Text("Downloaded Songs")
                 Spacer()
                 Text("\(downloadManager.downloadedSongs.count)")
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
 
             HStack {
                 Text("Storage Used")
                 Spacer()
                 Text(downloadManager.totalDownloadSize)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
 
             if isDownloadingLibrary {
@@ -776,12 +776,12 @@ struct SettingsView: View {
                         if let progress = libraryDownloadProgress {
                             Text(progress)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                         }
                     }
                     Spacer()
                 }
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
             } else {
                 Button {
                     showDownloadAllConfirmation = true
@@ -835,7 +835,7 @@ struct SettingsView: View {
                     Text("Audio Cache")
                     Spacer()
                     Text(AudioCacheManager.shared.currentCacheSizeFormatted)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
 
                 Button(role: .destructive) {
@@ -879,7 +879,7 @@ struct SettingsView: View {
                                    .flatMap { Locale.current.localizedString(forLanguageCode: $0) }?
                                    .localizedCapitalized ?? "")
             }
-            .foregroundStyle(.primary)
+            .auraForegroundStyle(.primary)
 
             auraNavigationLink("Tab Bar Order") {
                 TabOrderView()
@@ -910,12 +910,12 @@ struct SettingsView: View {
                     Spacer()
                     Text(String(format: "%+.0f ms", appSettings.lyricsOffset * 1000))
                         .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 Slider(value: $appSettings.lyricsOffset, in: -0.6...0.6, step: 0.025)
                 Text("Positive shows the words earlier. Bluetooth headphones usually need a nudge.")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
             #if !APPSTORE_BUILD
             if appSettings.betaFeaturesEnabled {
@@ -989,7 +989,7 @@ struct SettingsView: View {
                     Text(appSettings.externalServiceURL.isEmpty
                          ? String(localized: "Not set")
                          : "\(appSettings.externalServiceURL):\(appSettings.externalServicePort)")
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -1030,8 +1030,8 @@ struct SettingsView: View {
                 Text("slskd's own web sign-in, not your Soulseek account.")
             }
         }
-        .navigationTitle("slskd Connection")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("slskd Connection")
+        .auraNavigationBarTitleDisplayMode(.inline)
     }
     #endif
 
@@ -1042,22 +1042,22 @@ struct SettingsView: View {
                 HStack {
                     Label("Songs", systemImage: "music.note")
                     Spacer()
-                    Text("\(stats.songCount)").foregroundStyle(.secondary).textSelection(.enabled)
+                    Text("\(stats.songCount)").auraForegroundStyle(.secondary).textSelection(.enabled)
                 }
                 HStack {
                     Label("Albums", systemImage: "square.stack")
                     Spacer()
-                    Text("\(stats.albumCount)").foregroundStyle(.secondary).textSelection(.enabled)
+                    Text("\(stats.albumCount)").auraForegroundStyle(.secondary).textSelection(.enabled)
                 }
                 HStack {
                     Label("Artists", systemImage: "music.mic")
                     Spacer()
-                    Text("\(stats.artistCount)").foregroundStyle(.secondary).textSelection(.enabled)
+                    Text("\(stats.artistCount)").auraForegroundStyle(.secondary).textSelection(.enabled)
                 }
                 HStack {
                     Label("Playlists", systemImage: "music.note.list")
                     Spacer()
-                    Text("\(stats.playlistCount)").foregroundStyle(.secondary).textSelection(.enabled)
+                    Text("\(stats.playlistCount)").auraForegroundStyle(.secondary).textSelection(.enabled)
                 }
             }
         }
@@ -1078,13 +1078,13 @@ struct SettingsView: View {
             VStack(spacing: 4) {
                 Text("aura")
                     .font(AppTypography.display(20, relativeTo: .headline))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                 Text("Version \(Self.appVersion)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                 Text("© 2026 · Crafted with care in Italy")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .auraForegroundStyle(.tertiary)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
@@ -1290,9 +1290,9 @@ extension View {
 #if !APPSTORE_BUILD
 /// Lyrics timed by hand, written to the server through File Browser as well.
 private struct LyricsOnServerRows: View {
-    @AppStorage(LyricsOnServer.enabledKey) private var isOn = false
-    @AppStorage(LyricsOnServer.addressKey) private var address = ""
-    @AppStorage(LyricsOnServer.userKey) private var user = ""
+    @AuraAppStorage(LyricsOnServer.enabledKey) private var isOn = false
+    @AuraAppStorage(LyricsOnServer.addressKey) private var address = ""
+    @AuraAppStorage(LyricsOnServer.userKey) private var user = ""
     @State private var password = KeychainHelper.loadPassword(for: LyricsOnServer.passwordAccount) ?? ""
 
     /// The last Test Sign-In: nil while untested or under way, then whether it worked.
@@ -1314,13 +1314,13 @@ private struct LyricsOnServerRows: View {
                     }
                     Section { result }
                 }
-                .navigationTitle("File Browser Sign-In")
-                .navigationBarTitleDisplayMode(.inline)
+                .auraNavigationTitle("File Browser Sign-In")
+                .auraNavigationBarTitleDisplayMode(.inline)
             } label: {
                 auraLabeledContent("File Browser Sign-In") {
                     switch testResult {
-                    case .success: Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
-                    case .failure: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    case .success: Image(systemName: "checkmark.seal.fill").auraForegroundStyle(.green)
+                    case .failure: Image(systemName: "exclamationmark.triangle.fill").auraForegroundStyle(.orange)
                     case nil: if isTesting { ProgressView() }
                     }
                 }
@@ -1337,11 +1337,11 @@ private struct LyricsOnServerRows: View {
         case .success:
             Label("File Browser accepted the sign-in.", systemImage: "checkmark.circle.fill")
                 .font(.caption)
-                .foregroundStyle(.green)
+                .auraForegroundStyle(.green)
         case .failure(let error):
             Label(error.localizedDescription, systemImage: "exclamationmark.triangle.fill")
                 .font(.caption)
-                .foregroundStyle(.orange)
+                .auraForegroundStyle(.orange)
         case nil:
             EmptyView()
         }
@@ -1422,7 +1422,7 @@ private struct SealLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) {
             configuration.title
-            configuration.icon.foregroundStyle(.green)
+            configuration.icon.auraForegroundStyle(.green)
         }
     }
 }
@@ -1458,7 +1458,7 @@ private struct AuraSettingPicker<Value: Hashable>: View {
                     Text(title)
                     Spacer()
                     Text(options.first { $0.value == selection }?.title ?? "")
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -1488,7 +1488,7 @@ private struct AuraSettingOptionList<Value: Hashable>: View {
                         Spacer(minLength: 8)
                         if option.value == selection {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(accentColor)
+                                .auraForegroundStyle(accentColor)
                                 .accessibilityHidden(true)
                         }
                     }
@@ -1507,7 +1507,7 @@ private struct AuraSettingOptionList<Value: Hashable>: View {
         // iPadOS 15 reflects the visible navigation title as the window title in the app
         // switcher. A principal toolbar item keeps the same inline title on this page
         // without renaming the app there.
-        .toolbar {
+        .auraToolbar {
             ToolbarItem(placement: .principal) {
                 Text(title)
                     .font(.headline)

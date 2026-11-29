@@ -3,7 +3,7 @@ import SwiftUI
 /// The menu-bar mini player: what's playing and its transport, without bringing the window
 /// back. Same player as the window; nothing here keeps state of its own.
 struct MacMenuBarPlayer: View {
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -13,12 +13,12 @@ struct MacMenuBarPlayer: View {
                               placeholderName: song.album ?? song.title)
                 VStack(spacing: 2) {
                     Text(song.title).font(.headline).lineLimit(1)
-                    Text(song.artist ?? "").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(song.artist ?? "").font(.subheadline).auraForegroundStyle(.secondary).lineLimit(1)
                 }
                 progress
                 transport
             } else {
-                Text("Nothing playing").foregroundStyle(.secondary).padding(.vertical, 20)
+                Text("Nothing playing").auraForegroundStyle(.secondary).padding(.vertical, 20)
             }
             Divider()
             HStack {
@@ -47,7 +47,7 @@ struct MacMenuBarPlayer: View {
                 Text("-" + MacFormat.time(max(0, player.duration - player.currentTime)))
             }
             .font(.caption2.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .auraForegroundStyle(.secondary)
         }
     }
 

@@ -67,7 +67,7 @@ struct MacHoverLift: ViewModifier {
         content
             .scaleEffect(hovering && !reduceMotion ? scale : 1)
             .shadow(color: .black.opacity(hovering ? 0.35 : 0), radius: hovering ? 14 : 0, y: hovering ? 8 : 0)
-            .animation(.spring(duration: 0.3, bounce: 0.25), value: hovering)
+            .auraAnimation(.spring(duration: 0.3, bounce: 0.25), value: hovering)
             .onHover { hovering = $0 }
     }
 }
@@ -103,7 +103,7 @@ struct MacCoverTile: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 13, weight: .medium)).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(subtitle).font(.system(size: 12)).auraForegroundStyle(.secondary).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: circular ? .center : .leading)

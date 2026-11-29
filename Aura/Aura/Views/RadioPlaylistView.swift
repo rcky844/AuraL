@@ -54,7 +54,7 @@ struct RadioPlaylistView: View {
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(accentColor).foregroundStyle(.white)
+                                .background(accentColor).auraForegroundStyle(.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.borderless)
@@ -68,7 +68,7 @@ struct RadioPlaylistView: View {
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(Color.primary.opacity(0.08)).foregroundStyle(.primary)
+                                .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.borderless)
@@ -137,7 +137,7 @@ struct RadioPlaylistView: View {
             if !Task.isCancelled { tint = (seed.id, PageTint.tone(base)) }
         }
         .auraScrollIndicatorsHidden()
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationBarTitleDisplayMode(.inline)
         .onAppear {
             // Saved before, same songs: keep showing it saved when the page comes back.
             let ids = player.radioPlaylistSongs.map(\.id)
@@ -145,7 +145,7 @@ struct RadioPlaylistView: View {
                 $0.name == player.radioPlaylistName && $0.songs.map(\.id) == ids
             }
         }
-        .toolbar {
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -159,7 +159,7 @@ struct RadioPlaylistView: View {
                     Image(systemName: "ellipsis")
                         .rotationEffect(.degrees(90))
                 }
-                .tint(.primary)
+                .auraTint(.primary)
             }
         }
     }
@@ -204,7 +204,7 @@ struct NonstopView: View {
                     .font(wide ? .title.bold() : .title2.bold())
                 Text("What you like, and more around it. Without end.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             } controls: {
                 EmptyView()
             }
@@ -235,7 +235,7 @@ struct NonstopView: View {
             if !Task.isCancelled { tint = PageTint.tone(portrait?.band ?? CoverPalette.hashed(lead.name)) }
         }
         .auraScrollIndicatorsHidden()
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationBarTitleDisplayMode(.inline)
     }
 }
 #endif
@@ -256,7 +256,7 @@ struct SaveAsPlaylistButton: View {
                     Image(systemName: "checkmark.circle.fill")
                     Text("Saved")
                 } else if isSaving {
-                    ProgressView().controlSize(.small).tint(accent)
+                    ProgressView().controlSize(.small).auraTint(accent)
                     Text("Saving…")
                 } else {
                     Image(systemName: "plus.circle")
@@ -267,11 +267,11 @@ struct SaveAsPlaylistButton: View {
             .font(.subheadline.weight(.medium))
             .frame(maxWidth: .infinity).padding(.vertical, 11)
             .background(accent.opacity(isSaving && !isSaved ? (breathing ? 0.24 : 0.08) : isSaved ? 0.14 : 0))
-            .background(Color.primary.opacity(0.06)).foregroundStyle(accent)
+            .background(Color.primary.opacity(0.06)).auraForegroundStyle(accent)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .auraContentTransition(.opacity)
-            .animation(.easeInOut(duration: 0.25), value: isSaved)
-            .animation(.easeInOut(duration: 0.25), value: isSaving)
+            .auraAnimation(.easeInOut(duration: 0.25), value: isSaved)
+            .auraAnimation(.easeInOut(duration: 0.25), value: isSaving)
         }
         .buttonStyle(.borderless)
         .disabled(isSaving || isSaved)

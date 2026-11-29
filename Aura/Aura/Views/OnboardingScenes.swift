@@ -23,7 +23,7 @@ struct OnboardingTitle: View {
             .font(.system(size: size, weight: weight))
             .auraTracking(size > 24 ? -0.6 : 0)
             .lineSpacing(size > 24 ? -2 : 2)
-            .foregroundStyle(.white)
+            .auraForegroundStyle(.white)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -82,11 +82,11 @@ struct CoverWall: View {
         // Nothing until the covers are in, then all of them at once: colour tiles swapping
         // to covers one by one read as a broken screen. Plain tiles only if Deezer never answers.
         .opacity(images.isEmpty && !gaveUp ? 0 : 1)
-        .animation(.easeOut(duration: 0.6), value: images.isEmpty)
-        .animation(.easeOut(duration: 0.6), value: gaveUp)
+        .auraAnimation(.easeOut(duration: 0.6), value: images.isEmpty)
+        .auraAnimation(.easeOut(duration: 0.6), value: gaveUp)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .task {
+        .auraTask {
             await CoverWallStore.shared.load()
             if images.isEmpty { gaveUp = true }
         }
@@ -218,17 +218,17 @@ struct LibraryFoundView: View {
                     grid
                         .auraPixellateLayer(block(p), maxBlock: maxBlock)
                         .opacity(revealStart == nil ? 0 : 1)
-                        .overlay { if revealStart == nil { ProgressView().tint(.white) } }
+                        .overlay { if revealStart == nil { ProgressView().auraTint(.white) } }
                     Spacer(minLength: 24)
                     if let albumCount {
                         Text(verbatim: Int((Double(albumCount) * p).rounded()).formatted())
                             .font(.system(size: 56, weight: .bold))
                             .monospacedDigit()
                             .auraTracking(-1)
-                            .foregroundStyle(.white)
+                            .auraForegroundStyle(.white)
                         Text("albums found. Aura reads the rest in the background.")
                             .font(.body)
-                            .foregroundStyle(.white.opacity(0.64))
+                            .auraForegroundStyle(.white.opacity(0.64))
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 8)
                     } else if revealStart != nil {
@@ -242,7 +242,7 @@ struct LibraryFoundView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
                     .background(Color.white)
-                    .foregroundStyle(.black)
+                    .auraForegroundStyle(.black)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .padding(.top, 32)
@@ -250,7 +250,7 @@ struct LibraryFoundView: View {
         }
         .padding(.horizontal, 24)
         .padding(.top, 24)
-        .task { await load() }
+        .auraTask { await load() }
     }
 
     private var grid: some View {

@@ -25,15 +25,15 @@ struct MacSongsView: View {
     }
 
     var kind: Kind = .all
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var songs: [Song] = []
     /// `songs` in the chosen order, kept rather than resorted on every render.
     @State private var sorted: [Song] = []
     @State private var isLoading = false
     /// Saved per list, as on the phone.
-    @AppStorage private var sortOrder: Sort
-    @AppStorage private var sortAscending: Bool
+    @AuraAppStorage private var sortOrder: Sort
+    @AuraAppStorage private var sortAscending: Bool
 
     init(kind: Kind = .all) {
         self.kind = kind
@@ -89,7 +89,7 @@ struct MacSongsView: View {
                     title.auraDisplay(52).lineLimit(1)
                     Text("^[\(songs.count) song](inflect: true)")
                         .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .monospacedDigit()
                     if isLoading { ProgressView().controlSize(.small) }
                     Spacer()
@@ -105,8 +105,8 @@ struct MacSongsView: View {
                 MacSongTable(songs: sorted, source: source)
             }
         }
-        .navigationTitle(title)
-        .task { await load() }
+        .auraNavigationTitle(title)
+        .auraTask { await load() }
         .onChange(of: songs) { _, _ in resort() }
         .onChange(of: isLoading) { _, _ in resort() }
         .onChange(of: sortOrder) { _, _ in resort() }
@@ -250,7 +250,7 @@ struct MacSongsView: View {
 
 /// The phone's Album Artists: the artists with an album of their own, not only guest credits.
 struct MacAlbumArtistsView: View {
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
     @State private var artists: [Artist] = []
     @State private var isLoading = false
 
@@ -264,8 +264,8 @@ struct MacAlbumArtistsView: View {
             .buttonStyle(MacPressStyle())
             .contextMenu { MacArtistMenuItems(artist: artist) }
         }
-        .navigationTitle("Album Artists")
-        .task { await load() }
+        .auraNavigationTitle("Album Artists")
+        .auraTask { await load() }
     }
 
     private func load() async {
@@ -281,7 +281,7 @@ struct MacGenre: Hashable { let name: String }
 
 /// The library's genres, the largest first, each opening its songs.
 struct MacGenresView: View {
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
     @State private var genres: [GenreEntry] = []
     @State private var isLoading = true
 
@@ -311,8 +311,8 @@ struct MacGenresView: View {
                 .scrollContentBackground(.hidden)
             }
         }
-        .navigationTitle("Genres")
-        .task { await load() }
+        .auraNavigationTitle("Genres")
+        .auraTask { await load() }
     }
 
     /// The Home's quick-pick tile, without the cover: a name and its count, one glance.
@@ -321,7 +321,7 @@ struct MacGenresView: View {
             Text(genre.value).font(.system(size: 13, weight: .semibold)).lineLimit(1)
             Spacer(minLength: 8)
             if let count = genre.songCount {
-                Text("\(count) songs").font(.system(size: 11)).foregroundStyle(.secondary)
+                Text("\(count) songs").font(.system(size: 11)).auraForegroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 14)

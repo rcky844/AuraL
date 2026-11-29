@@ -10,7 +10,7 @@ struct MacSearchView: View {
     /// What Deezer has for the query that the library doesn't.
     @State private var finds = MacDeezerFinds()
     @Environment(\.macOpenRelease) private var openRelease
-    @StateObject private var history = SearchHistory.shared
+    @AuraStateObject private var history = SearchHistory.shared
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespaces) }
     private var findsShown: Bool { finds.query == trimmed && !finds.isEmpty }
@@ -34,7 +34,7 @@ struct MacSearchView: View {
                 found
             }
         }
-        .navigationTitle("Search")
+        .auraNavigationTitle("Search")
         .task(id: query) { await run() }
         .task(id: query) { await runDeezer() }
     }
@@ -45,8 +45,8 @@ struct MacSearchView: View {
                 if let correction = results.suggestedCorrection {
                     Button { query = correction } label: {
                         HStack(spacing: 4) {
-                            Text("Did you mean:").foregroundStyle(.secondary)
-                            Text(correction).bold().foregroundStyle(Color.appAccent)
+                            Text("Did you mean:").auraForegroundStyle(.secondary)
+                            Text(correction).bold().auraForegroundStyle(Color.appAccent)
                         }
                         .font(.subheadline)
                     }
@@ -342,7 +342,7 @@ private struct MacDeezerSongRow: View {
     let find: MacDeezerFind
     let play: () -> Void
 
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var hovering = false
     @Environment(\.appAccentColor) private var accentColor
 
@@ -362,11 +362,11 @@ private struct MacDeezerSongRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(find.hit.title)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(isCurrent ? Color.appAccent : .primary)
+                    .auraForegroundStyle(isCurrent ? Color.appAccent : .primary)
                     .lineLimit(1)
                 Text("\(find.hit.artist.name) · \(find.release.title)")
                     .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 16)
@@ -407,13 +407,13 @@ private struct MacDeezerSongRow: View {
             case .ready?:
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 15))
-                    .foregroundStyle(accentColor)
+                    .auraForegroundStyle(accentColor)
                     .help("In your library")
             default:
                 Button { fetcher.get(find.release, track: track) } label: {
                     Image(systemName: own?.stage == .failed ? "arrow.clockwise.circle" : "arrow.down.circle")
                         .font(.system(size: 15))
-                        .foregroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                        .auraForegroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                         .frame(width: 32, height: 30)
                         .contentShape(Rectangle())
                 }
@@ -431,6 +431,6 @@ private struct MacDeezerSongRow: View {
     private var previewGlyph: some View {
         Image(systemName: "play.circle")
             .font(.system(size: 15))
-            .foregroundStyle(.tertiary)
+            .auraForegroundStyle(.tertiary)
     }
 }

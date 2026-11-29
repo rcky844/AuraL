@@ -40,7 +40,7 @@ struct BufferedProgressBar: View {
                 Capsule()
                     .fill(.white.opacity(0.38))
                     .frame(width: max(0, w * min(buffer, 1.0)), height: barHeight)
-                    .animation(.linear(duration: 0.3), value: buffer)
+                    .auraAnimation(.linear(duration: 0.3), value: buffer)
                 // Progress fill
                 Capsule()
                     .fill(accentColor)
@@ -58,7 +58,7 @@ struct BufferedProgressBar: View {
                     )
                     .offset(x: max(0, w * min(displayProgress, 1.0) - currentThumb / 2))
                     .opacity(isDragging ? 1 : 0)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isDragging)
+                    .auraAnimation(.spring(response: 0.25, dampingFraction: 0.7), value: isDragging)
             }
             .frame(height: max(barHeight, thumbSizeDragging))
             .contentShape(Rectangle())

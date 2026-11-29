@@ -13,7 +13,7 @@ import SwiftUI
 /// under a right-click in the accent, a frame that doesn't belong in this pane. Every edit
 /// here goes through the player's queue, which sends it on when this Mac plays elsewhere.
 struct MacQueueView: View {
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var hovered: Int?
     /// The row a dragged one would land in front of.
     @State private var dropTarget: Int?
@@ -50,7 +50,7 @@ struct MacQueueView: View {
                 Button { MacQueuePanel.shared.isShown = false } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .frame(width: 26, height: 26)
                         .background(.primary.opacity(0.08), in: Circle())
                         .contentShape(Circle())
@@ -76,7 +76,7 @@ struct MacQueueView: View {
                         Text("Nothing queued")
                     }
                 }
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
@@ -128,7 +128,7 @@ struct MacQueueView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.spring(response: 0.3), value: undoQueue != nil)
+        .auraAnimation(.spring(response: 0.3), value: undoQueue != nil)
         .onDisappear { undoTask?.cancel() }
         .frame(width: 320)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -136,7 +136,7 @@ struct MacQueueView: View {
         .overlay(alignment: .leading) {
             Rectangle().fill(.primary.opacity(0.07)).frame(width: 1)
         }
-        .ignoresSafeArea(.container, edges: .top)
+        .auraIgnoresSafeArea(.container, edges: .top)
     }
 
     // MARK: Editing
@@ -224,7 +224,7 @@ struct MacQueueView: View {
 
     private func sectionHeader(_ title: some View, @ViewBuilder buttons: () -> some View) -> some View {
         HStack(spacing: 4) {
-            title.font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+            title.font(.system(size: 12, weight: .semibold)).auraForegroundStyle(.secondary).lineLimit(1)
             Spacer()
             buttons()
         }
@@ -234,7 +234,7 @@ struct MacQueueView: View {
 
     private func headerButton(_ symbol: String, help: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(.secondary)
+            Image(systemName: symbol).font(.system(size: 12)).auraForegroundStyle(.secondary)
                 .frame(width: 24, height: 22).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -247,12 +247,12 @@ struct MacQueueView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(song.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
                 Text(song.artist ?? "").font(.system(size: 11))
-                    .foregroundStyle(.secondary).lineLimit(1)
+                    .auraForegroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
             if hovered == key {
                 Button { remove(key, part: part) } label: {
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).auraForegroundStyle(.secondary)
                         .frame(width: 22, height: 22)
                         .background(.primary.opacity(0.08), in: Circle())
                 }
@@ -261,7 +261,7 @@ struct MacQueueView: View {
             } else {
                 Text(MacFormat.duration(song.duration))
                     .font(.system(size: 11)).monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 8)

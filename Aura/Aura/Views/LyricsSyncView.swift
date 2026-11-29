@@ -40,7 +40,7 @@ struct LyricsSyncView: View {
     @State private var heardPasses: [Int: [TimeInterval]] = [:]
     @State private var earFailure: String?
     /// The how-to card, shown the first time this screen opens.
-    @AppStorage("lyricsSyncTutorialSeen") private var tutorialSeen = false
+    @AuraAppStorage("lyricsSyncTutorialSeen") private var tutorialSeen = false
 
     private static let step: TimeInterval = 0.05
 
@@ -120,7 +120,7 @@ struct LyricsSyncView: View {
 
     private var tutorial: some View {
         ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea()
+            Color.black.opacity(0.55).auraIgnoresSafeArea()
             VStack(alignment: .leading, spacing: 18) {
                 Text("How syncing works")
                     .font(.title3.weight(.bold))
@@ -133,14 +133,14 @@ struct LyricsSyncView: View {
                 } label: {
                     Text("Continue")
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(accent, in: Capsule())
                 }
                 .buttonStyle(PressScale())
                 .padding(.top, 4)
             }
-            .foregroundStyle(.white)
+            .auraForegroundStyle(.white)
             .padding(24)
             .frame(maxWidth: 420)
             .auraGlass(in: RoundedRectangle(cornerRadius: 28))
@@ -152,7 +152,7 @@ struct LyricsSyncView: View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(accent)
+                .auraForegroundStyle(accent)
                 .frame(width: 24)
             Text(text)
                 .font(.subheadline)
@@ -167,7 +167,7 @@ struct LyricsSyncView: View {
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .auraForegroundStyle(.white.opacity(0.8))
                     .frame(width: 36, height: 36)
                     .auraGlass(in: Circle())
             }
@@ -181,10 +181,10 @@ struct LyricsSyncView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(song.title)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .auraForegroundStyle(.white)
                 Text(song.artist ?? "")
                     .font(.system(size: 14))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .auraForegroundStyle(.white.opacity(0.6))
             }
             .lineLimit(1)
             Spacer(minLength: 8)
@@ -192,7 +192,7 @@ struct LyricsSyncView: View {
                 Button { confirmRestore = true } label: {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .auraForegroundStyle(.white.opacity(0.8))
                         .frame(width: 36, height: 36)
                         .auraGlass(in: Circle())
                 }
@@ -202,18 +202,18 @@ struct LyricsSyncView: View {
             Button(action: save) {
                 Group {
                     if isSaving {
-                        ProgressView().tint(.white)
+                        ProgressView().auraTint(.white)
                     } else {
                         Text("Save")
                             .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(.white.opacity(retiming.hasChanges ? 1 : 0.3))
+                            .auraForegroundStyle(.white.opacity(retiming.hasChanges ? 1 : 0.3))
                     }
                 }
                 .padding(.horizontal, 18)
                 .frame(height: 36)
                 // Lit in the accent once there's something to keep, so the way out is plain.
                 .auraGlass(in: Capsule(), tint: retiming.hasChanges ? accent : nil)
-                .animation(.easeOut(duration: 0.25), value: retiming.hasChanges)
+                .auraAnimation(.easeOut(duration: 0.25), value: retiming.hasChanges)
             }
             .buttonStyle(.plain)
             .disabled(!retiming.hasChanges || isSaving)
@@ -260,11 +260,11 @@ struct LyricsSyncView: View {
         let isTapped = retiming.anchors[index] != nil
         let now = player.lyricsTime
         let text = words.map { words in
-            words.reduce(Text("")) { Text("\($0)\(Text($1.text).foregroundStyle(.white.opacity($1.start <= now ? 1 : 0.45)))") }
+            words.reduce(Text("")) { Text("\($0)\(Text($1.text).auraForegroundStyle(.white.opacity($1.start <= now ? 1 : 0.45)))") }
         } ?? Text(line.text)
         return text
             .font(.system(size: 26, weight: .bold))
-            .foregroundStyle(.white.opacity(isSung ? 1 : 0.35))
+            .auraForegroundStyle(.white.opacity(isSung ? 1 : 0.35))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .topLeading) {
@@ -279,8 +279,8 @@ struct LyricsSyncView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { arm(index) }
-            .animation(.easeOut(duration: 0.2), value: isArmed)
-            .animation(.easeOut(duration: 0.2), value: isSung)
+            .auraAnimation(.easeOut(duration: 0.2), value: isArmed)
+            .auraAnimation(.easeOut(duration: 0.2), value: isSung)
             .accessibilityAddTraits(isArmed ? [.isButton, .isSelected] : .isButton)
     }
 
@@ -297,7 +297,7 @@ struct LyricsSyncView: View {
                 Button(action: undo) {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                         .frame(width: 64, height: 64)
                         .auraGlass(in: Circle())
                 }
@@ -312,7 +312,7 @@ struct LyricsSyncView: View {
                 Button(action: tap) {
                     Label("Now", systemImage: "hand.tap.fill")
                         .font(.system(size: 19, weight: .bold))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 64)
                         .background(accent.opacity(armed == nil ? 0.35 : 1), in: Capsule())
                         .shadow(color: accent.opacity(armed == nil ? 0 : 0.5), radius: 16, y: 4)
@@ -337,7 +337,7 @@ struct LyricsSyncView: View {
                     Text("-" + clock(max(0, player.duration - player.displayTime)))
                 }
                 .font(.caption2.monospacedDigit())
-                .foregroundStyle(.white.opacity(0.5))
+                .auraForegroundStyle(.white.opacity(0.5))
             }
 
             HStack(spacing: 48) {
@@ -357,7 +357,7 @@ struct LyricsSyncView: View {
                 }
                 .accessibilityLabel("Forward 5 seconds")
             }
-            .foregroundStyle(.white)
+            .auraForegroundStyle(.white)
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 24)
@@ -377,7 +377,7 @@ struct LyricsSyncView: View {
             stepButton("chevron.left", by: -Self.step, label: "Earlier")
             Text(String(format: "%+.2f s", (moved * 100).rounded() / 100))
                 .font(.system(size: 17, weight: .bold).monospacedDigit())
-                .foregroundStyle(moved == 0 ? .white.opacity(0.6) : .white)
+                .auraForegroundStyle(moved == 0 ? .white.opacity(0.6) : .white)
                 .frame(minWidth: 84)
                 .auraContentTransition(.numericText)
             stepButton("chevron.right", by: Self.step, label: "Later")
@@ -400,7 +400,7 @@ struct LyricsSyncView: View {
                 if step < 0 { Text(label) }
             }
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.85))
+            .auraForegroundStyle(.white.opacity(0.85))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -426,7 +426,7 @@ struct LyricsSyncView: View {
                 .auraGlass(in: Capsule(), tint: accent.opacity(0.5))
             } else if let earResult {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Image(systemName: "checkmark.seal.fill").foregroundStyle(accent)
+                    Image(systemName: "checkmark.seal.fill").auraForegroundStyle(accent)
                     Text(summary(of: earResult)).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .multilineTextAlignment(.leading)
@@ -437,7 +437,7 @@ struct LyricsSyncView: View {
                 Button(action: syncByEar) {
                     Label("Sync Automatically", systemImage: "waveform")
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .auraGlass(in: Capsule(), tint: accent.opacity(0.7), interactive: true)
                 }
@@ -450,11 +450,11 @@ struct LyricsSyncView: View {
             }
         }
         .font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(.white.opacity(0.85))
+        .auraForegroundStyle(.white.opacity(0.85))
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .transition(.opacity)
-        .animation(.easeOut(duration: 0.2), value: listening)
+        .auraAnimation(.easeOut(duration: 0.2), value: listening)
     }
 
     // MARK: Actions
@@ -637,7 +637,7 @@ struct LyricsSyncView: View {
                 }
             }
             .drawingGroup()
-            .ignoresSafeArea()
+            .auraIgnoresSafeArea()
     }
 
     /// The cover Now Playing blurs, from the cache it already filled.
@@ -687,7 +687,7 @@ private struct PressScale: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .auraAnimation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

@@ -6,9 +6,9 @@ import SwiftUI
 /// the lyrics because there is only one column, a window has room for both at once — which
 /// is the whole reason to want this on a desktop.
 struct MacNowPlayingView: View {
-    @StateObject private var player = AudioPlayer.shared
-    @StateObject private var translator = LyricsTranslator.shared
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var translator = LyricsTranslator.shared
+    @AuraStateObject private var settings = AppSettings.shared
     @Environment(\.openSettings) private var openSettings
     let close: () -> Void
 
@@ -41,7 +41,7 @@ struct MacNowPlayingView: View {
             .padding(.trailing, 22)
             .keyboardShortcut(.escape, modifiers: [])
         }
-        .ignoresSafeArea()
+        .auraIgnoresSafeArea()
     }
 
     /// The artwork itself, blown up and blurred past recognition. It gives the screen the
@@ -75,7 +75,7 @@ struct MacNowPlayingView: View {
                     .lineLimit(2)
                 Text(player.currentSong?.artist ?? "")
                     .font(.system(size: cover > 460 ? 17 : 14))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .auraForegroundStyle(.white.opacity(0.7))
             }
             .frame(width: cover)
             .overlay { MacRightClick { player.currentSong.map(MacCurrentSongMenu.make) } }
@@ -94,7 +94,7 @@ struct MacNowPlayingView: View {
                 .background(Capsule().fill(.white.opacity(0.10)))
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.white.opacity(0.6))
+        .auraForegroundStyle(.white.opacity(0.6))
         .padding(24)
         .help("Fetch these lyrics again")
     }
@@ -118,7 +118,7 @@ struct MacNowPlayingView: View {
                 .symbolEffect(.pulse, isActive: on && translator.isWorking)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.white.opacity(on ? 0.9 : 0.6))
+        .auraForegroundStyle(.white.opacity(on ? 0.9 : 0.6))
         .padding(24)
         .help(translator.failure ?? String(localized: on ? "Hide translation" : "Translate lyrics"))
     }
@@ -131,14 +131,14 @@ struct MacNowPlayingView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "quote.bubble")
                         .font(.system(size: 26))
-                        .foregroundStyle(.white.opacity(0.35))
+                        .auraForegroundStyle(.white.opacity(0.35))
                     Text(player.lyricsStatus.isEmpty ? String(localized: "No lyrics for this song") : player.lyricsStatus)
                         .font(.system(size: 13))
-                        .foregroundStyle(.white.opacity(0.55))
+                        .auraForegroundStyle(.white.opacity(0.55))
                     Button("Try again") { player.refetchLyrics() }
                         .buttonStyle(.plain)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color.appAccent)
+                        .auraForegroundStyle(Color.appAccent)
                         .padding(.top, 4)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -174,9 +174,9 @@ struct MacNowPlayingView: View {
 /// (OpenSubsonic `songLyrics` v2), and `LyricWordTiming`'s interpolation when it doesn't —
 /// but laid out for a wide pane rather than a phone's column.
 struct MacLyricsSheet: View {
-    @StateObject private var player = AudioPlayer.shared
-    @StateObject private var translator = LyricsTranslator.shared
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var translator = LyricsTranslator.shared
+    @AuraStateObject private var settings = AppSettings.shared
     @State private var currentIndex: Int?
     /// Half the pane, so line one can sit in the middle like every other line.
     @State private var paneHeight: CGFloat = 600
@@ -292,7 +292,7 @@ struct MacLyricsSheet: View {
                     .opacity(0.6)
             }
         }
-            .foregroundStyle(.white.opacity(synced && !browsing ? opacity(distance) : 0.8))
+            .auraForegroundStyle(.white.opacity(synced && !browsing ? opacity(distance) : 0.8))
             .blur(radius: synced && !browsing ? blur(distance) : 0)
             // Flattened into one GPU layer before the scale, so the line change animates a
             // texture instead of laying out and blurring 80pt text again on every frame.
@@ -303,7 +303,7 @@ struct MacLyricsSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { if let time = line.time { player.seek(to: time) } }
-            .animation(Self.lineChange, value: distance)
+            .auraAnimation(Self.lineChange, value: distance)
     }
 
     /// Sung words go solid, the rest stay dim but legible so the eye can read ahead. The

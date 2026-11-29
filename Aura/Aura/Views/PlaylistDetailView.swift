@@ -73,11 +73,11 @@ struct PlaylistDetailView: View {
                                !comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                 Text(comment)
                                     .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .auraForegroundStyle(.secondary)
                                     .multilineTextAlignment(wide ? .leading : .center)
                                     .padding(.horizontal, wide ? 0 : 24)
                             } else if let owner = playlist.owner {
-                                Text(owner).font(.subheadline).foregroundStyle(.secondary)
+                                Text(owner).font(.subheadline).auraForegroundStyle(.secondary)
                             }
                         }
 
@@ -91,7 +91,7 @@ struct PlaylistDetailView: View {
                                     .lineLimit(1).minimumScaleFactor(0.8)
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                    .background(accentColor).foregroundStyle(.white)
+                                    .background(accentColor).auraForegroundStyle(.white)
                                     .clipShape(RoundedRectangle(cornerRadius: 12))
                             }
                             .buttonStyle(.borderless)
@@ -104,7 +104,7 @@ struct PlaylistDetailView: View {
                                     .lineLimit(1).minimumScaleFactor(0.8)
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                    .background(Color.primary.opacity(0.08)).foregroundStyle(.primary)
+                                    .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
                                     .clipShape(RoundedRectangle(cornerRadius: 12))
                             }
                             .buttonStyle(.borderless)
@@ -138,14 +138,14 @@ struct PlaylistDetailView: View {
                                     Image(systemName: "text.insert")
                                 }
                                 .accessibilityLabel("Play Next")
-                                .tint(.blue)
+                                .auraTint(.blue)
                             }
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                 Button { player.addToQueue(song) } label: {
                                     Image(systemName: "text.append")
                                 }
                                 .accessibilityLabel("Add to Queue")
-                                .tint(.orange)
+                                .auraTint(.orange)
                             }
                             .listRowInsets(EdgeInsets(top: AppSettings.shared.listDensity.verticalPadding,
                                                       leading: 16,
@@ -195,8 +195,8 @@ struct PlaylistDetailView: View {
                 loadFailedView
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { togglePlaylistStar() } label: {
@@ -239,7 +239,7 @@ struct PlaylistDetailView: View {
                         .rotationEffect(.degrees(90))
                 }
                 // In the back button's colour, not the accent: the pair frames the page.
-                .tint(.primary)
+                .auraTint(.primary)
             }
         }
         .auraSettleTopBar()
@@ -259,7 +259,7 @@ struct PlaylistDetailView: View {
         } message: {
             Text("The first copy of each song stays. Copies to remove: \(duplicateIndexes.count)")
         }
-        .task {
+        .auraTask {
             isStarred = AppSettings.shared.isPinned(playlistId)
             await loadPlaylist()
         }
@@ -460,19 +460,19 @@ struct PlaylistDetailView: View {
         VStack(spacing: 12) {
             Image(systemName: "music.note.list")
                 .font(.system(size: 40))
-                .foregroundStyle(.tertiary)
+                .auraForegroundStyle(.tertiary)
             Text("This playlist is empty")
                 .font(.headline)
             Text("Add songs here, or from any song's menu with Add to Playlist.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button { showAddSongs = true } label: {
                 Label("Add Songs", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 20).padding(.vertical, 10)
                     .background(accentColor.opacity(0.15), in: Capsule())
-                    .foregroundStyle(accentColor)
+                    .auraForegroundStyle(accentColor)
             }
             .buttonStyle(.borderless)
         }
@@ -509,7 +509,7 @@ struct PlaylistDetailView: View {
                 Button { Task { await add(song) } } label: {
                     Image(systemName: "plus.circle")
                         .font(.title3)
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.borderless)
@@ -614,7 +614,7 @@ struct PlaylistDetailView: View {
                     .frame(width: 200, height: 200)
                 ProgressView()
                     .scaleEffect(1.5)
-                    .tint(.primary)
+                    .auraTint(.primary)
             }
         }
     }
@@ -710,7 +710,7 @@ struct AddSongsSheet: View {
                     if results.isEmpty && !isSearching {
                         Text("No results")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 40)
                             .listRowBackground(Color.clear)
@@ -737,13 +737,13 @@ struct AddSongsSheet: View {
             .auraScrollIndicatorsHidden()
             .auraScrollDismissesKeyboard(.immediately)
             .auraSheet()
-            .toolbar {
+            .auraToolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                         .auraFontWeight(.semibold)
                 }
             }
-            .task {
+            .auraTask {
                 guard let server = serverManager.currentServer else { return }
                 suggestions = await PlaylistSuggester.suggest(server: server, for: playlistSongs, count: 25)
             }
@@ -774,7 +774,7 @@ struct AddSongsSheet: View {
             } label: {
                 Image(systemName: isIn ? "checkmark.circle.fill" : "plus.circle")
                     .font(.title3)
-                    .foregroundStyle(accentColor)
+                    .auraForegroundStyle(accentColor)
                     .auraContentTransition(.symbolEffectReplace)
                     .frame(width: 44, height: 44)
             }

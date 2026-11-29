@@ -6,7 +6,7 @@ struct MacServerEditView: View {
     let server: ServerConfig
     var onDone: () -> Void
 
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
     @State private var name = ""
     @State private var localURL = ""
     @State private var headers = ""
@@ -26,7 +26,7 @@ struct MacServerEditView: View {
                     Text("Home Address")
                 } footer: {
                     Text("Optional. While this address answers, on your home network, Aura uses it instead of the main one.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).auraForegroundStyle(.secondary)
                 }
                 Section {
                     TextField("Custom Headers", text: $headers, prompt: Text("Name: value, one per line"), axis: .vertical)
@@ -36,12 +36,12 @@ struct MacServerEditView: View {
                     Text("Custom Headers")
                 } footer: {
                     Text("Optional. Sent with every request to this server, for a reverse proxy or a sign-in gateway in front of it.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).auraForegroundStyle(.secondary)
                 }
                 Section("Connection") {
                     LabeledContent("Status") {
                         Text(serverManager.isConnected ? "Online" : "Offline")
-                            .foregroundStyle(serverManager.isConnected ? .green : .red)
+                            .auraForegroundStyle(serverManager.isConnected ? .green : .red)
                     }
                     Button {
                         isTesting = true

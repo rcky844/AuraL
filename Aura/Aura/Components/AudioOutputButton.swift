@@ -171,7 +171,7 @@ struct AudioOutputButton: UIViewRepresentable {
 
 struct AudioOutputButtonWrapper: View {
     var accentColor: Color
-    @StateObject private var routeMonitor = AudioRouteMonitor.shared
+    @AuraStateObject private var routeMonitor = AudioRouteMonitor.shared
     private var link: RemoteLink { RemoteLink.shared }
 
     var body: some View {
@@ -197,7 +197,7 @@ struct AudioOutputButtonWrapper: View {
                 } label: {
                     Image(systemName: link.connected?.symbol ?? routeMonitor.routeIcon)
                         .font(.title2)
-                        .foregroundStyle(link.connected != nil || routeMonitor.isExternalRoute ? accentColor : .white.opacity(0.6))
+                        .auraForegroundStyle(link.connected != nil || routeMonitor.isExternalRoute ? accentColor : .white.opacity(0.6))
                 }
                 .accessibilityLabel("Play on")
             }

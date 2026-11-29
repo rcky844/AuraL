@@ -23,7 +23,7 @@ struct MacBackground: View {
             .frame(height: 420)
             if grid { MacFadingGrid() }
         }
-        .ignoresSafeArea()
+        .auraIgnoresSafeArea()
         .allowsHitTesting(false)
     }
 }
@@ -33,6 +33,6 @@ struct MacFadingGrid: View {
     var body: some View {
         WorkshopGrid()
             .mask(LinearGradient(colors: [.black, .black.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
-            .ignoresSafeArea()
+            .auraIgnoresSafeArea()
     }
 }

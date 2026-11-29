@@ -27,11 +27,11 @@ struct OnboardingView: View {
     @State private var showPassword = false
     @State private var siriStatus = INPreferences.siriAuthorizationStatus()
     /// iOS never says whether the local network was allowed, only that it was asked.
-    @AppStorage("localNetworkAsked") private var localNetworkAsked = false
+    @AuraAppStorage("localNetworkAsked") private var localNetworkAsked = false
     // Springs back with the same curve as the page turn when the finger lifts.
     @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.5, dampingFraction: 1)))
     private var dragX: CGFloat = 0
-    @FocusState private var focused: Field?
+    @AuraFocusState private var focused: Field?
 
     private let totalPages = 4
     private var connectPage: Int { totalPages - 1 }
@@ -42,7 +42,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            Color(white: 0.07).ignoresSafeArea()
+            Color(white: 0.07).auraIgnoresSafeArea()
             if let connected {
                 LibraryFoundView(server: connected) { finish(with: connected) }
                     .transition(.opacity)
@@ -50,7 +50,7 @@ struct OnboardingView: View {
                 pages.transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.5), value: connected?.id)
+        .auraAnimation(.easeInOut(duration: 0.5), value: connected?.id)
         .onAppear { if startAtConnect { currentPage = connectPage } }
         .sheet(isPresented: $showNoServer) { noServerSheet }
         // Always dark, like the app's own ground. Pinned locally because this view is
@@ -74,11 +74,11 @@ struct OnboardingView: View {
             ZStack(alignment: .topLeading) {
                 // The wall belongs to the first page and leaves with it, sliding out to the left.
                 CoverWall(active: currentPage == 0 && !showNoServer)
-                    .ignoresSafeArea()
+                    .auraIgnoresSafeArea()
                     .offset(x: pageX)
                 LinearGradient(colors: [Color(red: 1, green: 0.25, blue: 0.31).opacity(0.22), .clear],
                                startPoint: .top, endPoint: .center)
-                    .ignoresSafeArea()
+                    .auraIgnoresSafeArea()
                     .opacity(currentPage == 0 ? 0 : 1)
 
                 VStack(spacing: 0) {
@@ -94,7 +94,7 @@ struct OnboardingView: View {
                 }
 
             }
-            .animation(pageAnimation, value: currentPage)
+            .auraAnimation(pageAnimation, value: currentPage)
             .contentShape(Rectangle())
             .gesture(swipe(width: width))
         }
@@ -130,14 +130,14 @@ struct OnboardingView: View {
                 Text(verbatim: "Aura")
                     .font(.system(size: 26, weight: .bold))
                     .auraTracking(-0.4)
-                    .foregroundStyle(.white)
+                    .auraForegroundStyle(.white)
             }
             .accessibilityElement(children: .combine)
             .padding(.bottom, 12)
             OnboardingTitle(key: "*Your* music, the streaming way")
             Text("Welcome to Aura, the app for your own Navidrome server.")
                 .font(.body)
-                .foregroundStyle(.white.opacity(0.64))
+                .auraForegroundStyle(.white.opacity(0.64))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -156,7 +156,7 @@ struct OnboardingView: View {
             OnboardingTitle(key: "Everything a streaming app does")
                 .padding(.top, 24)
             OnboardingTitle(key: "With the music *you* own.", size: 17, weight: .regular)
-                .foregroundStyle(.white.opacity(0.64))
+                .auraForegroundStyle(.white.opacity(0.64))
                 .padding(.top, 8)
             VStack(alignment: .leading, spacing: 24) {
                 benefit("music.note", "Music that finds you",
@@ -178,12 +178,12 @@ struct OnboardingView: View {
         HStack(alignment: .top, spacing: 16) {
             Image(systemName: symbol)
                 .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
+                .auraForegroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
                 .frame(width: 32, alignment: .leading)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline).foregroundStyle(.white)
-                Text(text).font(.subheadline).foregroundStyle(.white.opacity(0.64))
+                Text(title).font(.headline).auraForegroundStyle(.white)
+                Text(text).font(.subheadline).auraForegroundStyle(.white.opacity(0.64))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -200,7 +200,7 @@ struct OnboardingView: View {
                 .padding(.top, 72)
             Text("iOS asks you about each one. Aura uses them for nothing else.")
                 .font(.body)
-                .foregroundStyle(.white.opacity(0.64))
+                .auraForegroundStyle(.white.opacity(0.64))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
             VStack(alignment: .leading, spacing: 16) {
@@ -222,7 +222,7 @@ struct OnboardingView: View {
             .padding(.top, 40)
             Text("You can change both later in the Settings app.")
                 .font(.footnote)
-                .foregroundStyle(.white.opacity(0.48))
+                .auraForegroundStyle(.white.opacity(0.48))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 24)
             Spacer()
@@ -237,7 +237,7 @@ struct OnboardingView: View {
         Text("Allow")
             .font(.subheadline.weight(.semibold))
             .lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(.black)
+            .auraForegroundStyle(.black)
             .padding(.horizontal, 16)
             .frame(height: 34)
             .background(Color.white, in: Capsule())
@@ -248,13 +248,13 @@ struct OnboardingView: View {
         HStack(alignment: .center, spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
+                .auraForegroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
                 .frame(width: 44, height: 44)
                 .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline).foregroundStyle(.white)
-                Text(text).font(.subheadline).foregroundStyle(.white.opacity(0.64))
+                Text(title).font(.headline).auraForegroundStyle(.white)
+                Text(text).font(.subheadline).auraForegroundStyle(.white.opacity(0.64))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -269,12 +269,12 @@ struct OnboardingView: View {
                 case .asked, .allowed:
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 26))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                         .accessibilityLabel(state == .allowed ? Text("Allowed") : Text("Asked"))
                 case .off:
                     Text("Off")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.48))
+                        .auraForegroundStyle(.white.opacity(0.48))
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
@@ -282,7 +282,7 @@ struct OnboardingView: View {
         }
         .padding(14)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .animation(.easeOut(duration: 0.25), value: state)
+        .auraAnimation(.easeOut(duration: 0.25), value: state)
         .accessibilityElement(children: .contain)
     }
 
@@ -299,7 +299,7 @@ struct OnboardingView: View {
                     .padding(.top, 72)
                 Text("Add your Navidrome or Subsonic server.")
                     .font(.body)
-                    .foregroundStyle(.white.opacity(0.64))
+                    .auraForegroundStyle(.white.opacity(0.64))
                     .padding(.top, 8)
 
                 // One grouped card, like Settings: four rows, hairlines between them.
@@ -327,7 +327,7 @@ struct OnboardingView: View {
                         Button { showPassword.toggle() } label: {
                             Image(systemName: showPassword ? "eye.slash" : "eye")
                                 .font(.system(size: 15))
-                                .foregroundStyle(.white.opacity(0.5))
+                                .auraForegroundStyle(.white.opacity(0.5))
                                 .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(Text(showPassword ? "Hide password" : "Show password"))
@@ -342,17 +342,17 @@ struct OnboardingView: View {
 
                 Text("For example 192.168.1.20:4533, a Tailscale name or music.example.com")
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.45))
+                    .auraForegroundStyle(.white.opacity(0.45))
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
 
                 if let err = serverError {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(Color(red: 1, green: 0.42, blue: 0.42))
+                            .auraForegroundStyle(Color(red: 1, green: 0.42, blue: 0.42))
                         Text(err)
                             .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.9))
+                            .auraForegroundStyle(.white.opacity(0.9))
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
@@ -362,7 +362,7 @@ struct OnboardingView: View {
                     .transition(.opacity)
                 }
             }
-            .animation(.easeInOut(duration: 0.25), value: serverError)
+            .auraAnimation(.easeInOut(duration: 0.25), value: serverError)
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
         }
@@ -379,14 +379,14 @@ struct OnboardingView: View {
         HStack(spacing: 0) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white.opacity(0.5))
+                .auraForegroundStyle(.white.opacity(0.5))
                 .frame(width: 52)
             content()
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .foregroundStyle(.white)
-                .tint(.white)
-                .focused($focused, equals: field)
+                .auraForegroundStyle(.white)
+                .auraTint(.white)
+                .auraFocused($focused, equals: field)
                 .submitLabel(field == .name ? .go : .next)
                 .onSubmit { submit(from: field) }
         }
@@ -428,7 +428,7 @@ struct OnboardingView: View {
             }
             .buttonStyle(.plain)
             if let err = demoError {
-                Text(err).font(.footnote).foregroundStyle(Color(red: 1, green: 0.42, blue: 0.42))
+                Text(err).font(.footnote).auraForegroundStyle(Color(red: 1, green: 0.42, blue: 0.42))
                     .padding(.top, 12)
             }
             Spacer(minLength: 0)
@@ -445,18 +445,18 @@ struct OnboardingView: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
+                .auraForegroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
                 .frame(width: 44, height: 44)
                 .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline).foregroundStyle(.white)
-                Text(detail).font(.subheadline).foregroundStyle(.white.opacity(0.6))
+                Text(title).font(.headline).auraForegroundStyle(.white)
+                Text(detail).font(.subheadline).auraForegroundStyle(.white.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            if busy { ProgressView().tint(.white) } else {
+            if busy { ProgressView().auraTint(.white) } else {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.35))
+                    .auraForegroundStyle(.white.opacity(0.35))
             }
         }
         .padding(14)
@@ -483,7 +483,7 @@ struct OnboardingView: View {
             } label: {
                 ZStack {
                     if isTesting {
-                        ProgressView().tint(.black)
+                        ProgressView().auraTint(.black)
                     } else {
                         Text(currentPage == 0 ? "Get Started" : onConnect ? "Connect" : "Continue")
                             .auraContentTransition(.opacity)
@@ -493,9 +493,9 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
                 .background(enabled || isTesting ? Color.white : Color.white.opacity(0.2))
-                .foregroundStyle(enabled ? .black : .white.opacity(0.4))
+                .auraForegroundStyle(enabled ? .black : .white.opacity(0.4))
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .animation(.easeInOut(duration: 0.25), value: currentPage)
+                .auraAnimation(.easeInOut(duration: 0.25), value: currentPage)
             }
             .disabled(!enabled)
             .padding(.horizontal, 24)
@@ -518,7 +518,7 @@ struct OnboardingView: View {
                 }
             }
             .font(.subheadline)
-            .foregroundStyle(.white.opacity(0.6))
+            .auraForegroundStyle(.white.opacity(0.6))
             .frame(height: 32)
             .padding(.top, -8)
         }

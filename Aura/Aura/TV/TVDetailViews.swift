@@ -21,8 +21,8 @@ struct TVCollectionPage<Cover: View>: View {
                     .shadow(color: .black.opacity(0.4), radius: 30, y: 16)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title).font(.system(size: 40, weight: .bold)).lineLimit(2)
-                    if let subtitle { Text(subtitle).font(.system(size: 28)).foregroundStyle(.secondary).lineLimit(1) }
-                    if let detail { Text(detail).font(.system(size: 22)).foregroundStyle(.tertiary) }
+                    if let subtitle { Text(subtitle).font(.system(size: 28)).auraForegroundStyle(.secondary).lineLimit(1) }
+                    if let detail { Text(detail).font(.system(size: 22)).auraForegroundStyle(.tertiary) }
                 }
                 HStack(spacing: 24) {
                     Button { TVPlayback.shared.play(songs, source: source) } label: {
@@ -61,7 +61,7 @@ struct TVSongRow: View {
     var number: Int?
     var showsArtwork = false
     let action: () -> Void
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
 
     var body: some View {
         Button(action: action) {
@@ -72,9 +72,9 @@ struct TVSongRow: View {
                 } else {
                     Group {
                         if player.currentSong?.id == song.id {
-                            Image(systemName: "waveform").foregroundStyle(Color.appAccent)
+                            Image(systemName: "waveform").auraForegroundStyle(Color.appAccent)
                         } else {
-                            Text(number.map(String.init) ?? "").foregroundStyle(.secondary)
+                            Text(number.map(String.init) ?? "").auraForegroundStyle(.secondary)
                         }
                     }
                     .font(.system(size: 24, weight: .medium).monospacedDigit())
@@ -83,11 +83,11 @@ struct TVSongRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(song.title).font(.system(size: 28, weight: .medium)).lineLimit(1)
                     if let artist = song.artist {
-                        Text(artist).font(.system(size: 22)).foregroundStyle(.secondary).lineLimit(1)
+                        Text(artist).font(.system(size: 22)).auraForegroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 20)
-                Text(song.durationFormatted).font(.system(size: 22).monospacedDigit()).foregroundStyle(.secondary)
+                Text(song.durationFormatted).font(.system(size: 22).monospacedDigit()).auraForegroundStyle(.secondary)
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 20)
@@ -105,7 +105,7 @@ struct TVRowButtonStyle: ButtonStyle {
         configuration.label
             .background(RoundedRectangle(cornerRadius: 12).fill(.white.opacity(focused ? 0.16 : 0)))
             .scaleEffect(configuration.isPressed ? 0.98 : focused ? 1.02 : 1)
-            .animation(.easeOut(duration: 0.2), value: focused)
+            .auraAnimation(.easeOut(duration: 0.2), value: focused)
     }
 }
 
@@ -119,7 +119,7 @@ struct TVAlbumView: View {
                          source: .album(id: album.id, name: album.name), loading: loading) {
             CoverArtImage(coverArt: album.coverArt, size: 460, cornerRadius: 0, placeholderName: album.name)
         }
-        .task {
+        .auraTask {
             defer { loading = false }
             guard let server = ServerManager.shared.currentServer else { return }
             songs = (try? await SubsonicClient.shared.getAlbum(server: server, id: album.id).song) ?? []
@@ -142,7 +142,7 @@ struct TVPlaylistView: View {
                          loading: loading, showsArtwork: true) {
             CoverArtImage(coverArt: playlist.coverArt, size: 460, cornerRadius: 0, placeholderName: playlist.name)
         }
-        .task {
+        .auraTask {
             defer { loading = false }
             guard let server = ServerManager.shared.currentServer else { return }
             songs = (try? await SubsonicClient.shared.getPlaylist(server: server, id: playlist.id).entry) ?? []
@@ -207,7 +207,7 @@ struct TVArtistView: View {
             .padding(.vertical, 30)
         }
         .scrollClipDisabled()
-        .task { await load() }
+        .auraTask { await load() }
     }
 
     private var source: PlaybackSource { .artist(id: artist.id, name: artist.name) }

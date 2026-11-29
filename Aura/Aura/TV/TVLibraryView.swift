@@ -28,10 +28,10 @@ struct TVLibraryView: View {
     ]
 
     @State private var section: Section = .albums
-    @AppStorage("albums_sort") private var albumSort = "alphabeticalByName"
-    @AppStorage("artists_sort") private var artistSort: ArtistSortOrder = .name
-    @AppStorage("tv_album_artists_only") private var albumArtistsOnly = false
-    @AppStorage("tv_song_list") private var songList: SongList = .starred
+    @AuraAppStorage("albums_sort") private var albumSort = "alphabeticalByName"
+    @AuraAppStorage("artists_sort") private var artistSort: ArtistSortOrder = .name
+    @AuraAppStorage("tv_album_artists_only") private var albumArtistsOnly = false
+    @AuraAppStorage("tv_song_list") private var songList: SongList = .starred
     @State private var albums: [Album] = []
     @State private var artists: [Artist] = []
     @State private var songs: [Song] = []
@@ -115,7 +115,7 @@ struct TVLibraryView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(genre.value).font(.system(size: 30, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
                             if let count = genre.songCount {
-                                Text("\(count) songs").font(.system(size: 22)).foregroundStyle(.secondary)
+                                Text("\(count) songs").font(.system(size: 22)).auraForegroundStyle(.secondary)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -237,10 +237,10 @@ struct TVGenreView: View {
                          loading: loading, showsArtwork: true) {
             ZStack {
                 accent
-                Image(systemName: "guitars.fill").font(.system(size: 160, weight: .bold)).foregroundStyle(.white.opacity(0.9))
+                Image(systemName: "guitars.fill").font(.system(size: 160, weight: .bold)).auraForegroundStyle(.white.opacity(0.9))
             }
         }
-        .task {
+        .auraTask {
             defer { loading = false }
             guard let server = ServerManager.shared.currentServer else { return }
             songs = (try? await SubsonicClient.shared.getSongsByGenre(server: server, genre: genre.name, count: 500)) ?? []

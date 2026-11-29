@@ -19,8 +19,8 @@ extension EnvironmentValues {
 struct MacReleaseView: View {
     let release: RadarRelease
 
-    @StateObject private var player = AudioPlayer.shared
-    @StateObject private var radarService = RadarService.shared
+    @AuraStateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var radarService = RadarService.shared
     @State private var tracks: [DeezerTrack]?
     @State private var unreachable = false
     /// The release's songs on the server, looked up in full once the page opens.
@@ -94,8 +94,8 @@ struct MacReleaseView: View {
             }
         }
         .background { ZStack { ArtworkCanvas(coverArt: release.largeCover, height: 640); MacFadingGrid() } }
-        .navigationTitle(release.title)
-        .task { await load() }
+        .auraNavigationTitle(release.title)
+        .auraTask { await load() }
     }
 
     private func row(_ track: DeezerTrack, number: Int) -> some View {
@@ -106,15 +106,15 @@ struct MacReleaseView: View {
             HStack(spacing: 12) {
                 Text("\(number)")
                     .font(.system(size: 11)).monospacedDigit()
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.secondary))
+                    .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.secondary))
                     .frame(width: 22, alignment: .leading)
                 Text(track.title).font(.system(size: 13)).lineLimit(1)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                    .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
                 Spacer(minLength: 12)
                 Text(track.artist?.name ?? release.artist.name)
-                    .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.system(size: 12)).auraForegroundStyle(.secondary).lineLimit(1)
                 Text(track.duration.map { Duration.seconds($0).formatted(.time(pattern: .minuteSecond)) } ?? "")
-                    .font(.system(size: 12)).monospacedDigit().foregroundStyle(.secondary)
+                    .font(.system(size: 12)).monospacedDigit().auraForegroundStyle(.secondary)
                     .frame(width: 44, alignment: .trailing)
             }
             .opacity(track.previewURL == nil && song == nil ? 0.5 : 1)
@@ -151,7 +151,7 @@ struct MacReleaseView: View {
     @ViewBuilder
     private func trailing(_ track: DeezerTrack, inLibrary: Bool) -> some View {
         if inLibrary {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(accentColor).help("In your library")
+            Image(systemName: "checkmark.circle.fill").auraForegroundStyle(accentColor).help("In your library")
         } else if canFetch {
             #if !APPSTORE_BUILD
             getOne(track)
@@ -173,12 +173,12 @@ struct MacReleaseView: View {
         case .searching?, .downloading?, .importing?:
             FetchRing(fetch: shown!)
         case .ready?:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(accentColor).help("In your library")
+            Image(systemName: "checkmark.circle.fill").auraForegroundStyle(accentColor).help("In your library")
         default:
             Button { fetcher.get(release, track: pick) } label: {
                 Image(systemName: own?.stage == .failed ? "arrow.clockwise.circle" : "arrow.down.circle")
                     .font(.system(size: 15))
-                    .foregroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .auraForegroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     .frame(width: 32, height: 30)
                     .contentShape(Rectangle())
             }
@@ -192,7 +192,7 @@ struct MacReleaseView: View {
         let fetch = ReleaseFetcher.shared.fetch(for: release.id)
         return Button { ReleaseFetcher.shared.get(release) } label: {
             Label(getAllTitle(fetch), systemImage: getAllIcon(fetch))
-                .foregroundStyle(fetch?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
+                .auraForegroundStyle(fetch?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
         }
         .disabled(fetch.map { $0.isActive || $0.stage == .ready } ?? false)
     }

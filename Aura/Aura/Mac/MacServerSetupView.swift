@@ -64,14 +64,14 @@ struct MacServerSetupView: View {
     /// the root view swaps itself out instead.
     var onConnected: (() -> Void)?
 
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
     @State private var url = ""
     @State private var username = ""
     @State private var password = ""
     @State private var headers = ""
     @State private var isTesting = false
     @State private var diagnosis: SetupDiagnosis?
-    @FocusState private var focus: Field?
+    @AuraFocusState private var focus: Field?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -90,12 +90,12 @@ struct MacServerSetupView: View {
             Text("aura").auraDisplay(64)
             Text("Your library. Your server.\nNothing in between.")
                 .font(.system(size: 15))
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .padding(.top, 10)
             Spacer()
             Text("Aura plays a Navidrome or Subsonic library you already host.")
                 .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
+                .auraForegroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(34)
@@ -118,7 +118,7 @@ struct MacServerSetupView: View {
             // Up under the traffic lights. The window hides its title bar, but the bar's
             // strip is still outside the safe area — leaving it uncovered put a black band
             // across the top of the panel.
-            .ignoresSafeArea()
+            .auraIgnoresSafeArea()
         }
         .overlay(alignment: .trailing) { Divider() }
     }
@@ -172,7 +172,7 @@ struct MacServerSetupView: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(label)
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .textCase(.uppercase)
             Group {
                 if secure {
@@ -192,7 +192,7 @@ struct MacServerSetupView: View {
                 RoundedRectangle(cornerRadius: 7)
                     .strokeBorder(focus == field ? Color.appAccent : .clear, lineWidth: 1.5)
             )
-            .focused($focus, equals: field)
+            .auraFocused($focus, equals: field)
             .onSubmit(advance)
         }
     }
@@ -201,12 +201,12 @@ struct MacServerSetupView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: diagnosis.symbol)
                 .font(.system(size: 14))
-                .foregroundStyle(.orange)
+                .auraForegroundStyle(.orange)
             VStack(alignment: .leading, spacing: 3) {
                 Text(diagnosis.headline).font(.system(size: 12, weight: .semibold))
                 Text(diagnosis.detail)
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)

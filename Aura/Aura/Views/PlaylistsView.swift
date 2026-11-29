@@ -10,8 +10,8 @@ struct PlaylistsView: View {
     @State private var playlists: [Playlist] = []
     @State private var searchText = ""
     @State private var isLoading = true
-    @StateObject private var appSettings = AppSettings.shared
-    @AppStorage("playlists_sort") private var sortOrder: PlaylistSortOrder = .recentlyChanged
+    @AuraStateObject private var appSettings = AppSettings.shared
+    @AuraAppStorage("playlists_sort") private var sortOrder: PlaylistSortOrder = .recentlyChanged
     @State private var showSearch = false
     @State private var showReorderPinned = false
     @State private var isSelecting = false
@@ -34,9 +34,9 @@ struct PlaylistsView: View {
     /// on the list once and what they pick from here on is kept.
     /// On an iPhone Duo's wide screen the grid is the default instead: tiles fill it, a
     /// list leaves most of each row empty.
-    @AppStorage("musika_playlists_layout_v2") private var savedLayout: String?
+    @AuraAppStorage("musika_playlists_layout_v2") private var savedLayout: String?
     /// Off, the pinned playlists stay pinned but sit in the list like the others.
-    @AppStorage("playlists_pinned_on_top") private var pinnedOnTop = true
+    @AuraAppStorage("playlists_pinned_on_top") private var pinnedOnTop = true
     @State private var unpinCandidate: Playlist?
     @State private var draggedPinId: String?
     /// The full path ("Mixes/") of the folder being renamed.
@@ -72,7 +72,7 @@ struct PlaylistsView: View {
     private var selectionLabel: some View {
         Text(selectionTitle)
             .font(.subheadline.weight(.medium))
-            .foregroundStyle(selectedPlaylistIds.isEmpty ? .secondary : .primary)
+            .auraForegroundStyle(selectedPlaylistIds.isEmpty ? .secondary : .primary)
     }
 
     private var selectionPinButton: some View {
@@ -81,7 +81,7 @@ struct PlaylistsView: View {
                 Image(systemName: "pin.fill").font(.body)
                 Text("Pin").font(.caption2)
             }
-            .foregroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(accentColor))
+            .auraForegroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(accentColor))
         }
         .disabled(selectedPlaylistIds.isEmpty)
     }
@@ -95,7 +95,7 @@ struct PlaylistsView: View {
                 Image(systemName: "trash.fill").font(.body)
                 Text("Delete").font(.caption2)
             }
-            .foregroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.red))
+            .auraForegroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.red))
         }
         .disabled(selectedPlaylistIds.isEmpty)
     }
@@ -274,7 +274,7 @@ struct PlaylistsView: View {
                     withAnimation(.easeInOut(duration: 0.2)) { layout = layout.toggled }
                 } label: {
                     Image(systemName: layout.toggleIcon)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .frame(width: 36, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -316,17 +316,17 @@ struct PlaylistsView: View {
                     // thin strip, so it gets a full 44pt frame.
                     Image(systemName: "ellipsis")
                         .rotationEffect(.degrees(90))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .frame(width: 36, height: 44)
                         .contentShape(Rectangle())
                 }
                 .padding(.trailing, -8)
                 // A menu's label takes the tint, not its own style: without this the row's
                 // accent won over the grey the grid button beside it has.
-                .tint(Color.secondary)
+                .auraTint(Color.secondary)
             }
         }
-        .tint(accentColor)
+        .auraTint(accentColor)
     }
 
     /// The rail indexes playlist names, so it only appears under the name sort — and
@@ -396,7 +396,7 @@ struct PlaylistsView: View {
         } else if filteredPlaylists.isEmpty {
             Text("No playlists here yet")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 60)
         } else if !searchText.isEmpty {
@@ -621,7 +621,7 @@ struct PlaylistsView: View {
         AuraNavigationStack(path: $navPath) {
             alertContent
         }
-        .task { await loadPlaylists() }
+        .auraTask { await loadPlaylists() }
     }
 
     @ViewBuilder private func detail(for id: String) -> some View {
@@ -691,7 +691,7 @@ struct PlaylistsView: View {
                     .font(.title3.weight(.semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(.primary)
+            .auraForegroundStyle(.primary)
         }
         .buttonStyle(.plain)
         .padding(.horizontal)
@@ -706,22 +706,22 @@ struct PlaylistsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "folder.fill")
                             .font(.title2)
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                             .frame(width: 56, height: 56)
                             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.name)
                                 .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.primary)
+                                .auraForegroundStyle(.primary)
                                 .lineLimit(1)
                             Text("\(entry.count) playlists")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                         }
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+                            .auraForegroundStyle(.tertiary)
                     }
                     .contentShape(Rectangle())
                 }
@@ -804,7 +804,7 @@ struct PlaylistsView: View {
         let isSelected = selectedPlaylistIds.contains(playlist.id)
         return Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
             .font(.title3)
-            .foregroundStyle(isSelected ? AnyShapeStyle(accentColor)
+            .auraForegroundStyle(isSelected ? AnyShapeStyle(accentColor)
                                         : onCover ? AnyShapeStyle(Color.white.opacity(0.7)) : AnyShapeStyle(.secondary))
             .shadow(radius: onCover ? 2 : 0)
     }
@@ -1187,17 +1187,17 @@ struct PlaylistCardView: View {
                     // see-through disc reads on any cover and says no more than it has to.
                     Image(systemName: "pin.fill")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.85))
+                        .auraForegroundStyle(Color.white.opacity(0.85))
                         .padding(5)
                         .background(Color.black.opacity(0.35), in: Circle())
                         .padding(6)
                 }
             }
-            Text(title ?? playlist.name).font(.caption.weight(.medium)).lineLimit(1).foregroundStyle(.primary)
+            Text(title ?? playlist.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundStyle(.primary)
             if showSongCount {
                 Text("\(playlist.songCount ?? 0) songs")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
         }
         .scrollEnter()
@@ -1248,7 +1248,7 @@ private struct PinDropDelegate: DropDelegate {
 
 struct ReorderPinnedView: View {
     let playlists: [Playlist]
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     @Environment(\.dismiss) private var dismiss
 
     var orderedPinned: [Playlist] {
@@ -1280,9 +1280,9 @@ struct ReorderPinnedView: View {
             .auraScrollIndicatorsHidden()
             .environment(\.editMode, .constant(.active))
             .auraSheet()
-            .navigationTitle("reorder pinned")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .auraNavigationTitle("reorder pinned")
+            .auraNavigationBarTitleDisplayMode(.inline)
+            .auraToolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                 }

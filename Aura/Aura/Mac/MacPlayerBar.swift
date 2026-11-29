@@ -7,7 +7,7 @@ import AVKit
 /// dead centre in the *window* whatever the title is called, and the only way to guarantee
 /// that is to give the flanks equal weight rather than letting the content decide.
 struct MacPlayerBar: View {
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var showEqualizer = false
     @State private var actions = MacSongActions.shared
     @State private var newPlaylistName = ""
@@ -86,7 +86,7 @@ struct MacPlayerBar: View {
                     .transition(.move(edge: .bottom))
             }
         }
-        .animation(.smooth(duration: 0.35), value: RemoteLink.shared.bandText?.text)
+        .auraAnimation(.smooth(duration: 0.35), value: RemoteLink.shared.bandText?.text)
     }
 
     // MARK: Left — what is playing
@@ -139,14 +139,14 @@ struct MacPlayerBar: View {
                         .symbolEffect(.bounce, value: song?.starred != nil)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(song?.starred != nil ? Color.appAccent : .secondary)
+                .auraForegroundStyle(song?.starred != nil ? Color.appAccent : .secondary)
                 .help("Favourite")
             }
             // A sleep timer is running; the song's menu says how long is left and turns it off.
             if player.sleepTimerActive {
                 Image(systemName: "moon.fill")
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.appAccent)
+                    .auraForegroundStyle(Color.appAccent)
                     .help("Sleep timer active")
             }
             Spacer(minLength: 0)
@@ -170,7 +170,7 @@ struct MacPlayerBar: View {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 15))
                         .contentTransition(.symbolEffect(.replace))
-                        .foregroundStyle(Color.canvas)
+                        .auraForegroundStyle(Color.canvas)
                         .frame(width: 36, height: 36)
                         .background(Circle().fill(.primary))
                         .contentShape(Circle())
@@ -217,7 +217,7 @@ struct MacPlayerBar: View {
                 .frame(width: 38, alignment: .leading)
         }
         .font(.system(size: 10).monospacedDigit())
-        .foregroundStyle(.secondary)
+        .auraForegroundStyle(.secondary)
         .disabled(song == nil || player.duration <= 0)
     }
 
@@ -250,7 +250,7 @@ struct MacPlayerBar: View {
                 HStack(spacing: 6) {
                     Image(systemName: volumeSymbol)
                         .font(.system(size: 14))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .frame(width: 20)
                     Slider(value: $player.volume, in: 0...1)
                         .controlSize(.small)
@@ -287,7 +287,7 @@ struct MacPlayerBar: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .foregroundStyle(link.connected != nil ? Color.appAccent : .secondary)
+            .auraForegroundStyle(link.connected != nil ? Color.appAccent : .secondary)
             .help("Play on")
         }
     }
@@ -328,7 +328,7 @@ struct MacPlayerBar: View {
                 .symbolEffect(.pulse, options: .repeating, isActive: fetch?.isActive == true)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(isOn ? Color.appAccent : .secondary)
+        .auraForegroundStyle(isOn ? Color.appAccent : .secondary)
         .help(isOn ? "Getting this song" : "Like, and get this song")
     }
     #endif
@@ -361,7 +361,7 @@ struct MacPlayerBar: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(active ? Color.appAccent : .secondary)
+        .auraForegroundStyle(active ? Color.appAccent : .secondary)
         .help(help)
     }
 

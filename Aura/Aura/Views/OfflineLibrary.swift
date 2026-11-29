@@ -145,7 +145,7 @@ extension View {
 
 struct OfflineRouteView: View {
     let route: OfflineRoute
-    @StateObject private var library = OfflineLibrary.shared
+    @AuraStateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         switch route {
@@ -219,7 +219,7 @@ struct OfflineStatusLine: View {
             }
         }
         .font(.caption)
-        .foregroundStyle(.tertiary)
+        .auraForegroundStyle(.tertiary)
         .padding(.horizontal, 16)
     }
 
@@ -233,7 +233,7 @@ struct OfflineStatusLine: View {
                     ProgressView().controlSize(.mini)
                 }
             }
-            .foregroundStyle(accentColor)
+            .auraForegroundStyle(accentColor)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(accentColor.opacity(0.14), in: Capsule())

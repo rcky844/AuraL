@@ -553,7 +553,7 @@ struct RemoteBand: View {
         let light = 0.2126 * tone.red + 0.7152 * tone.green + 0.0722 * tone.blue > 0.55
         Label(text, systemImage: systemImage)
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(light ? .black : .white)
+            .auraForegroundStyle(light ? .black : .white)
             .frame(maxWidth: .infinity)
             // On an Apple TV, its lyrics switch at the band's end.
             .overlay(alignment: .trailing) {
@@ -561,7 +561,7 @@ struct RemoteBand: View {
                     Button { RemoteLink.shared.send(.lyrics(!on)) } label: {
                         Image(systemName: on ? "quote.bubble.fill" : "quote.bubble")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(light ? .black : .white)
+                            .auraForegroundStyle(light ? .black : .white)
                             .padding(.horizontal, 16)
                             .contentShape(Rectangle())
                     }
@@ -605,14 +605,14 @@ struct PlayingElsewhereRow: View {
                         .lineLimit(1)
                     Label(device.name, systemImage: device.symbol)
                         .font((pad ? Font.subheadline : .caption).weight(.semibold))
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Button { link.connect(to: device, bringing: false) } label: {
                     Image(systemName: "dot.radiowaves.left.and.right")
                         .font(.system(size: pad ? 20 : 15, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                         .frame(width: pad ? 48 : 36, height: pad ? 48 : 36)
                         .background(accentColor, in: Circle())
                 }
@@ -621,7 +621,7 @@ struct PlayingElsewhereRow: View {
                 Button {
                     withAnimation(.easeInOut(duration: 0.3)) { dismissed = device.name }
                 } label: {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary)
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).auraForegroundStyle(.secondary)
                         .frame(width: 26, height: 36)
                         .contentShape(Rectangle())
                 }

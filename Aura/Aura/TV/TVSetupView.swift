@@ -17,10 +17,10 @@ struct TVSetupView: View {
                 Text("aura").auraDisplay(120)
                 Text("Your library. Your server.\nNothing in between.")
                     .font(.system(size: 32))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                 Text("Aura plays a Navidrome or Subsonic library you already host.")
                     .font(.system(size: 24))
-                    .foregroundStyle(.tertiary)
+                    .auraForegroundStyle(.tertiary)
                     .padding(.top, 20)
             }
             .frame(maxWidth: 640, alignment: .leading)
@@ -41,7 +41,7 @@ struct TVSetupView: View {
                 if let failure {
                     Label(failure, systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 24))
-                        .foregroundStyle(.orange)
+                        .auraForegroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button {
@@ -100,9 +100,9 @@ struct TVSetupView: View {
 
 /// Settings: which server, adding another, removing one.
 struct TVSettingsView: View {
-    @StateObject private var manager = ServerManager.shared
+    @AuraStateObject private var manager = ServerManager.shared
     @State private var adding = false
-    @AppStorage(TVHomeView.mixesPlacementKey) private var mixesPlacement = TVHomeView.MixesPlacement.first.rawValue
+    @AuraAppStorage(TVHomeView.mixesPlacementKey) private var mixesPlacement = TVHomeView.MixesPlacement.first.rawValue
 
     var body: some View {
         List {
@@ -112,11 +112,11 @@ struct TVSettingsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(server.friendlyName)
-                                Text(server.url).font(.system(size: 22)).foregroundStyle(.secondary)
+                                Text(server.url).font(.system(size: 22)).auraForegroundStyle(.secondary)
                             }
                             Spacer()
                             if server.id == manager.currentServer?.id {
-                                Image(systemName: "checkmark").foregroundStyle(Color.appAccent)
+                                Image(systemName: "checkmark").auraForegroundStyle(Color.appAccent)
                             }
                         }
                     }
@@ -138,7 +138,7 @@ struct TVSettingsView: View {
             }
         }
         .frame(maxWidth: 1100)
-        .fullScreenCover(isPresented: $adding) {
+        .auraFullScreenCover(isPresented: $adding) {
             TVSetupView { adding = false }
                 .background(TVBackground())
         }

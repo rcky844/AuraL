@@ -11,7 +11,7 @@ struct MacSongRow: View {
     var source: PlaybackSource = .unknown
     var queue: [Song] = []
 
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var hovering = false
 
     private var isCurrent: Bool { song.id == player.currentSong?.id }
@@ -25,7 +25,7 @@ struct MacSongRow: View {
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                     Image(systemName: "play.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                 }
             }
             .frame(width: 52, height: 52)
@@ -33,11 +33,11 @@ struct MacSongRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(song.title)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(isCurrent ? Color.appAccent : .primary)
+                    .auraForegroundStyle(isCurrent ? Color.appAccent : .primary)
                     .lineLimit(1)
                 Text(song.artist ?? String(localized: "Unknown Artist"))
                     .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .lineLimit(1)
             }
 
@@ -45,13 +45,13 @@ struct MacSongRow: View {
 
             Text(song.album ?? "")
                 .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .lineLimit(1)
                 .frame(maxWidth: 220, alignment: .trailing)
 
             Text(MacFormat.duration(song.duration))
                 .font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .frame(width: 42, alignment: .trailing)
         }
         .padding(.horizontal, 10)
@@ -192,8 +192,8 @@ final class MacSongActions {
 struct MacSongMenuItems: View {
     let songs: [Song]
     @State private var actions = MacSongActions.shared
-    @StateObject private var player = AudioPlayer.shared
-    @StateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
 
     private var song: Song? { songs.count == 1 ? songs[0] : nil }
 
@@ -258,7 +258,7 @@ struct MacSongInfoSheet: View {
                         CoverArtImage(coverArt: song.coverArt ?? song.albumId, size: 72, cornerRadius: 8, fallbackCoverArt: song.albumId)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(song.title).font(.headline)
-                            Text(song.artist ?? String(localized: "Unknown Artist")).foregroundStyle(.secondary)
+                            Text(song.artist ?? String(localized: "Unknown Artist")).auraForegroundStyle(.secondary)
                         }
                     }
                 }
@@ -280,7 +280,7 @@ struct MacSongInfoSheet: View {
                     Section("Credits") {
                         HStack {
                             ProgressView().controlSize(.small)
-                            Text("Looking up credits…").foregroundStyle(.secondary)
+                            Text("Looking up credits…").auraForegroundStyle(.secondary)
                         }
                     }
                 } else if let credits, credits.hasAnyCredits {
@@ -303,7 +303,7 @@ struct MacSongInfoSheet: View {
             .padding(16)
         }
         .frame(width: 460, height: 560)
-        .task {
+        .auraTask {
             if let artist = song.artist {
                 credits = await MusicBrainzService.shared.fetchCredits(title: song.title, artist: artist)
             }

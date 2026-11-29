@@ -4,7 +4,7 @@ import SwiftUI
 /// with the presets under it. Changes are heard at once and saved as they land — this
 /// sheet also opens from Now Playing, where the settings page isn't there to save them.
 struct EqualizerView: View {
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
 
@@ -37,7 +37,7 @@ struct EqualizerView: View {
             LinearGradient(colors: [accentColor.opacity(0.22), accentColor.opacity(0)],
                            startPoint: .top, endPoint: .bottom)
                 .frame(height: 320)
-                .ignoresSafeArea()
+                .auraIgnoresSafeArea()
                 .allowsHitTesting(false)
         }
         .background(Color.themeBg)
@@ -74,12 +74,12 @@ struct EqualizerView: View {
         HStack(alignment: .center) {
             Text("equalizer")
                 .auraDisplay(34)
-                .foregroundStyle(.primary)
+                .auraForegroundStyle(.primary)
             Spacer()
             Button { dismiss() } label: {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.bold))
-                    .foregroundStyle(.white)
+                    .auraForegroundStyle(.white)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -100,11 +100,11 @@ struct EqualizerView: View {
                 VStack(spacing: 1) {
                     Text(Self.gain(bands[i]))
                         .font(.subheadline.weight(bands[i] == 0 ? .medium : .semibold).monospacedDigit())
-                        .foregroundStyle(bands[i] == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+                        .auraForegroundStyle(bands[i] == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
                         .auraContentTransition(.numericTextValue(Double(bands[i])))
                     Text(EQPreset.bandLabels[i] + " Hz")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 .fixedSize()
                 .position(x: EQCurveEditor.x(for: i, width: geo.size.width), y: geo.size.height / 2)
@@ -135,7 +135,7 @@ struct EqualizerView: View {
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                             .padding(.horizontal, 12)
                             .frame(height: 30)
                             .background(accentColor.opacity(0.14), in: Capsule())
@@ -164,7 +164,7 @@ struct EqualizerView: View {
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
-                .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0.88))
+                .auraForegroundStyle(isOn ? Color.white : Color.primary.opacity(0.88))
                 .background(isOn ? AnyShapeStyle(accentColor) : AnyShapeStyle(Color.primary.opacity(0.07)),
                             in: Capsule())
         }
@@ -265,7 +265,7 @@ private struct EQCurveEditor: View {
             .overlay(Circle().strokeBorder(accentColor, lineWidth: 3))
             .shadow(color: accentColor.opacity(isActive ? 0.6 : 0), radius: 10)
             .position(position)
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isActive)
+            .auraAnimation(.spring(response: 0.25, dampingFraction: 0.7), value: isActive)
             .accessibilityElement()
             .accessibilityLabel("\(EQPreset.bandLabels[i]) hertz")
             .accessibilityValue(String(format: "%+.1f decibels", bands[i]))

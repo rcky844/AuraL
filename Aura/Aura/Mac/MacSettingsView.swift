@@ -57,7 +57,7 @@ struct MacSettingsView: View {
     }
 
     @State private var pane: Pane = .playback
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
 
     var body: some View {
         HStack(spacing: 0) {
@@ -71,7 +71,7 @@ struct MacSettingsView: View {
             Button { MacSettingsPanel.shared.isShown = false } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .frame(width: 26, height: 26)
                     .background(.primary.opacity(0.08), in: Circle())
                     .contentShape(Circle())
@@ -84,7 +84,7 @@ struct MacSettingsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.1)))
         .shadow(color: .black.opacity(0.5), radius: 40, y: 16)
-        .tint(Color.appAccent)
+        .auraTint(Color.appAccent)
         .onChange(of: fingerprint) { settings.save() }
     }
 
@@ -98,7 +98,7 @@ struct MacSettingsView: View {
                     HStack(spacing: 10) {
                         Image(systemName: item.symbol)
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(pane == item ? .black : Color.appAccent)
+                            .auraForegroundStyle(pane == item ? .black : Color.appAccent)
                             .frame(width: 24, height: 24)
                             .background(pane == item ? Color.appAccent : Color.appAccent.opacity(0.15),
                                         in: RoundedRectangle(cornerRadius: 6))
@@ -117,14 +117,14 @@ struct MacSettingsView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "cup.and.saucer.fill")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.black)
+                        .auraForegroundStyle(.black)
                         .frame(width: 24, height: 24)
                         .background(Color.appAccent, in: RoundedRectangle(cornerRadius: 6))
                     Text("Support Aura").font(.system(size: 13, weight: .medium)).lineLimit(1)
                     Spacer(minLength: 0)
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
@@ -203,14 +203,14 @@ private struct SettingsCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
-                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                Text(title).font(.system(size: 11, weight: .semibold)).auraForegroundStyle(.secondary)
                     .padding(.leading, 4)
             }
             VStack(spacing: 0) { content }
                 .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.primary.opacity(0.07)))
             if let footer {
-                Text(footer).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(footer).font(.system(size: 11)).auraForegroundStyle(.secondary)
                     .padding(.horizontal, 4)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -229,7 +229,7 @@ private struct SettingsRow<Control: View>: View {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 13, weight: .medium))
-                    if let detail { Text(detail).font(.system(size: 11)).foregroundStyle(.secondary) }
+                    if let detail { Text(detail).font(.system(size: 11)).auraForegroundStyle(.secondary) }
                 }
                 Spacer(minLength: 0)
                 control
@@ -254,7 +254,7 @@ private struct Chips<Value: Hashable>: View {
                 Button { selection = option } label: {
                     Text(label(option))
                         .font(.system(size: 12, weight: on ? .semibold : .regular))
-                        .foregroundStyle(on ? .black : .primary)
+                        .auraForegroundStyle(on ? .black : .primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(on ? Color.appAccent : Color.primary.opacity(0.07), in: Capsule())
@@ -263,14 +263,14 @@ private struct Chips<Value: Hashable>: View {
                 .buttonStyle(.plain)
             }
         }
-        .animation(.snappy(duration: 0.2), value: selection)
+        .auraAnimation(.snappy(duration: 0.2), value: selection)
     }
 }
 
 // MARK: Panes
 
 private struct MacPlaybackSettings: View {
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
 
     var body: some View {
         SettingsCard(title: "Streaming Quality") {
@@ -279,7 +279,7 @@ private struct MacPlaybackSettings: View {
                     SettingsRow(title: LocalizedStringKey(quality.rawValue), last: quality == StreamingQuality.allCases.last) {
                         Image(systemName: "checkmark")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Color.appAccent)
+                            .auraForegroundStyle(Color.appAccent)
                             .opacity(settings.streamingQuality == quality ? 1 : 0)
                     }
                     .contentShape(Rectangle())
@@ -313,7 +313,7 @@ private struct MacPlaybackSettings: View {
 }
 
 private struct MacLyricsSettings: View {
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
 
     var body: some View {
         SettingsCard {
@@ -349,7 +349,7 @@ private struct MacLyricsSettings: View {
 }
 
 private struct MacLibrarySettings: View {
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
     @State private var folders: [MusicFolder] = []
     @State private var scanning = false
     @State private var scanned: Int?
@@ -388,7 +388,7 @@ private struct MacLibrarySettings: View {
                 }
             }
         }
-        .task {
+        .auraTask {
             guard let server = ServerManager.shared.currentServer else { return }
             folders = (try? await SubsonicClient.shared.getMusicFolders(server: server)) ?? []
         }
@@ -427,7 +427,7 @@ private struct MacLibrarySettings: View {
 
 /// The phone's Home Screen settings, the same fields, so Home reads alike on both.
 private struct MacHomeSettings: View {
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
 
     var body: some View {
         SettingsCard(title: "Home Screen") {
@@ -450,10 +450,10 @@ private struct MacHomeSettings: View {
             List {
                 ForEach(settings.homeSectionOrder) { section in
                     HStack(spacing: 10) {
-                        Image(systemName: section.icon).foregroundStyle(Color.appAccent).frame(width: 20)
+                        Image(systemName: section.icon).auraForegroundStyle(Color.appAccent).frame(width: 20)
                         Text(LocalizedStringKey(section.rawValue)).font(.system(size: 13, weight: .medium))
                         Spacer(minLength: 0)
-                        Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
+                        Image(systemName: "line.3.horizontal").auraForegroundStyle(.tertiary)
                     }
                     .padding(.vertical, 4)
                     .listRowBackground(Color.clear)
@@ -468,7 +468,7 @@ private struct MacHomeSettings: View {
             Rectangle().fill(.primary.opacity(0.06)).frame(height: 1)
             Button("Reset to Default") { settings.homeSectionOrder = HomeSection.defaultOrder }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.appAccent)
+                .auraForegroundStyle(Color.appAccent)
                 .font(.system(size: 13, weight: .medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
@@ -478,7 +478,7 @@ private struct MacHomeSettings: View {
 }
 
 private struct MacAppearanceSettings: View {
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
     @State private var preferences = MacPreferences.shared
 
     var body: some View {
@@ -500,7 +500,7 @@ private struct MacAppearanceSettings: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .animation(.snappy(duration: 0.2), value: settings.appAccentColor)
+            .auraAnimation(.snappy(duration: 0.2), value: settings.appAccentColor)
         }
         SettingsCard(title: "Appearance") {
             SettingsRow(title: "Theme") {
@@ -517,7 +517,7 @@ private struct MacAppearanceSettings: View {
 
 /// Get It and Soulseek: the switch, and where slskd runs. The sign-in is slskd's own.
 private struct MacDeveloperSettings: View {
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
 
     var body: some View {
         SettingsCard {
@@ -550,19 +550,19 @@ private struct MacDeveloperSettings: View {
 
 /// The app's log, newest first, to copy into a bug report.
 private struct MacLogsCard: View {
-    @StateObject private var logger = AppLogger.shared
+    @AuraStateObject private var logger = AppLogger.shared
 
     var body: some View {
         SettingsCard(title: "View Logs") {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
                     if logger.entries.isEmpty {
-                        Text("No logs yet").foregroundStyle(.secondary)
+                        Text("No logs yet").auraForegroundStyle(.secondary)
                     }
                     ForEach(logger.entries.reversed()) { entry in
                         VStack(alignment: .leading, spacing: 1) {
                             Text(entry.timestamp, format: .dateTime.hour().minute().second())
-                                .font(.system(size: 10)).foregroundStyle(.secondary)
+                                .font(.system(size: 10)).auraForegroundStyle(.secondary)
                             Text(entry.message).font(.system(size: 11, design: .monospaced))
                                 .textSelection(.enabled)
                         }
@@ -592,9 +592,9 @@ private struct MacLogsCard: View {
 /// Lyrics timed by hand, written to the server through File Browser as well — the phone's
 /// rows, laid out as the panel's cards.
 private struct MacLyricsOnServerSettings: View {
-    @AppStorage(LyricsOnServer.enabledKey) private var isOn = false
-    @AppStorage(LyricsOnServer.addressKey) private var address = ""
-    @AppStorage(LyricsOnServer.userKey) private var user = ""
+    @AuraAppStorage(LyricsOnServer.enabledKey) private var isOn = false
+    @AuraAppStorage(LyricsOnServer.addressKey) private var address = ""
+    @AuraAppStorage(LyricsOnServer.userKey) private var user = ""
     @State private var password = KeychainHelper.loadPassword(for: LyricsOnServer.passwordAccount) ?? ""
     /// The last Test Sign-In: nil while untested or under way, then whether it worked.
     @State private var testResult: Result<Void, Error>?
@@ -647,10 +647,10 @@ private struct MacLyricsOnServerSettings: View {
             switch testResult {
             case .success:
                 Label("File Browser accepted the sign-in.", systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 11)).foregroundStyle(.green)
+                    .font(.system(size: 11)).auraForegroundStyle(.green)
             case .failure(let error):
                 Label(error.localizedDescription, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11)).foregroundStyle(.orange)
+                    .font(.system(size: 11)).auraForegroundStyle(.orange)
             case nil:
                 EmptyView()
             }
@@ -661,8 +661,8 @@ private struct MacLyricsOnServerSettings: View {
 
 /// Songs kept on this Mac, and the cache of the ones only streamed.
 private struct MacDownloadsSettings: View {
-    @StateObject private var settings = AppSettings.shared
-    @StateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var settings = AppSettings.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
     @State private var confirmsDelete = false
     @State private var cacheSize = AudioCacheManager.shared.currentCacheSizeFormatted
     /// What clearing would free and what that is, counted when the button is pressed.
@@ -683,10 +683,10 @@ private struct MacDownloadsSettings: View {
                 )).toggleStyle(.switch).labelsHidden()
             }
             SettingsRow(title: "Downloaded Songs") {
-                Text("\(downloads.downloadedSongs.count)").foregroundStyle(.secondary)
+                Text("\(downloads.downloadedSongs.count)").auraForegroundStyle(.secondary)
             }
             SettingsRow(title: "Storage Used", last: downloads.downloadedSongs.isEmpty) {
-                Text(downloads.totalDownloadSize).foregroundStyle(.secondary)
+                Text(downloads.totalDownloadSize).auraForegroundStyle(.secondary)
             }
             if !downloads.downloadedSongs.isEmpty {
                 SettingsRow(title: "Delete All Downloads", last: true) {
@@ -709,7 +709,7 @@ private struct MacDownloadsSettings: View {
                     Stepper("", value: $settings.cacheMaxSize, in: 512...8192, step: 512).labelsHidden()
                 }
                 SettingsRow(title: "Audio Cache") {
-                    Text(cacheSize).foregroundStyle(.secondary)
+                    Text(cacheSize).auraForegroundStyle(.secondary)
                 }
                 SettingsRow(title: "Clear Cache", last: true) {
                     Button("Clear", role: .destructive) { clearCost = measure() }
@@ -751,20 +751,20 @@ private struct MacDownloadsSettings: View {
 /// Which mixes Home makes, from which genres, and how long they run. Leaving the pane
 /// rebuilds them if anything changed.
 private struct MacMadeForYouSettings: View {
-    @AppStorage(MixPreferences.timeOfDayKey) private var timeOfDay = true
-    @AppStorage(MixPreferences.genreMixesKey) private var genreMixes = true
-    @AppStorage(MixPreferences.discoverKey) private var discover = true
-    @AppStorage(MixPreferences.genresKey) private var genresRaw = ""
-    @AppStorage(MixPreferences.lengthKey) private var length = 50
-    @AppStorage(MixPreferences.excludedGenresKey) private var excludedRaw = ""
-    @AppStorage(MixPreferences.moodKey(.chill)) private var chill = true
-    @AppStorage(MixPreferences.moodKey(.focus)) private var focus = true
-    @AppStorage(MixPreferences.moodKey(.feelGood)) private var feelGood = true
-    @AppStorage(MixPreferences.moodKey(.energy)) private var energy = true
+    @AuraAppStorage(MixPreferences.timeOfDayKey) private var timeOfDay = true
+    @AuraAppStorage(MixPreferences.genreMixesKey) private var genreMixes = true
+    @AuraAppStorage(MixPreferences.discoverKey) private var discover = true
+    @AuraAppStorage(MixPreferences.genresKey) private var genresRaw = ""
+    @AuraAppStorage(MixPreferences.lengthKey) private var length = 50
+    @AuraAppStorage(MixPreferences.excludedGenresKey) private var excludedRaw = ""
+    @AuraAppStorage(MixPreferences.moodKey(.chill)) private var chill = true
+    @AuraAppStorage(MixPreferences.moodKey(.focus)) private var focus = true
+    @AuraAppStorage(MixPreferences.moodKey(.feelGood)) private var feelGood = true
+    @AuraAppStorage(MixPreferences.moodKey(.energy)) private var energy = true
     @State private var serverGenres: [GenreEntry] = []
     @State private var allGenres: [String] = []
     @State private var signatureOnAppear = ""
-    @StateObject private var generator = MixGenerator.shared
+    @AuraStateObject private var generator = MixGenerator.shared
 
     private var pickedGenres: [String] { genresRaw.split(separator: "\n").map(String.init) }
     private var excludedGenres: [String] { excludedRaw.split(separator: "\n").map(String.init) }
@@ -791,7 +791,7 @@ private struct MacMadeForYouSettings: View {
             ForEach(excludedGenres, id: \.self) { genre in
                 SettingsRow(title: LocalizedStringKey(genre)) {
                     Button { setExcluded(genre, false) } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        Image(systemName: "xmark.circle.fill").auraForegroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Remove"))
@@ -820,7 +820,7 @@ private struct MacMadeForYouSettings: View {
                 }
             }
         }
-        .task { await loadGenres() }
+        .auraTask { await loadGenres() }
         .onAppear { signatureOnAppear = MixPreferences.signature }
         .onDisappear {
             guard MixPreferences.signature != signatureOnAppear else { return }
@@ -846,7 +846,7 @@ private struct MacMadeForYouSettings: View {
             SettingsRow(title: LocalizedStringKey(name), last: last) {
                 Image(systemName: "checkmark")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Color.appAccent)
+                    .auraForegroundStyle(Color.appAccent)
                     .opacity(selected ? 1 : 0)
             }
             .contentShape(Rectangle())
@@ -881,7 +881,7 @@ private struct MacMadeForYouSettings: View {
 /// Last.fm, as the phone connects it: both fields checked with Last.fm before anything is
 /// kept, then one line saying who is connected.
 private struct MacLastfmSettings: View {
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
     @State private var user = AppSettings.shared.lastfmUsername
     @State private var key = ""
     @State private var editing = false
@@ -942,7 +942,7 @@ private struct MacLastfmSettings: View {
             }
             if let failure {
                 Label(failure, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11)).foregroundStyle(.orange)
+                    .font(.system(size: 11)).auraForegroundStyle(.orange)
             }
         }
     }
@@ -970,7 +970,7 @@ private struct MacLastfmSettings: View {
 
 /// The radar's switch, and the artists taken off it, each a click from coming back.
 private struct MacRadarSettings: View {
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
     private var radar: RadarService { .shared }
 
     var body: some View {
@@ -982,7 +982,7 @@ private struct MacRadarSettings: View {
             }
             if let watched = radar.watched {
                 SettingsRow(title: "Followed with SoulSync", last: true) {
-                    Text("\(watched.count)").foregroundStyle(.secondary)
+                    Text("\(watched.count)").auraForegroundStyle(.secondary)
                 }
             }
         }
@@ -1024,7 +1024,7 @@ private struct MacAboutSettings: View {
             SettingsCard(title: "Server Statistics") {
                 ForEach(stats.indices, id: \.self) { i in
                     SettingsRow(title: stats[i].title, last: i == stats.count - 1) {
-                        Text("\(stats[i].count)").foregroundStyle(.secondary).textSelection(.enabled)
+                        Text("\(stats[i].count)").auraForegroundStyle(.secondary).textSelection(.enabled)
                     }
                 }
             }
@@ -1050,13 +1050,13 @@ private struct MacAboutSettings: View {
             }
             Button("Cancel", role: .cancel) {}
         }
-        .task { await loadStats() }
+        .auraTask { await loadStats() }
     }
 
     private func link(_ title: LocalizedStringKey, _ address: String, last: Bool = false) -> some View {
         Button { NSWorkspace.shared.open(URL(string: address)!) } label: {
             SettingsRow(title: title, last: last) {
-                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).auraForegroundStyle(.secondary)
             }
             .contentShape(Rectangle())
         }

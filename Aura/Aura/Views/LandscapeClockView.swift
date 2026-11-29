@@ -32,14 +32,14 @@ struct LandscapeClockView: View {
     /// iOS 15 keeps the ticking clock off the player's global publisher.
     @ObservedObject private var ticker = AudioPlayer.shared.ticker
     @Environment(\.appAccentColor) private var accentColor
-    @StateObject private var translator = LyricsTranslator.shared
+    @AuraStateObject private var translator = LyricsTranslator.shared
     @State private var currentTime = Date()
     @State private var backgroundImage: UIImage?
     /// Quarter turns: +90° with the phone's top to the left, -90° with it to the right.
     @State private var angle: Double = 90
     @State private var showsLyrics = false
     @State private var isShown = false
-    @AppStorage("landscapeClockStyle") private var clockStyle: ClockStyle = .digital
+    @AuraAppStorage("landscapeClockStyle") private var clockStyle: ClockStyle = .digital
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -66,7 +66,7 @@ struct LandscapeClockView: View {
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
             }
         }
-        .ignoresSafeArea()
+        .auraIgnoresSafeArea()
         .opacity(isShown ? 1 : 0)
         .statusBarHidden()
         .auraHidePersistentSystemOverlays()
@@ -132,7 +132,7 @@ struct LandscapeClockView: View {
                         .transition(.opacity)
                 }
             }
-            .animation(.easeInOut(duration: 0.6), value: backgroundImage)
+            .auraAnimation(.easeInOut(duration: 0.6), value: backgroundImage)
             .clipped()
     }
 
@@ -156,7 +156,7 @@ struct LandscapeClockView: View {
                 .transition(.opacity)
             }
         }
-        .animation(Self.fade, value: showsLyrics)
+        .auraAnimation(Self.fade, value: showsLyrics)
     }
 
     /// One line at a time needs to know which line: lyrics without timing stay off.
@@ -177,15 +177,15 @@ struct LandscapeClockView: View {
                 .accessibilityLabel("Show Lyrics")
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 8)
                 .scaleEffect(player.isPlaying ? 1.0 : 0.94)
-                .animation(.spring(response: 0.5, dampingFraction: 0.8), value: player.isPlaying)
+                .auraAnimation(.spring(response: 0.5, dampingFraction: 0.8), value: player.isPlaying)
 
                 VStack(spacing: 3) {
                     Text(song.title)
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                     Text(song.artist ?? String(localized: "Unknown Artist"))
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
+                        .auraForegroundStyle(.white.opacity(0.6))
                 }
                 .lineLimit(1)
                 .frame(width: artSize + 60)
@@ -237,13 +237,13 @@ struct LandscapeClockView: View {
         return VStack(spacing: 4) {
             Text(currentTime, format: .dateTime.hour().minute())
                 .font(.system(size: timeSize, weight: .semibold))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
                 .monospacedDigit()
                 .auraContentTransition(.numericText)
-                .animation(.easeInOut(duration: 0.3), value: currentTime.formatted(.dateTime.hour().minute()))
+                .auraAnimation(.easeInOut(duration: 0.3), value: currentTime.formatted(.dateTime.hour().minute()))
             Text(currentTime, format: .dateTime.weekday(.wide).month().day())
                 .font(.system(size: max(timeSize * 0.16, 15), weight: .medium))
-                .foregroundStyle(.white.opacity(0.55))
+                .auraForegroundStyle(.white.opacity(0.55))
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)
@@ -309,8 +309,8 @@ private struct LandscapeLyrics: View {
     let size: CGSize
 
     @EnvironmentObject private var player: AudioPlayer
-    @StateObject private var translator = LyricsTranslator.shared
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var translator = LyricsTranslator.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
 
     private static var motion: Animation {
         if #available(iOS 17.0, *) { return .smooth(duration: 0.6) }
@@ -333,8 +333,8 @@ private struct LandscapeLyrics: View {
         }
         .padding(.horizontal, 90)
         .frame(width: size.width, height: size.height)
-        .animation(Self.motion, value: anchor)
-        .animation(Self.motion, value: sung)
+        .auraAnimation(Self.motion, value: anchor)
+        .auraAnimation(Self.motion, value: sung)
     }
 
     private func line(_ line: LyricsLine, isCurrent: Bool) -> some View {
@@ -343,13 +343,13 @@ private struct LandscapeLyrics: View {
                 // One size for every line, as in portrait: a line set smaller re-wraps
                 // when it becomes the sung one. The neighbours are scaled down instead.
                 .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
                 .lineLimit(3)
             if isCurrent, appSettings.translateLyrics,
                let translation = translator.lines[line.text], !translation.isEmpty {
                 Text(translation)
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.65))
+                    .auraForegroundStyle(.white.opacity(0.65))
                     .lineLimit(2)
             }
         }

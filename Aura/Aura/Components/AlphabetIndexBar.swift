@@ -25,7 +25,7 @@ struct AlphabetIndexBar: View {
             ForEach(titles, id: \.self) { title in
                 Text(title)
                     .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(active == title ? tint : Color.secondary)
+                    .auraForegroundStyle(active == title ? tint : Color.secondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: rowHeight)
             }
@@ -44,12 +44,12 @@ struct AlphabetIndexBar: View {
                 Capsule(style: .continuous).fill(.ultraThinMaterial)
             }
         }
-        .animation(.easeOut(duration: 0.15), value: active != nil)
+        .auraAnimation(.easeOut(duration: 0.15), value: active != nil)
         .overlay(alignment: .leading) {
             if let active {
                 Text(active)
                     .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .auraForegroundStyle(.white)
                     .frame(width: 56, height: 56)
                     .background(Circle().fill(tint))
                     .shadow(color: .black.opacity(0.25), radius: 10, y: 4)

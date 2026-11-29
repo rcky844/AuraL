@@ -11,7 +11,7 @@ struct SongRowView: View {
 
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @StateObject private var downloadManager = DownloadManager.shared
+    @AuraStateObject private var downloadManager = DownloadManager.shared
     @State private var showFileInfo = false
     @State private var showAddToPlaylist = false
     @State private var showShareSheet = false
@@ -23,7 +23,7 @@ struct SongRowView: View {
         HStack(spacing: 12) {
             if showTrackNumber {
                 Text("\(song.track ?? 0)")
-                    .font(.subheadline).foregroundStyle(.secondary).frame(width: 24)
+                    .font(.subheadline).auraForegroundStyle(.secondary).frame(width: 24)
             }
             if showArt {
                 CoverArtImage(coverArt: song.displayCoverArt, size: 50 * Pad.scale, cornerRadius: 6,
@@ -34,12 +34,12 @@ struct SongRowView: View {
                 HStack(spacing: 4) {
                     Text(song.title)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(player.currentSong?.id == song.id ? accentColor : .primary)
+                        .auraForegroundStyle(player.currentSong?.id == song.id ? accentColor : .primary)
                         .lineLimit(1)
                     if song.isExplicit {
                         Text("E")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
                             .background(.secondary.opacity(0.2))
@@ -58,14 +58,14 @@ struct SongRowView: View {
                     } else {
                         Text(song.artist ?? String(localized: "Unknown Artist"))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .lineLimit(1)
                     }
                 }
             }
             Spacer()
             SongDownloadBadge(songId: song.id, accentColor: accentColor)
-            Text(song.durationFormatted).font(.caption).foregroundStyle(.secondary)
+            Text(song.durationFormatted).font(.caption).auraForegroundStyle(.secondary)
         }
         .contentShape(Rectangle())
         .onTapGesture { onTap?() }
@@ -250,19 +250,19 @@ private struct SongRowSwipeModifier: ViewModifier {
                         Image(systemName: "text.insert")
                     }
                     .accessibilityLabel("Play Next")
-                    .tint(.blue)
+                    .auraTint(.blue)
                     Button { toggleStar() } label: {
                         Image(systemName: song.isStarred ? "heart.slash" : "heart")
                     }
                     .accessibilityLabel(song.isStarred ? "Unfavorite" : "Favorite")
-                    .tint(.green)
+                    .auraTint(.green)
                 }
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                     Button { player.addToQueue(song) } label: {
                         Image(systemName: "text.append")
                     }
                     .accessibilityLabel("Add to Queue")
-                    .tint(.orange)
+                    .auraTint(.orange)
                 }
         }
     }
@@ -308,7 +308,7 @@ private struct SongDownloadBadge: View {
             case .downloaded:
                 Image(systemName: "arrow.down.circle.fill")
                     .font(.caption2)
-                    .foregroundStyle(accentColor.opacity(0.6))
+                    .auraForegroundStyle(accentColor.opacity(0.6))
             case .downloading:
                 SongDownloadRing(songId: songId, accentColor: accentColor, size: ringSize)
             case .waiting:
@@ -318,12 +318,12 @@ private struct SongDownloadBadge: View {
             case .paused:
                 Image(systemName: "pause.circle")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             case .none:
                 EmptyView()
             }
         }
-        .animation(.default, value: state)
+        .auraAnimation(.default, value: state)
     }
 }
 
@@ -341,7 +341,7 @@ private struct SongDownloadRing: View {
                 .trim(from: 0, to: CGFloat(progress))
                 .stroke(accentColor, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.2), value: progress)
+                .auraAnimation(.linear(duration: 0.2), value: progress)
         }
         .frame(width: size, height: size)
     }

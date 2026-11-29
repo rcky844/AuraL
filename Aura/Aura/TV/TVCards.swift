@@ -18,7 +18,7 @@ struct TVCoverCard<Artwork: View>: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 26, weight: .semibold)).lineLimit(1)
                 if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(.system(size: 22)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(subtitle).font(.system(size: 22)).auraForegroundStyle(.secondary).lineLimit(1)
                 }
             }
             .frame(width: width, alignment: circular ? .center : .leading)
@@ -112,7 +112,7 @@ struct TVStatus: View {
     var empty: LocalizedStringKey = "Nothing here yet"
     var body: some View {
         Group {
-            if loading { ProgressView() } else { Text(empty).foregroundStyle(.secondary) }
+            if loading { ProgressView() } else { Text(empty).auraForegroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, minHeight: 300)
     }

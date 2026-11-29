@@ -38,8 +38,8 @@ struct AboutView: View {
         .auraScrollIndicatorsHidden()
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
-        .navigationTitle("about")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("about")
+        .auraNavigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Hero
@@ -74,11 +74,11 @@ struct AboutView: View {
 
             Text("aura")
                 .font(AppTypography.display(44, relativeTo: .largeTitle))
-                .foregroundStyle(.primary)
+                .auraForegroundStyle(.primary)
 
             Text("Your music. Your server.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
 
             // Tap to copy — makes it trivial to paste the exact build into a bug report.
             Button {
@@ -89,7 +89,7 @@ struct AboutView: View {
                     Image(systemName: "checkmark.seal.fill").font(.caption2)
                     Text("Version \(versionString)").font(.caption.weight(.medium))
                 }
-                .foregroundStyle(accent)
+                .auraForegroundStyle(accent)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(accent.opacity(0.12), in: Capsule())
@@ -105,7 +105,7 @@ struct AboutView: View {
         card {
             Text("Aura is a native SwiftUI client for the Navidrome or Subsonic library you host yourself. No ads, no tracking, no cloud in between.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .lineSpacing(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -170,10 +170,10 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Label("Supporters", systemImage: "heart.fill")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accent)
+                    .auraForegroundStyle(accent)
                 Text("Their coffees keep Aura going.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                 Text(Self.supporters.joined(separator: " · "))
                     .font(.subheadline.weight(.medium))
                     .padding(.top, 4)
@@ -192,10 +192,10 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Label("Contributors", systemImage: "chevron.left.forwardslash.chevron.right")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accent)
+                    .auraForegroundStyle(accent)
                 Text("Their code is part of Aura.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                 Text(Self.contributors.joined(separator: " · "))
                     .font(.subheadline.weight(.medium))
                     .padding(.top, 4)
@@ -210,15 +210,15 @@ struct AboutView: View {
         VStack(spacing: 4) {
             Text("Crafted with care in Italy")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
             // The OFL requires the licence to travel with the software. Vavin-OFL.txt ships
             // in the bundle; this is the visible acknowledgement that goes with it.
             Text("Typeset in Vavin — SIL Open Font License 1.1")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .auraForegroundStyle(.tertiary)
             Text("© 2026 · Made for people who own their music")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .auraForegroundStyle(.tertiary)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -237,8 +237,8 @@ struct AboutView: View {
         HStack(spacing: 14) {
             iconBadge(icon)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.subheadline.weight(.semibold)).auraForegroundStyle(.primary)
+                Text(subtitle).font(.caption).auraForegroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
@@ -259,14 +259,14 @@ struct AboutView: View {
                 case .symbol(let name): iconBadge(name)
                 case .asset(let name): iconBadge(image: Image(name))
                 }
-                Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
+                Text(title).font(.subheadline.weight(.medium)).auraForegroundStyle(.primary)
                 Spacer(minLength: 0)
                 if let detail {
-                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                    Text(detail).font(.caption).auraForegroundStyle(.secondary)
                 }
                 Image(systemName: "arrow.up.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .auraForegroundStyle(.tertiary)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 14)
@@ -289,7 +289,7 @@ struct AboutView: View {
                 .scaledToFit()
                 .frame(width: 17, height: 17)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(accent)
+                .auraForegroundStyle(accent)
         }
     }
 
@@ -358,7 +358,7 @@ struct SupportCard: View {
                 .font(.title2.bold())
             Text("Aura is free, with no ads, no tracking and no subscription, and made by one person. Just keeping it on the App Store costs $99 a year. If it has become your music player, a coffee keeps it going.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 4) {
@@ -371,7 +371,7 @@ struct SupportCard: View {
                         .font(.body.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .foregroundStyle(.black)
+                        .auraForegroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(Color.appAccent, in: Capsule())
                         .contentShape(Capsule())
@@ -380,7 +380,7 @@ struct SupportCard: View {
                 Button { dismiss() } label: {
                     Text("Later")
                         .font(.body.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }

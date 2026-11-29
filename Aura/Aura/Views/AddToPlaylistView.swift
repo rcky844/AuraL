@@ -12,11 +12,11 @@ struct AddToPlaylistView: View {
     @State private var isLoading = true
     @State private var newPlaylistName = ""
     @State private var isCreating = false
-    @FocusState private var nameFieldFocused: Bool
+    @AuraFocusState private var nameFieldFocused: Bool
     @State private var searchText = ""
     @State private var isFavorited: Bool = false
     /// Last count seen, so the row shows a number at once instead of 0 while it's fetched.
-    @AppStorage("aura.favoriteSongCount") private var favoriteCount: Int = 0
+    @AuraAppStorage("aura.favoriteSongCount") private var favoriteCount: Int = 0
 
     private let spring = Animation.spring(duration: 0.35, bounce: 0.3)
 
@@ -42,22 +42,22 @@ struct AddToPlaylistView: View {
                 tintedListLayout
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
-                .animation(spring, value: isCreating)
+                .auraAnimation(spring, value: isCreating)
             }
             .auraScrollIndicatorsHidden()
             .auraScrollDismissesKeyboard(.interactively)
             .searchable(text: $searchText, prompt: "Search playlists")
             // The page's own colour under the rows, the search field and the bar alike.
             .background(Color.themeBg)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .auraNavigationBarTitleDisplayMode(.inline)
+            .auraToolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel(Text("Done"))
                 }
             }
             .auraSettleTopBar()
-            .task {
+            .auraTask {
                 isFavorited = song.isStarred
                 await loadPlaylists()
                 // Load favorite count
@@ -129,14 +129,14 @@ struct AddToPlaylistView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Add to Playlist")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                 Text(song.title)
                     .font(.title3.weight(.bold))
                     .lineLimit(1)
                 if let artist = song.artist {
                     Text(artist)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -153,7 +153,7 @@ struct AddToPlaylistView: View {
             .overlay {
                 Image(systemName: "heart.fill")
                     .font(.system(size: size * 0.38))
-                    .foregroundStyle(.white)
+                    .auraForegroundStyle(.white)
             }
     }
 
@@ -166,7 +166,7 @@ struct AddToPlaylistView: View {
                     .overlay {
                         Image(systemName: "checkmark")
                             .font(.system(size: size * 0.44, weight: .bold))
-                            .foregroundStyle(Color.themeBg)
+                            .auraForegroundStyle(Color.themeBg)
                     }
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
@@ -178,18 +178,18 @@ struct AddToPlaylistView: View {
         HStack(spacing: 12) {
             TextField("Playlist Name", text: $newPlaylistName)
                 .font(.body.weight(.medium))
-                .focused($nameFieldFocused)
+                .auraFocused($nameFieldFocused)
                 .submitLabel(.done)
                 .onSubmit(submitNewPlaylist)
                 .onAppear { nameFieldFocused = true }
             Button("Create", action: submitNewPlaylist)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
                 .disabled(newPlaylistName.trimmingCharacters(in: .whitespaces).isEmpty)
             Button(action: cancelCreating) {
                 Image(systemName: "xmark.circle.fill")
                     .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
             .accessibilityLabel(Text("Cancel"))
         }
@@ -226,11 +226,11 @@ struct AddToPlaylistView: View {
                                     .overlay {
                                         Image(systemName: "plus")
                                             .font(.title2.weight(.medium))
-                                            .foregroundStyle(accentColor)
+                                            .auraForegroundStyle(accentColor)
                                     }
                                 Text("New Playlist")
                                     .font(.body.weight(.semibold))
-                                    .foregroundStyle(accentColor)
+                                    .auraForegroundStyle(accentColor)
                                 Spacer(minLength: 0)
                             }
                             .padding(8)
@@ -270,11 +270,11 @@ struct AddToPlaylistView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     title()
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(on ? accentColor : .primary)
+                        .auraForegroundStyle(on ? accentColor : .primary)
                         .lineLimit(1)
                     subtitle()
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 checkBadge(on, size: 26)

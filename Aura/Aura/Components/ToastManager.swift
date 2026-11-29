@@ -42,7 +42,7 @@ final class ToastManager: ObservableObject {
 }
 
 struct ToastOverlay: View {
-    @StateObject private var toast = ToastManager.shared
+    @AuraStateObject private var toast = ToastManager.shared
 
     var body: some View {
         if let message = toast.currentToast {
@@ -50,7 +50,7 @@ struct ToastOverlay: View {
                 HStack(spacing: 8) {
                     Image(systemName: message.icon)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.appAccent)
+                        .auraForegroundStyle(Color.appAccent)
                     Text(message.text)
                         .font(.subheadline.weight(.medium))
                         .lineLimit(1)
@@ -61,7 +61,7 @@ struct ToastOverlay: View {
                         } label: {
                             Text(action.title)
                                 .font(.subheadline.bold())
-                                .foregroundStyle(Color.appAccent)
+                                .auraForegroundStyle(Color.appAccent)
                                 .padding(.leading, 6)
                                 .frame(minHeight: 32)
                                 .contentShape(Rectangle())

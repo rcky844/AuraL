@@ -62,17 +62,17 @@ struct WrappedView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
             #endif
-            .animation(.easeInOut(duration: 0.25), value: isLoading)
+            .auraAnimation(.easeInOut(duration: 0.25), value: isLoading)
         }
         .auraScrollIndicatorsHidden()
         .background(Color.themeBg)
-        .navigationTitle("Wrapped")
+        .auraNavigationTitle("Wrapped")
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationBarTitleDisplayMode(.inline)
         #endif
         // Source / period filters and Save live in a toolbar menu so the stats sit right
         // under the hero instead of being pushed down by stacked controls.
-        .toolbar {
+        .auraToolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     if lastfmAvailable {
@@ -101,7 +101,7 @@ struct WrappedView: View {
         }
         #if os(iOS)
         .sheet(item: $addingToPlaylist) { AddToPlaylistView(song: $0) }
-        .fullScreenCover(isPresented: $showStory) {
+        .auraFullScreenCover(isPresented: $showStory) {
             if let stats { WrappedStoryView(stats: stats, habits: habits) }
         }
         #endif
@@ -411,7 +411,7 @@ struct WrappedView: View {
             .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
             VStack(spacing: 4) {
                 Text(period.title).font(.largeTitle.bold())
-                Text(heroSubtitle).font(.headline).foregroundStyle(accent)
+                Text(heroSubtitle).font(.headline).auraForegroundStyle(accent)
             }
         }
         .frame(maxWidth: .infinity)
@@ -431,7 +431,7 @@ struct WrappedView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .background(accent, in: RoundedRectangle(cornerRadius: 16))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
         }
         .buttonStyle(.plain)
     }
@@ -455,7 +455,7 @@ struct WrappedView: View {
 
     private func habitLine(_ title: LocalizedStringKey, _ value: String) -> some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(title).auraForegroundStyle(.secondary)
             Spacer()
             Text(verbatim: value).fontWeight(.semibold).lineLimit(1)
         }
@@ -478,15 +478,15 @@ struct WrappedView: View {
                     } else {
                         Image(systemName: saveIcon)
                             .font(.subheadline.bold())
-                            .foregroundStyle(saveState == .saved ? .white : accent)
+                            .auraForegroundStyle(saveState == .saved ? .white : accent)
                     }
                 }
                 Text(saveTitle)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(saveState == .saved ? .secondary : .primary)
+                    .auraForegroundStyle(saveState == .saved ? .secondary : .primary)
                 Spacer()
                 if saveState != .saved && !isSaving {
-                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.right").font(.caption.bold()).auraForegroundStyle(.tertiary)
                 }
             }
             .padding(.horizontal, 14)
@@ -495,7 +495,7 @@ struct WrappedView: View {
         }
         .buttonStyle(.plain)
         .disabled(isSaving || saveState == .saved)
-        .animation(.easeInOut(duration: 0.2), value: saveState)
+        .auraAnimation(.easeInOut(duration: 0.2), value: saveState)
     }
 
     private var saveIcon: String {
@@ -564,9 +564,9 @@ struct WrappedView: View {
 
     private func statTile(_ title: String, value: String, icon: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon).font(.title3).foregroundStyle(accent)
+            Image(systemName: icon).font(.title3).auraForegroundStyle(accent)
             Text(value).font(.title.bold()).lineLimit(1).minimumScaleFactor(0.6)
-            Text(LocalizedStringKey(title)).font(.caption).foregroundStyle(.secondary)
+            Text(LocalizedStringKey(title)).font(.caption).auraForegroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -587,7 +587,7 @@ struct WrappedView: View {
                             WrappedArtwork(coverArt: song.coverArt, imageURL: song.imageURL, size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(song.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                                Text(song.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Text(song.artist).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer()
                             playsLabel(song.plays)
@@ -713,7 +713,7 @@ struct WrappedView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(artist.name).font(.subheadline.weight(.medium)).lineLimit(1)
                             if artist.minutes > 0 {
-                                Text("\(artist.minutes) min").font(.caption).foregroundStyle(.secondary)
+                                Text("\(artist.minutes) min").font(.caption).auraForegroundStyle(.secondary)
                             }
                         }
                         Spacer()
@@ -751,7 +751,7 @@ struct WrappedView: View {
                         WrappedArtwork(coverArt: album.coverArt, imageURL: album.imageURL, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(album.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                            Text(album.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text(album.artist).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer()
                         playsLabel(album.plays)
@@ -787,7 +787,7 @@ struct WrappedView: View {
                             Text(genre.name).font(.subheadline.weight(.medium))
                             Spacer()
                             if stats.source == .device {
-                                Text("\(genre.plays)×").font(.caption).foregroundStyle(.secondary)
+                                Text("\(genre.plays)×").font(.caption).auraForegroundStyle(.secondary)
                             }
                         }
                         GeometryReader { geo in
@@ -814,7 +814,7 @@ struct WrappedView: View {
                 }
             }
             .font(.caption2)
-            .foregroundStyle(.secondary)
+            .auraForegroundStyle(.secondary)
             .frame(maxWidth: .infinity)
             .padding(.top, 4)
         }
@@ -826,13 +826,13 @@ struct WrappedView: View {
         let isLastfm = source == .lastfm
         return VStack(spacing: 14) {
             Image(systemName: isLastfm ? "waveform.slash" : "hourglass")
-                .font(.system(size: 40)).foregroundStyle(accent)
+                .font(.system(size: 40)).auraForegroundStyle(accent)
             Text(isLastfm ? "No scrobbles for \(period.title) yet" : "Your Wrapped is still being written")
                 .font(.headline).multilineTextAlignment(.center)
             Text(isLastfm
                  ? "Once Last.fm has scrobbles in this period, your top songs, artists, and genres show up here."
                  : "Keep listening — your top songs, artists, and genres for \(period.title) will appear here as you play music.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.subheadline).auraForegroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(28)
@@ -842,9 +842,9 @@ struct WrappedView: View {
 
     private func errorCard(_ message: String) -> some View {
         VStack(spacing: 14) {
-            Image(systemName: "exclamationmark.icloud").font(.system(size: 36)).foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.icloud").font(.system(size: 36)).auraForegroundStyle(.orange)
             Text("Couldn't load from Last.fm").font(.headline)
-            Text(message).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(message).font(.subheadline).auraForegroundStyle(.secondary).multilineTextAlignment(.center)
             HStack(spacing: 12) {
                 Button("Retry") { Task { await reload() } }
                     .buttonStyle(.borderedProminent)
@@ -863,13 +863,13 @@ struct WrappedView: View {
     private func playsLabel(_ plays: Int) -> some View {
         Text("\(abbreviate(plays))×")
             .font(.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(.secondary)
+            .auraForegroundStyle(.secondary)
     }
 
     private func cardSection<Content: View>(title: LocalizedStringKey, icon: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                Image(systemName: icon).foregroundStyle(accent)
+                Image(systemName: icon).auraForegroundStyle(accent)
                 Text(title).font(.title3.bold())
             }
             content()
@@ -882,7 +882,7 @@ struct WrappedView: View {
     private func rankBadge(_ rank: Int) -> some View {
         Text("\(rank)")
             .font(.subheadline.bold().monospacedDigit())
-            .foregroundStyle(rank == 1 ? .white : .secondary)
+            .auraForegroundStyle(rank == 1 ? .white : .secondary)
             .frame(width: 26, height: 26)
             .background(rank == 1 ? AnyShapeStyle(accent) : AnyShapeStyle(Color.themeGroupedBg), in: Circle())
     }
@@ -923,7 +923,7 @@ private struct WrappedArtwork: View {
             #else
             Color.secondary.opacity(0.2)
             #endif
-            Image(systemName: "music.note").foregroundStyle(.secondary).font(.system(size: size * 0.4))
+            Image(systemName: "music.note").auraForegroundStyle(.secondary).font(.system(size: size * 0.4))
         }
     }
 }

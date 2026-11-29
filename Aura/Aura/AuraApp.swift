@@ -2,15 +2,24 @@ import SwiftUI
 import CarPlay
 import Intents
 
+@main
 class AppDelegate: NSObject, UIApplicationDelegate {
     /// Stored when iOS relaunches us to deliver background download events;
     /// called by DownloadManager once the session has finished processing them.
     static var backgroundSessionCompletionHandler: (() -> Void)?
 
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        UIScrollView.appearance().showsVerticalScrollIndicator = false
+        UIScrollView.appearance().showsHorizontalScrollIndicator = false
+        auraApplyThemeAppearance()
+        WatchLink.shared.start()
+        return true
+    }
+
     /// Vends the scene configuration. SwiftUI's generated Info.plist wipes the custom
-    /// `UISceneConfigurations`, so the CarPlay scene must be registered here in code —
-    /// otherwise CarPlay connects to an empty (black) scene. The phone window role falls
-    /// through to a plain configuration that SwiftUI's `WindowGroup` drives as usual.
+    /// `UISceneConfigurations`, so both scenes are registered here in code — otherwise
+    /// CarPlay connects to an empty (black) scene and iOS 13 has nobody to host the UI.
     func application(_ application: UIApplication,
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -19,7 +28,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             config.delegateClass = CarPlaySceneDelegate.self
             return config
         }
-        return UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+        let config = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+        config.delegateClass = SceneDelegate.self
+        return config
     }
 
     /// Upright on a phone screen: the landscape clock turns its own content rather than the
@@ -44,41 +55,68 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
-@main
-struct AuraApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var audioPlayer = AudioPlayer.shared
-    @StateObject private var appSettings = AppSettings.shared
-    @Environment(\.scenePhase) private var scenePhase
+/// The scene phases the root view needs, without SwiftUI's iOS 14 `ScenePhase`.
+enum AuraPhase: Equatable {
+    case active, inactive, background
+}
+
+final class AuraScenePhaseStore: ObservableObject {
+    static let shared = AuraScenePhaseStore()
+    @Published var phase: AuraPhase = .active
+}
+
+/// SwiftUI's `App` scene lifecycle starts on iOS 14. A window scene delegate hosts the same
+/// root view on iOS 13 and newer, so every system gets one launch path.
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
+               options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: windowScene)
+        window.rootViewController = UIHostingController(rootView: AuraRootView())
+        self.window = window
+        window.makeKeyAndVisible()
+        AuraScenePhaseStore.shared.phase = .active
+        if let url = connectionOptions.urlContexts.first?.url { AuraURL.open(url) }
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) { AuraScenePhaseStore.shared.phase = .active }
+    func sceneWillResignActive(_ scene: UIScene) { AuraScenePhaseStore.shared.phase = .inactive }
+    func sceneWillEnterForeground(_ scene: UIScene) { AuraScenePhaseStore.shared.phase = .active }
+    func sceneDidEnterBackground(_ scene: UIScene) { AuraScenePhaseStore.shared.phase = .background }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        guard let url = URLContexts.first?.url else { return }
+        AuraURL.open(url)
+    }
+}
+
+struct AuraRootView: View {
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var audioPlayer = AudioPlayer.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
+    @ObservedObject private var phaseStore = AuraScenePhaseStore.shared
     @State private var wasInBackground = false
     @State private var showSplash = true
     @State private var showOnboarding = false
     /// True during first-launch onboarding — keeps ContentView hidden behind splash
     @State private var isFirstLaunchFlow = !UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
 
-    init() {
-        UIScrollView.appearance().showsVerticalScrollIndicator = false
-        UIScrollView.appearance().showsHorizontalScrollIndicator = false
-        applyThemeAppearance()
-        WatchLink.shared.start()
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            ZStack {
+    var body: some View {
+        ZStack {
                 OrientationRefresher()
                 ContentView()
                     // An iPad is read from further away: text starts a size up, and a larger
                     // size picked in Settings still wins.
-                    .dynamicTypeSize(BottomChrome.isPad ? .xLarge ... .accessibility5 : .xSmall ... .accessibility5)
+                    .auraDynamicTypeSize(isPad: BottomChrome.isPad)
                     .environmentObject(serverManager)
                     .environmentObject(audioPlayer)
                     .preferredColorScheme(appSettings.appearanceMode.colorScheme)
-                    .tint(appSettings.activeTheme.accentColor)
+                    .auraTint(appSettings.activeTheme.accentColor)
                     .environment(\.appAccentColor, appSettings.activeTheme.accentColor)
-                    .onOpenURL { AuraURL.open($0) }
-                    .auraOnChange(of: scenePhase) { oldPhase, newPhase in
+                    .auraOnOpenURL { AuraURL.open($0) }
+                    .auraOnChange(of: phaseStore.phase) { oldPhase, newPhase in
                         // No auto-open of NowPlayingView on return from background.
                         // Dynamic Island / Control Center / Lock Screen taps already
                         // trigger isShowingNowPlaying via remote command handlers.
@@ -111,13 +149,13 @@ struct AuraApp: App {
                         if offline { audioPlayer.refillWithDownloadsIfNothingAhead() }
                     }
                     .auraOnChange(of: appSettings.activeTheme) { _, _ in
-                        applyThemeAppearance()
-                        forceUIKitRefresh()
+                        auraApplyThemeAppearance()
+                        auraForceUIKitRefresh()
                     }
                     .auraOnChange(of: appSettings.appAccentColor) { _, accent in
                         // Not for a custom colour: it's set from inside the colour picker,
                         // and re-mounting the window's views under it would close it.
-                        if accent != .custom { forceUIKitRefresh() }
+                        if accent != .custom { auraForceUIKitRefresh() }
                     }
 
                 if showSplash {
@@ -128,18 +166,18 @@ struct AuraApp: App {
             }
             // Opens online if the server answers, offline if it doesn't — decided while the
             // splash is up, so the app usually appears in the right mode from the start.
-            .task {
+            .auraTask {
                 await serverManager.settleModeOnOpen()
                 audioPlayer.resumeQueueFromServer()
                 // Ready before the first search, not started by it.
                 LibraryIndex.shared.refreshIfNeeded()
                 await DownloadManager.shared.syncKeptPlaylists()
             }
-            .task { await SharePlay.shared.observeSessions() }
-            .alert(SharePlay.shared.notice ?? "", isPresented: Binding(
+            .auraTask { await SharePlay.shared.observeSessions() }
+            .auraNoticeAlert(SharePlay.shared.notice ?? "", isPresented: Binding(
                 get: { SharePlay.shared.notice != nil },
-                set: { if !$0 { SharePlay.shared.notice = nil } })) {}
-            .task {
+                set: { if !$0 { SharePlay.shared.notice = nil } }))
+            .auraTask {
                 // The welcome wall's covers load during the splash, so they are there when
                 // the first screen appears.
                 if isFirstLaunchFlow || serverManager.currentServer == nil {
@@ -174,7 +212,7 @@ struct AuraApp: App {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .replayWelcome)) { _ in showOnboarding = true }
-            .fullScreenCover(isPresented: $showOnboarding) {
+            .auraFullScreenCover(isPresented: $showOnboarding) {
                 OnboardingView {
                     UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
                     isFirstLaunchFlow = false
@@ -183,12 +221,12 @@ struct AuraApp: App {
                 }
                 .environmentObject(serverManager)
                 .environmentObject(audioPlayer)
-                .interactiveDismissDisabled() // Prevent swipe-to-dismiss
+                .auraInteractiveDismissDisabled() // Prevent swipe-to-dismiss
             }
-        }
     }
+}
 
-    private func applyThemeAppearance() {
+private func auraApplyThemeAppearance() {
         let theme = AppSettings.shared.activeTheme
 
         // Display face for navigation titles.
@@ -225,13 +263,12 @@ struct AuraApp: App {
         }
     }
 
-    private func forceUIKitRefresh() {
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            for window in scene.windows {
-                for view in window.subviews {
-                    view.removeFromSuperview()
-                    window.addSubview(view)
-                }
+private func auraForceUIKitRefresh() {
+    for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+        for window in scene.windows {
+            for view in window.subviews {
+                view.removeFromSuperview()
+                window.addSubview(view)
             }
         }
     }
@@ -242,140 +279,161 @@ struct SplashScreen: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color.black.auraIgnoresSafeArea()
 
             // Drifting aurora blobs in the icon's pink, deliberately soft: pink is the
             // icon's ACCENT, never the field. A saturated pink background reads as a
             // different brand — and it is what the white wordmark would otherwise need.
             // These sit below the gold originals' opacities for that reason.
-            TimelineView(.animation) { timeline in
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                ZStack {
-                    // Top-left rose glow
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    Color(red: 1.0, green: 0.45, blue: 0.52).opacity(0.60),
-                                    Color(red: 1.0, green: 0.25, blue: 0.31).opacity(0.28),
-                                    Color.clear
-                                ],
-                                center: .center,
-                                startRadius: 20,
-                                endRadius: 220
-                            )
-                        )
-                        .frame(width: 440, height: 440)
-                        .offset(
-                            x: -80 + CGFloat(sin(t * 0.4)) * 30,
-                            y: -200 + CGFloat(cos(t * 0.3)) * 25
-                        )
-                        .scaleEffect(appeared ? 1.15 + CGFloat(sin(t * 0.5)) * 0.05 : 0.6)
-
-                    // Center-right rose glow
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    Color(red: 1.0, green: 0.35, blue: 0.45).opacity(0.46),
-                                    Color(red: 0.95, green: 0.20, blue: 0.35).opacity(0.20),
-                                    Color.clear
-                                ],
-                                center: .center,
-                                startRadius: 30,
-                                endRadius: 200
-                            )
-                        )
-                        .frame(width: 380, height: 380)
-                        .offset(
-                            x: 100 + CGFloat(cos(t * 0.35)) * 25,
-                            y: 50 + CGFloat(sin(t * 0.45)) * 30
-                        )
-                        .scaleEffect(appeared ? 1.1 + CGFloat(cos(t * 0.4)) * 0.05 : 0.6)
-
-                    // Bottom soft blush
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    Color(red: 1.0, green: 0.55, blue: 0.60).opacity(0.34),
-                                    Color(red: 0.90, green: 0.30, blue: 0.40).opacity(0.14),
-                                    Color.clear
-                                ],
-                                center: .center,
-                                startRadius: 10,
-                                endRadius: 180
-                            )
-                        )
-                        .frame(width: 360, height: 360)
-                        .offset(
-                            x: -40 + CGFloat(sin(t * 0.5)) * 20,
-                            y: 250 + CGFloat(cos(t * 0.35)) * 20
-                        )
-                        .scaleEffect(appeared ? 1.2 + CGFloat(sin(t * 0.3)) * 0.06 : 0.6)
-
-                    // Extra subtle highlight glow — adds depth
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    Color(red: 1.0, green: 0.78, blue: 0.82).opacity(0.20),
-                                    Color.clear
-                                ],
-                                center: .center,
-                                startRadius: 10,
-                                endRadius: 150
-                            )
-                        )
-                        .frame(width: 300, height: 300)
-                        .offset(
-                            x: CGFloat(cos(t * 0.6)) * 60,
-                            y: -50 + CGFloat(sin(t * 0.4)) * 50
-                        )
-                        .scaleEffect(appeared ? 1.0 : 0.4)
+            if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+                TimelineView(.animation) { timeline in
+                    Self.auroraBlobs(t: timeline.date.timeIntervalSinceReferenceDate,
+                                     expanded: appeared)
                 }
-                .blur(radius: 65)
+                .auraAnimation(.easeOut(duration: 1.8), value: appeared)
+            } else {
+                // TimelineView starts on iOS 15; older systems show the same field at rest.
+                Self.auroraBlobs(t: 0, expanded: true)
             }
-            .animation(.easeOut(duration: 1.8), value: appeared)
 
             // Film grain overlay
             GrainOverlay()
                 .opacity(0.08)
                 .blendMode(.overlay)
-                .ignoresSafeArea()
+                .auraIgnoresSafeArea()
 
             // "aura" text
             Text("aura")
                 .font(AppTypography.display(52, relativeTo: .largeTitle))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
                 .opacity(appeared ? 1.0 : 0.0)
                 .scaleEffect(appeared ? 1.0 : 0.85)
-                .animation(.easeOut(duration: 1.2).delay(0.3), value: appeared)
+                .auraAnimation(.easeOut(duration: 1.2).delay(0.3), value: appeared)
         }
-        .ignoresSafeArea()
+        .auraIgnoresSafeArea()
         .onAppear { appeared = true }
+    }
+
+    /// The glows are in the icon's pink, deliberately soft: pink is the icon's ACCENT,
+    /// never the field. A saturated pink background reads as a different brand — and it
+    /// is what the white wordmark would otherwise need.
+    @ViewBuilder
+    private static func auroraBlobs(t: Double, expanded: Bool) -> some View {
+        ZStack {
+            // Top-left rose glow
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.45, blue: 0.52).opacity(0.60),
+                            Color(red: 1.0, green: 0.25, blue: 0.31).opacity(0.28),
+                            Color.clear
+                        ],
+                        center: .center,
+                        startRadius: 20,
+                        endRadius: 220
+                    )
+                )
+                .frame(width: 440, height: 440)
+                .offset(
+                    x: -80 + CGFloat(sin(t * 0.4)) * 30,
+                    y: -200 + CGFloat(cos(t * 0.3)) * 25
+                )
+                .scaleEffect(expanded ? 1.15 + CGFloat(sin(t * 0.5)) * 0.05 : 0.6)
+
+            // Center-right rose glow
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.35, blue: 0.45).opacity(0.46),
+                            Color(red: 0.95, green: 0.20, blue: 0.35).opacity(0.20),
+                            Color.clear
+                        ],
+                        center: .center,
+                        startRadius: 30,
+                        endRadius: 200
+                    )
+                )
+                .frame(width: 380, height: 380)
+                .offset(
+                    x: 100 + CGFloat(cos(t * 0.35)) * 25,
+                    y: 50 + CGFloat(sin(t * 0.45)) * 30
+                )
+                .scaleEffect(expanded ? 1.1 + CGFloat(cos(t * 0.4)) * 0.05 : 0.6)
+
+            // Bottom soft blush
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.55, blue: 0.60).opacity(0.34),
+                            Color(red: 0.90, green: 0.30, blue: 0.40).opacity(0.14),
+                            Color.clear
+                        ],
+                        center: .center,
+                        startRadius: 10,
+                        endRadius: 180
+                    )
+                )
+                .frame(width: 360, height: 360)
+                .offset(
+                    x: -40 + CGFloat(sin(t * 0.5)) * 20,
+                    y: 250 + CGFloat(cos(t * 0.35)) * 20
+                )
+                .scaleEffect(expanded ? 1.2 + CGFloat(sin(t * 0.3)) * 0.06 : 0.6)
+
+            // Extra subtle highlight glow — adds depth
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.78, blue: 0.82).opacity(0.20),
+                            Color.clear
+                        ],
+                        center: .center,
+                        startRadius: 10,
+                        endRadius: 150
+                    )
+                )
+                .frame(width: 300, height: 300)
+                .offset(
+                    x: CGFloat(cos(t * 0.6)) * 60,
+                    y: -50 + CGFloat(sin(t * 0.4)) * 50
+                )
+                .scaleEffect(expanded ? 1.0 : 0.4)
+        }
+        .blur(radius: 65)
     }
 }
 
 /// Procedural film grain using a Canvas
 struct GrainOverlay: View {
-    @State private var seed: UInt64 = 0
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 8.0)) { timeline in
-            Canvas { context, size in
-                let w = Int(size.width)
-                let h = Int(size.height)
-                let step = 4 // pixel step for performance
-                var rng = SplitMix64(state: UInt64(timeline.date.timeIntervalSince1970 * 1000))
-                for y in stride(from: 0, to: h, by: step) {
-                    for x in stride(from: 0, to: w, by: step) {
-                        let brightness = Double(rng.next() % 256) / 255.0
-                        context.fill(
-                            Path(CGRect(x: x, y: y, width: step, height: step)),
-                            with: .color(.white.opacity(brightness))
-                        )
-                    }
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            TimelineView(.animation(minimumInterval: 1.0 / 8.0)) { timeline in
+                grain(time: timeline.date.timeIntervalSince1970 * 1000)
+            }
+        } else {
+            // Canvas starts on iOS 15; older systems keep the splash without grain.
+            EmptyView()
+        }
+    }
+
+    @available(iOS 15.0, macOS 12.0, tvOS 15.0, *)
+    private func grain(time: Double) -> some View {
+        Canvas { context, size in
+            let w = Int(size.width)
+            let h = Int(size.height)
+            let step = 4 // pixel step for performance
+            var rng = SplitMix64(state: UInt64(time))
+            for y in stride(from: 0, to: h, by: step) {
+                for x in stride(from: 0, to: w, by: step) {
+                    let brightness = Double(rng.next() % 256) / 255.0
+                    context.fill(
+                        Path(CGRect(x: x, y: y, width: step, height: step)),
+                        with: .color(.white.opacity(brightness))
+                    )
                 }
             }
         }

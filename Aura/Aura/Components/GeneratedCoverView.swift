@@ -24,7 +24,7 @@ struct GeneratedCoverView: View {
             // Large decorative glyph bleeding off the top-right corner.
             Image(systemName: icon)
                 .font(.system(size: size * 0.62, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.22))
+                .auraForegroundStyle(.white.opacity(0.22))
                 .rotationEffect(.degrees(-12))
                 .offset(x: size * 0.22, y: -size * 0.20)
                 .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
@@ -42,12 +42,12 @@ struct GeneratedCoverView: View {
                     if let kicker {
                         Text(kicker.uppercased())
                             .font(.system(size: max(size * 0.07, 9), weight: .heavy))
-                            .foregroundStyle(.white.opacity(0.7))
+                            .auraForegroundStyle(.white.opacity(0.7))
                             .auraTracking(1)
                     }
                     Text(label)
                         .font(.system(size: max(size * 0.13, 14), weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.6)
                 }
@@ -237,7 +237,7 @@ struct PlaceholderCoverView: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             Image(systemName: glyph)
                 .font(.system(size: size * 0.34, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.85))
+                .auraForegroundStyle(.white.opacity(0.85))
                 .shadow(color: .black.opacity(0.18), radius: max(1, size * 0.02), y: 1)
         }
         .frame(width: size, height: size)
@@ -285,7 +285,7 @@ struct PlaylistCoverView: View {
                 .overlay {
                     Image(systemName: "heart.fill")
                         .font(.system(size: size * 0.38))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                 }
         } else if let period = WrappedCovers.period(for: playlistId) {
             GeneratedCoverView(nature: .retrospective(period.coverLabel),

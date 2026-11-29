@@ -216,8 +216,8 @@ struct EditorialMixCover: View {
         }
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-            .animation(.easeOut(duration: 0.35), value: waiting)
-            .animation(.easeOut(duration: 0.3), value: art?.portrait.artistId)
+            .auraAnimation(.easeOut(duration: 0.35), value: waiting)
+            .auraAnimation(.easeOut(duration: 0.3), value: art?.portrait.artistId)
             .task(id: "\(spec.taskKey)#\(ArtworkRetry.shared.generation)") {
                 guard loaded?.key != spec.taskKey else { return }
                 // A photo that didn't come is asked again a little later: Deezer turns calls
@@ -290,7 +290,7 @@ struct NonstopCover: View {
             LinearGradient(colors: [.white.opacity(0.22), .clear], startPoint: .top, endPoint: .center)
             Image(systemName: "infinity")
                 .font(.system(size: s * 0.48, weight: .black))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
                 .offset(y: -s * 0.05)
             CapText(text: "NONSTOP", font: CoverFont.wide, size: s * 0.058, color: .white)
                 .frame(maxHeight: .infinity, alignment: .bottom)
@@ -444,9 +444,9 @@ struct EditorialRadioCover: View {
                       isLoading: isLoading, size: size)
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-            .animation(.easeOut(duration: 0.3), value: shownSides.map(\.artistId))
-            .animation(.easeOut(duration: 0.3), value: current?.band)
-            .animation(.easeOut(duration: 0.3), value: current?.artistId)
+            .auraAnimation(.easeOut(duration: 0.3), value: shownSides.map(\.artistId))
+            .auraAnimation(.easeOut(duration: 0.3), value: current?.band)
+            .auraAnimation(.easeOut(duration: 0.3), value: current?.artistId)
             .task(id: "\(seedKey)#\(ArtworkRetry.shared.generation)") {
                 guard spec.seed != nil, lead?.key != seedKey else { return }
                 if let result = await spec.lead(), !Task.isCancelled { lead = (seedKey, result) }

@@ -63,7 +63,7 @@ struct ArtistDetailView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(accentColor)
-                            .foregroundStyle(.white)
+                            .auraForegroundStyle(.white)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.borderless)
@@ -79,7 +79,7 @@ struct ArtistDetailView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(Color.primary.opacity(0.08))
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.borderless)
@@ -93,7 +93,7 @@ struct ArtistDetailView: View {
                     } label: {
                         Image(systemName: isStarred ? "heart.fill" : "heart")
                             .font(.title3)
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                             .frame(width: 38, height: 36)
                             .background(Color.primary.opacity(0.08))
                             .clipShape(Capsule())
@@ -171,7 +171,7 @@ struct ArtistDetailView: View {
                     } label: {
                         Text("See All Songs")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                     }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .listRowSeparator(.hidden)
@@ -223,7 +223,7 @@ struct ArtistDetailView: View {
                 .listRowBackground(Color.clear)
         }
         .artistHeroPage($heroScroll, title: displayName)
-        .toolbar {
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 // Download all albums
                 Button {
@@ -236,7 +236,7 @@ struct ArtistDetailView: View {
                         // when done: the bar would grey the tick out.
                         Image(systemName: allAlbumsDownloaded ? "checkmark" : "arrow.down")
                             .auraFontWeight(.semibold)
-                            .foregroundStyle(allAlbumsDownloaded ? .green : .white)
+                            .auraForegroundStyle(allAlbumsDownloaded ? .green : .white)
                     }
                 }
                 .disabled(albums.isEmpty || isDownloadingAll)
@@ -245,7 +245,7 @@ struct ArtistDetailView: View {
         .auraSettledNavigationDestination(item: $selectedAlbumId) { albumId in
             AlbumDetailView(albumId: albumId)
         }
-        .task { await loadArtist() }
+        .auraTask { await loadArtist() }
     }
 
     @ViewBuilder
@@ -264,8 +264,8 @@ struct ArtistDetailView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         CoverArtImage(coverArt: album.coverArt, size: 180 * Pad.scale, cornerRadius: 12)
-                        Text(album.name).font(.caption.weight(.medium)).lineLimit(1).foregroundStyle(.primary)
-                        Text(album.year != nil ? String(album.year!) : " ").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        Text(album.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundStyle(.primary)
+                        Text(album.year != nil ? String(album.year!) : " ").font(.caption2).auraForegroundStyle(.secondary).lineLimit(1)
                     }
                     .frame(width: 180 * Pad.scale)
                 }
@@ -444,7 +444,7 @@ struct ArtistAllSongsView: View {
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .auraScrollIndicatorsHidden()
-        .navigationTitle("Songs by \(artistName)")
+        .auraNavigationTitle("Songs by \(artistName)")
     }
 }
 
@@ -468,7 +468,7 @@ extension View {
             // out of the top safe area and starts at the very top of the screen — the move the
             // tab roots already make, with no margin put back because the photograph is meant
             // to be there.
-            .ignoresSafeArea(.container, edges: .top)
+            .auraIgnoresSafeArea(.container, edges: .top)
             .auraContentMargins(.top, 0, for: .scrollContent)
             .auraOnScrollGeometryChange(for: ArtistHeroScroll.self) { geo in
                 let y = geo.contentOffset.y + geo.contentInsets.top
@@ -481,8 +481,8 @@ extension View {
             .auraScrollEdgeEffectHidden(true)
             .background(Color.themeBg)
             // Once the portrait has scrolled away, the bar says whose page this is.
-            .navigationTitle(scroll.wrappedValue.showsTitle ? title : "")
-            .navigationBarTitleDisplayMode(.inline)
+            .auraNavigationTitle(scroll.wrappedValue.showsTitle ? title : "")
+            .auraNavigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -556,7 +556,7 @@ struct ArtistHero: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(name)
                     .font(.largeTitle.bold())
-                    .foregroundStyle(.white)
+                    .auraForegroundStyle(.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
                     .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
@@ -565,7 +565,7 @@ struct ArtistHero: View {
                 if let plays {
                     Text(plays == 1 ? "1 play" : "\(plays.formatted()) plays")
                         .font(.footnote.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .auraForegroundStyle(.white.opacity(0.75))
                 } else if isLoading {
                     // The shape of the line to come, over the photo: white, not the grey
                     // skeletons use on the page.
@@ -669,7 +669,7 @@ struct ArtistImageView: View {
                 await loadImage()
                 await analyseFace()
             }
-            .fullScreenCover(isPresented: $showFullScreen) {
+            .auraFullScreenCover(isPresented: $showFullScreen) {
                 if let img = resolvedImage {
                     FullScreenImageViewer(
                         initialImage: img,
@@ -695,7 +695,7 @@ struct ArtistImageView: View {
                 Circle().fill(Color(.systemGray5))
                     .overlay {
                         Image(systemName: "music.mic")
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .font(.system(size: size * 0.3))
                     }
             }
@@ -751,7 +751,7 @@ struct ArtistImageView: View {
             .overlay {
                 Image(systemName: "music.mic")
                     .font(.system(size: 72, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.2))
+                    .auraForegroundStyle(.white.opacity(0.2))
             }
     }
 

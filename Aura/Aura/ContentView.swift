@@ -34,7 +34,7 @@ struct ContentView: View {
     @EnvironmentObject private var audioPlayer: AudioPlayer
     @State private var selectedTab = 0
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     @Environment(\.appAccentColor) private var accentColor
     @State private var showDownloadManager = false
     @State private var keyboardVisible = false
@@ -61,7 +61,7 @@ struct ContentView: View {
         )) { SupportCard() }
         // One owner for the player cover: switching between the online and offline trees
         // below must not orphan a presented full-screen cover on iOS 15.
-        .fullScreenCover(isPresented: Binding(
+        .auraFullScreenCover(isPresented: Binding(
             get: { audioPlayer.isShowingNowPlaying },
             set: { audioPlayer.isShowingNowPlaying = $0 }
         ), onDismiss: {
@@ -156,7 +156,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .tint(appSettings.activeTheme.accentColor)
+            .auraTint(appSettings.activeTheme.accentColor)
             // Eased, with a little give, so lists ride up and down with the cards instead of jumping.
             // iOS 15 cannot animate that inset safely: `ListEndSpacer` reads it while the page
             // is being measured, so every spring step becomes another layout pass. Set it at
@@ -185,14 +185,14 @@ struct ContentView: View {
                 #else
                 FetchProgressBanner(bottomGap: audioPlayer.hasQueue ? 6 : tabBarGap, height: $fetchCardHeight,
                                     openDownloads: { showDownloadManager = true })
-                    .animation(.spring(response: 0.4, dampingFraction: 0.85), value: ReleaseFetcher.shared.fetches.map(\.id))
+                    .auraAnimation(.spring(response: 0.4, dampingFraction: 0.85), value: ReleaseFetcher.shared.fetches.map(\.id))
                 #endif
 
                 // Measured in a stack, which is zero tall once the row has gone.
                 VStack(spacing: 0) { PlayingElsewhereRow() }
                     .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { elsewhereHeight = $0 }
                     .padding(.bottom, audioPlayer.hasQueue || RemoteLink.shared.connected != nil ? 0 : tabBarGap)
-                    .animation(.easeInOut(duration: 0.35), value: RemoteLink.shared.playingElsewhere?.playing)
+                    .auraAnimation(.easeInOut(duration: 0.35), value: RemoteLink.shared.playingElsewhere?.playing)
 
                 // Above the fetch card, which a stack otherwise draws on top while it leaves.
                 if audioPlayer.hasQueue || RemoteLink.shared.connected != nil {
@@ -203,7 +203,7 @@ struct ContentView: View {
             }
             // The keyboard doesn't carry them up over what's being typed for: they stay put
             // behind it, faded so they don't show through its glass.
-            .ignoresSafeArea(.keyboard)
+            .auraIgnoresSafeArea(.keyboard)
             .opacity(keyboardVisible ? 0 : 1)
             .allowsHitTesting(!keyboardVisible)
 
@@ -225,7 +225,7 @@ struct ContentView: View {
             switchToLibraryTab()
         }
         #if DEBUG
-        .task { await shoot() }
+        .auraTask { await shoot() }
         #endif
         .auraOnChange(of: audioPlayer.pendingAlbumId) { _, newId in
             guard newId != nil else { return }
@@ -265,7 +265,7 @@ struct ContentView: View {
             guard period != nil else { return }
             switchToHomeTab()
         }
-        .task {
+        .auraTask {
             await serverManager.testConnection()
             serverManager.startMonitoring()
             // Backfill permanent artwork for existing downloads while we have a connection.
@@ -309,7 +309,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .tint(appSettings.activeTheme.accentColor)
+            .auraTint(appSettings.activeTheme.accentColor)
 
             VStack(spacing: 0) {
                 Spacer()
@@ -318,7 +318,7 @@ struct ContentView: View {
                         .padding(.bottom, tabBarGap)
                 }
             }
-            .ignoresSafeArea(.keyboard)
+            .auraIgnoresSafeArea(.keyboard)
             .opacity(keyboardVisible ? 0 : 1)
             .allowsHitTesting(!keyboardVisible)
 
@@ -344,7 +344,7 @@ struct ContentView: View {
         .auraOnChange(of: audioPlayer.pendingMixId) { _, newId in
             if newId != nil { switchToHomeTab() }
         }
-        .task {
+        .auraTask {
             OfflineLibrary.shared.refresh()
             await serverManager.testConnection()
             serverManager.startMonitoring()
@@ -534,10 +534,10 @@ struct DownloadIndicatorView: View {
                         .stroke(accentColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         .frame(width: 30, height: 30)
                         .rotationEffect(.degrees(-90))
-                        .animation(.easeInOut(duration: 0.2), value: ring)
+                        .auraAnimation(.easeInOut(duration: 0.2), value: ring)
                     Image(systemName: "arrow.down")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.primary)
+                        .auraForegroundStyle(.primary)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -547,20 +547,20 @@ struct DownloadIndicatorView: View {
                     if let group {
                         Text(verbatim: "\(min(group.completed + 1, group.total)) / \(group.total) · \(dm.currentDownloadTitle ?? "")")
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .lineLimit(1)
                     } else {
                     HStack(spacing: 4) {
                         if let album = dm.currentDownloadAlbum {
                             Text(album)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                                 .lineLimit(1)
                         }
                         if dm.totalQueueCount > 1 {
                             Text("• \(min(dm.completedQueueCount + 1, dm.totalQueueCount))/\(dm.totalQueueCount)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                         }
                     }
                     }
@@ -571,12 +571,12 @@ struct DownloadIndicatorView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .contentShape(Rectangle())
-            .foregroundStyle(.primary)
+            .auraForegroundStyle(.primary)
             .auraGlass(in: RoundedRectangle(cornerRadius: 22))
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .padding(.horizontal, 16)
             .transition(.move(edge: .bottom).combined(with: .opacity))
-            .animation(.easeInOut, value: dm.isDownloading)
+            .auraAnimation(.easeInOut, value: dm.isDownloading)
         }
     }
 }
@@ -588,7 +588,7 @@ struct DownloadIndicatorView: View {
 /// library when downloads exist). Disappears on its own once the ping succeeds.
 struct ConnectionBanner: View {
     @EnvironmentObject private var serverManager: ServerManager
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     @State private var isRetrying = false
 
     /// Only meaningful once a connection attempt has actually failed —
@@ -608,7 +608,7 @@ struct ConnectionBanner: View {
             HStack(spacing: 8) {
                 Image(systemName: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
+                    .auraForegroundStyle(.orange)
 
                 Text(serverManager.hasNetwork ? "Server unreachable" : "No connection")
                     .font(.caption.weight(.semibold))
@@ -656,7 +656,7 @@ struct ConnectionBanner: View {
             .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
             .padding(.top, 4)
             .transition(.move(edge: .top).combined(with: .opacity))
-            .animation(.easeInOut(duration: 0.25), value: isVisible)
+            .auraAnimation(.easeInOut(duration: 0.25), value: isVisible)
         }
     }
 }
@@ -720,7 +720,7 @@ extension View {
                     .frame(width: geo.size.width, height: geo.size.height)
             }
             .background(.black)
-            .ignoresSafeArea()
+            .auraIgnoresSafeArea()
         } else {
             self
         }

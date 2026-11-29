@@ -104,14 +104,14 @@ struct TappableArtistText: View {
                 } label: {
                     Text(artistString)
                         .font(font)
-                        .foregroundStyle(tappableStyle)
+                        .auraForegroundStyle(tappableStyle)
                         .lineLimit(1)
                 }
                 .buttonStyle(.borderless)
             } else {
                 Text(artistString)
                     .font(font)
-                    .foregroundStyle(foregroundStyle)
+                    .auraForegroundStyle(foregroundStyle)
                     .lineLimit(1)
             }
         } else {
@@ -131,7 +131,7 @@ struct TappableArtistText: View {
                     // and lost the trailing one — the dot ended up glued to the next name.
                     Text("·")
                         .font(font)
-                        .foregroundStyle(foregroundStyle)
+                        .auraForegroundStyle(foregroundStyle)
                         .padding(.horizontal, 5)
                 }
                 ArtistNameButton(
@@ -170,7 +170,7 @@ private struct ArtistNameButton: View {
         } label: {
             Text(name)
                 .font(font)
-                .foregroundStyle(style)
+                .auraForegroundStyle(style)
                 .opacity(isSearching ? 0.5 : 1.0)
         }
         .buttonStyle(.borderless)

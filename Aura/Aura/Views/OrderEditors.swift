@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Tab Order
 
 struct TabOrderView: View {
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     private var accentColor: Color { appSettings.activeTheme.accentColor }
 
     var body: some View {
@@ -11,7 +11,7 @@ struct TabOrderView: View {
             Section("Drag to reorder tabs") {
                 ForEach(appSettings.tabOrder) { tab in
                     HStack {
-                        Image(systemName: tab.icon).foregroundStyle(accentColor).frame(width: 30)
+                        Image(systemName: tab.icon).auraForegroundStyle(accentColor).frame(width: 30)
                         Text(tab.title)
                     }
                 }
@@ -24,8 +24,8 @@ struct TabOrderView: View {
         .endsAboveBottomChrome()
         .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
-        .navigationTitle("tab bar order")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("tab bar order")
+        .auraNavigationBarTitleDisplayMode(.inline)
         .environment(\.editMode, .constant(.active))
     }
 }
@@ -33,7 +33,7 @@ struct TabOrderView: View {
 // MARK: - Home Section Order
 
 struct HomeSectionOrderView: View {
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     private var accentColor: Color { appSettings.activeTheme.accentColor }
 
     var body: some View {
@@ -41,7 +41,7 @@ struct HomeSectionOrderView: View {
             Section("Drag to reorder home sections") {
                 ForEach(appSettings.homeSectionOrder) { section in
                     HStack {
-                        Image(systemName: section.icon).foregroundStyle(accentColor).frame(width: 30)
+                        Image(systemName: section.icon).auraForegroundStyle(accentColor).frame(width: 30)
                         Text(LocalizedStringKey(section.rawValue))
                     }
                 }
@@ -61,8 +61,8 @@ struct HomeSectionOrderView: View {
         .endsAboveBottomChrome()
         .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
-        .navigationTitle("section order")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("section order")
+        .auraNavigationBarTitleDisplayMode(.inline)
         .environment(\.editMode, .constant(.active))
     }
 }
@@ -119,8 +119,8 @@ enum PlayerButton: String, CaseIterable, Identifiable {
 }
 
 struct PlayerButtonsView: View {
-    @AppStorage(PlayerButton.key) private var raw = ""
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraAppStorage(PlayerButton.key) private var raw = ""
+    @AuraStateObject private var appSettings = AppSettings.shared
     private var accentColor: Color { appSettings.activeTheme.accentColor }
 
     var body: some View {
@@ -136,11 +136,11 @@ struct PlayerButtonsView: View {
                             })
                         })) {
                         HStack {
-                            Image(systemName: slot.button.icon).foregroundStyle(accentColor).frame(width: 30)
+                            Image(systemName: slot.button.icon).auraForegroundStyle(accentColor).frame(width: 30)
                             Text(slot.button.title)
                         }
                     }
-                    .tint(accentColor)
+                    .auraTint(accentColor)
                 }
                 .onMove { source, destination in
                     var moved = slots
@@ -158,8 +158,8 @@ struct PlayerButtonsView: View {
         .endsAboveBottomChrome()
         .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
-        .navigationTitle("player buttons")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("player buttons")
+        .auraNavigationBarTitleDisplayMode(.inline)
         .environment(\.editMode, .constant(.active))
     }
 }

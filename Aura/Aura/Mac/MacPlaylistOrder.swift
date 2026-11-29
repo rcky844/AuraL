@@ -80,7 +80,7 @@ enum MacPlaylistOrder {
 struct MacPinButton: View {
     let playlistId: String
     var asLabel = false
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
 
     private var pinned: Bool { settings.isPinned(playlistId) }
 

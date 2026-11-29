@@ -6,9 +6,9 @@ import SwiftUI
 /// problem — a library of twenty thousand songs has no useful first screen unless something
 /// picks a handful of doors and labels them.
 struct MacHomeView: View {
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var generator = MixGenerator.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var generator = MixGenerator.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var preferences = MacPreferences.shared
 
     @State private var recent: [Album] = []
@@ -19,7 +19,7 @@ struct MacHomeView: View {
     @State private var starred = Starred2(artist: nil, album: nil, song: nil)
     @State private var songCount = 0
     @State private var albumCount = 0
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
     @State private var isLoading = true
 
     var body: some View {
@@ -41,8 +41,8 @@ struct MacHomeView: View {
             .padding(.bottom, 30)
         }
         .scrollContentBackground(.hidden)
-        .navigationTitle("Home")
-        .task { await load() }
+        .auraNavigationTitle("Home")
+        .auraTask { await load() }
     }
 
     // MARK: Greeting
@@ -71,7 +71,7 @@ struct MacHomeView: View {
                 }
             }
             .font(.system(size: 12))
-            .foregroundStyle(.secondary)
+            .auraForegroundStyle(.secondary)
         }
         .padding(.horizontal, 28)
         .padding(.bottom, 22)
@@ -106,10 +106,10 @@ struct MacHomeView: View {
                     GeneratedCoverView(nature: .retrospective(period.coverLabel), size: 58, cornerRadius: 0)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Your \(period.title) Wrapped").font(.system(size: 14, weight: .semibold))
-                        Text("Your top songs, artists & genres").font(.system(size: 12)).foregroundStyle(.secondary)
+                        Text("Your top songs, artists & genres").font(.system(size: 12)).auraForegroundStyle(.secondary)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).auraForegroundStyle(.secondary)
                 }
                 .padding(.trailing, 16)
                 .background(.primary.opacity(0.07))
@@ -155,7 +155,7 @@ struct MacHomeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(album.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                 Text(album.artist ?? "").font(.system(size: 11))
-                    .foregroundStyle(.secondary).lineLimit(1)
+                    .auraForegroundStyle(.secondary).lineLimit(1)
             }
             .padding(.horizontal, 12)
             Spacer(minLength: 0)

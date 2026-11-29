@@ -2,9 +2,9 @@ import SwiftUI
 
 /// Home on the TV: the phone's mixes and album shelves, as rows to move along with the remote.
 struct TVHomeView: View {
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var generator = MixGenerator.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var generator = MixGenerator.shared
+    @AuraStateObject private var player = AudioPlayer.shared
 
     @State private var recent: [Album] = []
     @State private var newest: [Album] = []
@@ -13,7 +13,7 @@ struct TVHomeView: View {
     @State private var playlists: [Playlist] = []
     @State private var starred = Starred2(artist: nil, album: nil, song: nil)
     @State private var isLoading = true
-    @AppStorage(TVHomeView.mixesPlacementKey) private var mixesPlacement = MixesPlacement.first.rawValue
+    @AuraAppStorage(TVHomeView.mixesPlacementKey) private var mixesPlacement = MixesPlacement.first.rawValue
 
     enum MixesPlacement: String, CaseIterable { case first, last, off }
     static let mixesPlacementKey = "tv.home.mixesPlacement"
@@ -32,10 +32,10 @@ struct TVHomeView: View {
                 if isLoading && recent.isEmpty && newest.isEmpty { TVStatus(loading: true) }
             }
             .padding(.vertical, 40)
-            .animation(.easeOut(duration: 0.5), value: generator.mixes.isEmpty)
+            .auraAnimation(.easeOut(duration: 0.5), value: generator.mixes.isEmpty)
         }
         .scrollClipDisabled()
-        .task { await load() }
+        .auraTask { await load() }
     }
 
     private var madeForYou: some View {

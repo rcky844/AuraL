@@ -7,7 +7,7 @@ struct MacPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.spring(duration: 0.22, bounce: 0.3), value: configuration.isPressed)
+            .auraAnimation(.spring(duration: 0.22, bounce: 0.3), value: configuration.isPressed)
     }
 }
 
@@ -47,13 +47,13 @@ private struct MacSwipeBackArrow: View {
         let armed = progress >= 1
         Image(systemName: "chevron.left")
             .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(armed ? .white : .primary)
+            .auraForegroundStyle(armed ? .white : .primary)
             .frame(width: 40, height: 40)
             .background(armed ? AnyShapeStyle(accentColor) : AnyShapeStyle(.regularMaterial), in: Circle())
             .scaleEffect(0.7 + 0.3 * progress)
             .opacity(progress)
             .offset(x: -44 + 64 * progress)
-            .animation(.spring(duration: 0.2, bounce: 0.3), value: armed)
+            .auraAnimation(.spring(duration: 0.2, bounce: 0.3), value: armed)
             .allowsHitTesting(false)
     }
 }

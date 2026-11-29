@@ -27,9 +27,9 @@ struct SongShareSheet: View {
             .auraOnGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
             } action: { contentHeight = $0 }
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .auraNavigationTitle("")
+            .auraNavigationBarTitleDisplayMode(.inline)
+            .auraToolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
                         refreshForCurrentSong()
@@ -78,7 +78,7 @@ struct SongShareSheet: View {
                     ProgressView()
                     Text("Finding links...")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 240)
             } else if let links = songLinks {
@@ -135,15 +135,15 @@ struct SongShareSheet: View {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.title)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                     Text("Song not found on streaming platforms")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 240)
             }
         }
-        .task {
+        .auraTask {
             let artist = song.artist ?? ""
             songLinks = await SongLinkService.shared.fetchLinks(title: song.title, artist: artist)
             isLoading = false
@@ -186,7 +186,7 @@ struct SongShareSheet: View {
                 HStack(spacing: 14) {
                     Image(systemName: icon)
                         .font(.title3)
-                        .foregroundStyle(iconColor)
+                        .auraForegroundStyle(iconColor)
                         .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(name)
@@ -197,7 +197,7 @@ struct SongShareSheet: View {
                         if link?.isSearch == true {
                             Text("Opens a search")
                                 .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                                .auraForegroundStyle(.tertiary)
                         }
                     }
                     Spacer()
@@ -221,7 +221,7 @@ struct SongShareSheet: View {
                 } label: {
                     Image(systemName: copiedPlatform == platform ? "checkmark.circle.fill" : "doc.on.doc")
                         .font(.subheadline)
-                        .foregroundStyle(copiedPlatform == platform ? .green : accentColor)
+                        .auraForegroundStyle(copiedPlatform == platform ? .green : accentColor)
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
                 }
@@ -234,7 +234,7 @@ struct SongShareSheet: View {
                 } label: {
                     Image(systemName: "square.and.arrow.up")
                         .font(.subheadline)
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
                 }
@@ -243,7 +243,7 @@ struct SongShareSheet: View {
                     ShareLink(item: url) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.subheadline)
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                             .frame(width: 32, height: 32)
                             .contentShape(Rectangle())
                     }
@@ -253,7 +253,7 @@ struct SongShareSheet: View {
             } else {
                 Text("Not available")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .auraForegroundStyle(.tertiary)
             }
         }
         .padding(.vertical, 10)

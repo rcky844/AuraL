@@ -56,9 +56,9 @@ struct HomeView: View {
     @State private var starredSongs: [Song] = []
     @State private var starredArtists: [Artist] = []
     @State private var isLoading = true
-    @StateObject private var appSettings = AppSettings.shared
-    @StateObject private var mixGenerator = MixGenerator.shared
-    @StateObject private var radarService = RadarService.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var mixGenerator = MixGenerator.shared
+    @AuraStateObject private var radarService = RadarService.shared
     @State private var navPath = AuraNavPath()
     @State private var songCount: Int = 0
     @State private var albumCount: Int = 0
@@ -139,7 +139,7 @@ struct HomeView: View {
                         .refreshable { await refreshTabContent { await loadData(force: true) } }
                         // Content scrolls UNDER the status bar / island; the inset keeps it
                         // resting below them at the top.
-                        .ignoresSafeArea(.container, edges: .top)
+                        .auraIgnoresSafeArea(.container, edges: .top)
                         .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
                         .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                             layoutWidth = width
@@ -188,7 +188,7 @@ struct HomeView: View {
                 navPath.append(mix)
             }
         }
-        .task {
+        .auraTask {
             // A server added after launch (first connection) has no index yet: start it here
             // rather than waiting for the first search. No-op when it is current.
             LibraryIndex.shared.refreshIfNeeded()
@@ -243,12 +243,12 @@ struct HomeView: View {
                     Text(homeTitle)
                         .auraDisplay(Pad.titleSize)
                         .dynamicTypeSize(Pad.titleType)
-                        .foregroundStyle(.primary)
+                        .auraForegroundStyle(.primary)
                     Image(systemName: "chevron.down")
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
-                .animation(nil, value: homeTitle)
+                .auraAnimation(nil, value: homeTitle)
                 .overlay {
                     Menu {
                         ForEach(serverManager.servers) { server in
@@ -276,7 +276,7 @@ struct HomeView: View {
             Text(homeTitle)
                 .auraDisplay(Pad.titleSize)
                 .dynamicTypeSize(Pad.titleType)
-                .foregroundStyle(.primary)
+                .auraForegroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -347,10 +347,10 @@ struct HomeView: View {
                     }
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .auraForegroundStyle(.tertiary)
                     .padding(.horizontal)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    .animation(.easeInOut(duration: 0.3), value: songCount)
+                    .auraAnimation(.easeInOut(duration: 0.3), value: songCount)
                 }
             }
             .scrollEnter()
@@ -389,8 +389,8 @@ struct HomeView: View {
         // A shelf that comes or goes — Up Next once something is queued, Recently Played on a
         // first play — fades in or out, and the shelves below glide to their place. Its own
         // animation can't do it: a view being inserted isn't there yet to carry it.
-        .animation(Self.shelfMotion, value: player.upNextSongs.isEmpty)
-        .animation(Self.shelfMotion, value: recentSongs.isEmpty)
+        .auraAnimation(Self.shelfMotion, value: player.upNextSongs.isEmpty)
+        .auraAnimation(Self.shelfMotion, value: recentSongs.isEmpty)
     }
 
     // MARK: - Retrospective ("Wrapped") entry
@@ -402,15 +402,15 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Your \(period.title) Wrapped")
                         .font(.headline)
-                        .foregroundStyle(.primary)
+                        .auraForegroundStyle(.primary)
                     Text("Your top songs, artists & genres")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.subheadline.bold())
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
             .padding(14)
             .background(Color.themeSecondaryBg, in: RoundedRectangle(cornerRadius: 18))
@@ -545,7 +545,7 @@ struct HomeView: View {
                                             .lineLimit(1)
                                         Text(song.artist ?? String(localized: "Unknown"))
                                             .font(.caption2)
-                                            .foregroundStyle(.secondary)
+                                            .auraForegroundStyle(.secondary)
                                             .lineLimit(1)
                                     }
                                     .frame(width: coverSize)
@@ -565,7 +565,7 @@ struct HomeView: View {
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
-                .animation(Self.shelfMotion, value: player.upNextSongs.prefix(15).map(\.id))
+                .auraAnimation(Self.shelfMotion, value: player.upNextSongs.prefix(15).map(\.id))
             }
         case .recentlyPlayed:
             if !recentSongs.isEmpty {
@@ -575,19 +575,19 @@ struct HomeView: View {
             if !newestAlbums.isEmpty {
                 albumSection("Recently Added", albums: newestAlbums, listType: "newest")
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    .animation(Self.shelfMotion, value: newestAlbums.map(\.id))
+                    .auraAnimation(Self.shelfMotion, value: newestAlbums.map(\.id))
             }
         case .frequentlyPlayed:
             if !frequentAlbums.isEmpty {
                 albumSection("Frequently Played", albums: frequentAlbums, listType: "frequent")
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    .animation(Self.shelfMotion, value: frequentAlbums.map(\.id))
+                    .auraAnimation(Self.shelfMotion, value: frequentAlbums.map(\.id))
             }
         case .randomAlbums:
             if !randomAlbums.isEmpty {
                 albumSection("Random Albums", albums: randomAlbums, listType: "random")
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    .animation(Self.shelfMotion, value: randomAlbums.map(\.id))
+                    .auraAnimation(Self.shelfMotion, value: randomAlbums.map(\.id))
             }
         case .favoriteSongs:
             if !starredSongs.isEmpty {
@@ -610,7 +610,7 @@ struct HomeView: View {
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
-                .animation(Self.shelfMotion, value: starredSongs.prefix(50).map(\.id))
+                .auraAnimation(Self.shelfMotion, value: starredSongs.prefix(50).map(\.id))
             }
         case .favoriteArtists:
             if !starredArtists.isEmpty {
@@ -632,7 +632,7 @@ struct HomeView: View {
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
-                .animation(Self.shelfMotion, value: starredArtists.map(\.id))
+                .auraAnimation(Self.shelfMotion, value: starredArtists.map(\.id))
             }
         }
     }
@@ -686,7 +686,7 @@ struct HomeView: View {
     private func sectionHeader(_ title: String) -> some View {
         HStack {
             Text(LocalizedStringKey(title)).font(Self.sectionFont)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).auraForegroundStyle(.tertiary)
             Spacer()
         }.padding(.horizontal)
     }
@@ -702,10 +702,10 @@ struct HomeView: View {
                 CoverArtImage(coverArt: song.coverArt, size: 50 * Pad.scale, cornerRadius: 6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(song.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
                 }
                 if song.isStarred {
-                    Image(systemName: "heart.fill").font(.caption).foregroundStyle(accentColor)
+                    Image(systemName: "heart.fill").font(.caption).auraForegroundStyle(accentColor)
                 }
             }
             .frame(width: 220 * Pad.scale, alignment: .leading)
@@ -733,7 +733,7 @@ struct HomeView: View {
                 } label: {
                     Image(systemName: recentSongsShowGrid ? "list.bullet" : "square.grid.2x2")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 .padding(.trailing)
             }
@@ -785,7 +785,7 @@ struct HomeView: View {
             }
         }
         .transition(.opacity.combined(with: .move(edge: .bottom)))
-        .animation(Self.shelfMotion, value: recentSongs.prefix(30).map(\.id))
+        .auraAnimation(Self.shelfMotion, value: recentSongs.prefix(30).map(\.id))
     }
 
     // MARK: - Data Loading
@@ -1083,7 +1083,7 @@ private struct LegacyShelfHeight: ViewModifier {
 private struct LibraryReadingCard: View {
     @State private var building = LibraryIndex.shared.building
     /// Folded down to one line, and kept folded until unfolded.
-    @AppStorage("libraryCardFolded") private var folded = false
+    @AuraAppStorage("libraryCardFolded") private var folded = false
 
     var body: some View {
         Group {
@@ -1095,7 +1095,7 @@ private struct LibraryReadingCard: View {
                         Text("Getting your library ready").font(.footnote.weight(.semibold))
                         if building.total > 0 {
                             Text(verbatim: "\(building.loaded * 100 / max(building.total, 1)) %")
-                                .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                                .font(.footnote.monospacedDigit()).auraForegroundStyle(.secondary)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -1113,12 +1113,12 @@ private struct LibraryReadingCard: View {
                         Spacer()
                         if building.total > 0 {
                             Text(verbatim: "\(building.loaded.formatted()) / \(building.total.formatted())")
-                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                .font(.caption.monospacedDigit()).auraForegroundStyle(.secondary)
                         }
                         Button { auraAnimateSpring(duration: 0.3) { folded = true } } label: {
                             Image(systemName: "chevron.up")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                                 .frame(width: 32, height: 32)
                                 .contentShape(Rectangle())
                         }
@@ -1133,7 +1133,7 @@ private struct LibraryReadingCard: View {
                         ProgressView().frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Text("Once it's read, pages and search open instantly.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).auraForegroundStyle(.secondary)
                 }
                 .padding(14)
                 .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
@@ -1141,7 +1141,7 @@ private struct LibraryReadingCard: View {
                 .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.3), value: building == nil)
+        .auraAnimation(.easeOut(duration: 0.3), value: building == nil)
         .onReceive(NotificationCenter.default.publisher(for: .libraryIndexBuilding)) { _ in
             building = LibraryIndex.shared.building
         }

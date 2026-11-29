@@ -5,9 +5,9 @@ struct MacSidebar: View {
     @Binding var section: MacSection?
     /// The section already showing, clicked again: back to its top, as a tab bar does.
     var reselect: () -> Void = {}
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var settings = AppSettings.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var settings = AppSettings.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var playlists: [Playlist] = []
 
     var body: some View {
@@ -60,7 +60,7 @@ struct MacSidebar: View {
         }
         // The same fixed room as the pages, so the wordmark doesn't jump either.
         .safeAreaPadding(.top, MacWindowState.shared.isFullScreen ? 20 : MacRootView.topRoom)
-        .ignoresSafeArea(.container, edges: .top)
+        .auraIgnoresSafeArea(.container, edges: .top)
         .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 280)
         .task(id: serverManager.currentServer?.id) { await loadPlaylists() }
     }
@@ -72,7 +72,7 @@ struct MacSidebar: View {
             Text(item.label)
         } icon: {
             Image(systemName: item.symbol)
-                .foregroundStyle(Color.accentColor)
+                .auraForegroundStyle(Color.accentColor)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // The whole row answers a second click, not just the glyphs of its label.
@@ -111,7 +111,7 @@ struct MacSidebar: View {
             HStack {
                 Text("aura")
                     .auraDisplay(30)
-                    .foregroundStyle(.primary)
+                    .auraForegroundStyle(.primary)
                 Spacer()
                 MacSidebarButton()
             }
@@ -136,7 +136,7 @@ struct MacSidebarButton: View {
         } label: {
             Image(systemName: "sidebar.left")
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(floating ? .primary : .secondary)
+                .auraForegroundStyle(floating ? .primary : .secondary)
                 .frame(width: floating ? 30 : 28, height: floating ? 30 : 28)
                 .background { if floating { Circle().fill(.regularMaterial) } }
                 .overlay { if floating { Circle().stroke(.primary.opacity(0.10), lineWidth: 0.5) } }

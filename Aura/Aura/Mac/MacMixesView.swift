@@ -3,8 +3,8 @@ import SwiftUI
 /// The generated mixes — genre, daypart, mood, retrospective — built by the same
 /// `MixGenerator` the phone uses, from the same listening history.
 struct MacMixesView: View {
-    @StateObject private var generator = MixGenerator.shared
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var generator = MixGenerator.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
 
     var body: some View {
         Group {
@@ -22,14 +22,14 @@ struct MacMixesView: View {
                 grid
             }
         }
-        .navigationTitle("Made For You")
-        .toolbar {
+        .auraNavigationTitle("Made For You")
+        .auraToolbar {
             Button { Task { await generator.generate() } } label: {
                 Label("Regenerate", systemImage: "arrow.clockwise")
             }
             .disabled(generator.isGenerating)
         }
-        .task {
+        .auraTask {
             guard serverManager.currentServer != nil else { return }
             await generator.generateIfNeeded()
         }
@@ -64,7 +64,7 @@ struct MacMixesView: View {
             .macHoverLift()
             VStack(alignment: .leading, spacing: 1) {
                 Text(mix.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
-                Text(mix.subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                Text(mix.subtitle).font(.system(size: 11)).auraForegroundStyle(.secondary).lineLimit(1)
             }
         }
     }
@@ -72,7 +72,7 @@ struct MacMixesView: View {
 
 struct MacMixDetailView: View {
     let mix: Mix
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var isSaving = false
     @State private var isSaved = false
     @Environment(\.appAccentColor) private var accentColor
@@ -101,7 +101,7 @@ struct MacMixDetailView: View {
             Divider()
             MacSongTable(songs: mix.songs, source: .mix(id: mix.id, name: mix.title))
         }
-        .navigationTitle(mix.title)
+        .auraNavigationTitle(mix.title)
         .task(id: mix.songs.map(\.id)) { isSaved = MixGenerator.shared.isSavedAsPlaylist(mix) }
     }
 

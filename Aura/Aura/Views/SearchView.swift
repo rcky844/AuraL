@@ -24,7 +24,7 @@ struct SearchView: View {
         AuraNavigationStack(path: $path) {
             SearchResultsContainer(query: $query, navPath: $path)
                 // Results scroll UNDER the status bar; reserve room for title + search field.
-                .ignoresSafeArea(.container, edges: .top)
+                .auraIgnoresSafeArea(.container, edges: .top)
                 .auraContentMargins(.top, TabChrome.contentTop + titleRoom + titleHeight + Pad.titleBottom + searchBarHeight, for: .scrollContent)
                 // Big-left title above the search field, both scrolling away with the rows.
                 .overlay(alignment: .top) {
@@ -32,7 +32,7 @@ struct SearchView: View {
                         Text("search")
                             .auraDisplay(Pad.titleSize)
                             .dynamicTypeSize(Pad.titleType)
-                            .foregroundStyle(.primary)
+                            .auraForegroundStyle(.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .frame(height: titleHeight)
                             .padding(.horizontal, 16)
@@ -53,7 +53,7 @@ struct SearchView: View {
                             .allowsHitTesting(false)
                     }
                     .offset(y: headerOffset)
-                    .ignoresSafeArea(.container, edges: .top)
+                    .auraIgnoresSafeArea(.container, edges: .top)
                 }
                 .auraOnScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
                     scrollY = y
@@ -102,7 +102,7 @@ struct SearchResultsContainer: View {
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
 
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     @State private var results = SearchResults()
     @State private var isSearching = false
     /// The query the current `results` actually belong to. The empty-state ("No results
@@ -115,7 +115,7 @@ struct SearchResultsContainer: View {
     /// The query `lyricMatches` answers: they are found on the phone, so they show before
     /// the server's answer instead of waiting for it.
     @State private var lyricsQuery = ""
-    @StateObject private var history = SearchHistory.shared
+    @AuraStateObject private var history = SearchHistory.shared
     /// What Deezer has for the query that the library doesn't.
     @State private var deezer = DeezerFinds()
     /// A link pasted from another service, read back to the song it plays; the search then
@@ -168,7 +168,7 @@ struct SearchResultsContainer: View {
         }
         // No page colour of its own: the host paints it, with the tab-root glow at its top
         // (`tabRootCanvas`), which an opaque background here would hide.
-        .task { SearchIndex.shared.prefetchIfNeeded() }
+        .auraTask { SearchIndex.shared.prefetchIfNeeded() }
         .task(id: query) { await runSearch() }
         .task(id: query) { await runDeezerSearch() }
         .task(id: query) { await identifyPastedLink() }
@@ -201,7 +201,7 @@ struct SearchResultsContainer: View {
         if let linkTrack, linkTrack.query == query {
             let line = [linkTrack.track.title, linkTrack.track.artist].filter { !$0.isEmpty }.joined(separator: " · ")
             HStack(spacing: 10) {
-                Image(systemName: "link").foregroundStyle(.secondary)
+                Image(systemName: "link").auraForegroundStyle(.secondary)
                 Text(line)
                     .font(.subheadline.weight(.medium))
                     .lineLimit(2)
@@ -342,9 +342,9 @@ struct SearchResultsContainer: View {
                 }
             } header: {
                 HStack {
-                    Text("Recently Searched").foregroundStyle(.white)
+                    Text("Recently Searched").auraForegroundStyle(.white)
                     Spacer()
-                    Button("Clear") { history.clear() }.foregroundStyle(.white)
+                    Button("Clear") { history.clear() }.auraForegroundStyle(.white)
                 }
             }
         }
@@ -394,15 +394,15 @@ struct SearchResultsContainer: View {
             VStack(alignment: .leading, spacing: 2) {
                 // The playing song in the accent, as in every other song list.
                 Text(entry.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    .foregroundStyle(entry.playableSong.map { $0.id == player.currentSong?.id } == true
+                    .auraForegroundStyle(entry.playableSong.map { $0.id == player.currentSong?.id } == true
                                      ? accentColor : .primary)
                 if let subtitle = entry.subtitle {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(subtitle).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
                 }
             }
             Spacer()
             Image(systemName: entry.playableSong != nil ? "play.circle" : "chevron.right")
-                .font(.caption).foregroundStyle(.tertiary)
+                .font(.caption).auraForegroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
     }
@@ -426,7 +426,7 @@ struct SearchResultsContainer: View {
                     Text("Offline results — downloaded and cached songs only")
                         .font(.caption)
                 }
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(.ultraThinMaterial, in: Capsule())
@@ -439,8 +439,8 @@ struct SearchResultsContainer: View {
             if let suggestion = results.suggestedCorrection {
                 Button { query = suggestion } label: {
                     HStack(spacing: 4) {
-                        Text("Did you mean:").font(.subheadline).foregroundStyle(.secondary)
-                        Text(suggestion).font(.subheadline.bold()).foregroundStyle(accentColor)
+                        Text("Did you mean:").font(.subheadline).auraForegroundStyle(.secondary)
+                        Text(suggestion).font(.subheadline.bold()).auraForegroundStyle(accentColor)
                     }
                     // A List row is ~44pt tall whatever it contains, so zeroing the insets
                     // alone left this single line floating in a tall empty box. Pinning the
@@ -522,10 +522,10 @@ struct SearchResultsContainer: View {
             EditorialMixCover(mix: mix, size: 48, cornerRadius: 6)
             VStack(alignment: .leading, spacing: 2) {
                 Text(mix.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                Text(mix.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(mix.subtitle).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.caption).auraForegroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
     }
@@ -604,7 +604,7 @@ struct SearchResultsContainer: View {
                 CoverArtImage(coverArt: coverArt, size: 44 * Pad.scale, cornerRadius: circular ? 22 * Pad.scale : 6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    if let subtitle { Text(subtitle).font(.caption).auraForegroundStyle(.secondary).lineLimit(1) }
                 }
                 Spacer()
             }
@@ -626,7 +626,7 @@ struct SearchResultsContainer: View {
                               placeholderName: song.title, placeholderKind: .album)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(song.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Text(verbatim: "“\(line)”").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text(verbatim: "“\(line)”").font(.caption).auraForegroundStyle(.secondary).lineLimit(2)
                 }
                 Spacer(minLength: 0)
             }
@@ -646,11 +646,11 @@ struct SearchResultsContainer: View {
         }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { player.addToQueue(song) } label: { Image(systemName: "text.append") }
-                .accessibilityLabel("Add to Queue").tint(.orange)
+                .accessibilityLabel("Add to Queue").auraTint(.orange)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button { player.playNext(song) } label: { Image(systemName: "text.insert") }
-                .accessibilityLabel("Play Next").tint(.blue)
+                .accessibilityLabel("Play Next").auraTint(.blue)
         }
         .listRowInsets(EdgeInsets(top: appSettings.listDensity.verticalPadding,
                                   leading: 16, bottom: appSettings.listDensity.verticalPadding, trailing: 16))
@@ -705,7 +705,7 @@ struct SearchSectionHeader: View {
                 } label: {
                     Text(isExpanded ? "Show Less" : "See All")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                         // A word is a small target: it reaches past its letters without
                         // making the header any taller than the ones without it.
                         .contentShape(Rectangle().inset(by: -12))
@@ -714,7 +714,7 @@ struct SearchSectionHeader: View {
                 .accessibilityHint(isExpanded ? Text("Shows the first results only") : Text("Shows \(hidden) more"))
             }
         }
-        .foregroundStyle(Color.primary)
+        .auraForegroundStyle(Color.primary)
         .scrollEnter()
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)

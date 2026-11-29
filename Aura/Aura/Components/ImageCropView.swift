@@ -12,7 +12,7 @@ struct ImageCropView: View {
     var body: some View {
         AuraPlainNavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                Color.black.auraIgnoresSafeArea()
 
                 GeometryReader { geo in
                     let cropSize = min(geo.size.width, geo.size.height) - 40
@@ -32,21 +32,21 @@ struct ImageCropView: View {
                     .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .auraNavigationBarTitleDisplayMode(.inline)
+            .auraToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { onCancel() }
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                 }
                 ToolbarItem(placement: .principal) {
                     Text("Crop Cover Art")
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { performCrop() }
                         .auraFontWeight(.semibold)
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                 }
             }
             .modifier(AuraToolbarBackground(style: .black, visibility: .visible))

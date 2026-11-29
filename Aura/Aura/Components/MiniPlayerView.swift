@@ -35,12 +35,12 @@ struct MiniPlayerView: View {
                         if let band = RemoteLink.shared.bandText {
                             Label(band.text, systemImage: band.symbol)
                                 .font((pad ? Font.subheadline : .caption).weight(.semibold))
-                                .foregroundStyle(RemoteLink.shared.accent ?? accentColor)
+                                .auraForegroundStyle(RemoteLink.shared.accent ?? accentColor)
                                 .lineLimit(1)
                         } else {
                             Text(song.artist ?? String(localized: "Unknown Artist"))
                                 .font(pad ? .subheadline : .caption)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                                 .lineLimit(1)
                         }
                     }
@@ -56,7 +56,7 @@ struct MiniPlayerView: View {
                         } label: {
                             Image(systemName: "backward.fill")
                                 .font(.title2)
-                                .foregroundStyle(.primary)
+                                .auraForegroundStyle(.primary)
                                 .frame(width: 48, height: 48)
                         }
                         .accessibilityLabel("Previous track")
@@ -67,7 +67,7 @@ struct MiniPlayerView: View {
                     } label: {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(pad ? .title : .title2)
-                            .foregroundStyle(.primary)
+                            .auraForegroundStyle(.primary)
                             .frame(width: pad ? 48 : nil, height: pad ? 48 : nil)
                     }
                     .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
@@ -77,7 +77,7 @@ struct MiniPlayerView: View {
                     } label: {
                         Image(systemName: "forward.fill")
                             .font(pad ? .title2 : .title3)
-                            .foregroundStyle(.primary)
+                            .auraForegroundStyle(.primary)
                             .frame(width: pad ? 48 : nil, height: pad ? 48 : nil)
                     }
                     .accessibilityLabel("Next track")
@@ -87,7 +87,7 @@ struct MiniPlayerView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.primary)
+            .auraForegroundStyle(.primary)
             .auraGlass(in: RoundedRectangle(cornerRadius: pad ? 28 : 22))
             .clipShape(RoundedRectangle(cornerRadius: pad ? 28 : 22))
             .padding(.horizontal, pad ? 24 : 16)

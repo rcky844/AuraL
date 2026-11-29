@@ -25,9 +25,9 @@ struct SongInfoSheet: View {
             }
             .auraScrollIndicatorsHidden()
             .auraSheet()
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .auraNavigationTitle("")
+            .auraNavigationBarTitleDisplayMode(.inline)
+            .auraToolbar {
                 ToolbarItem(placement: .principal) {
                     Text("File Info").font(.headline)
                 }
@@ -43,7 +43,7 @@ struct SongInfoSheet: View {
             Text(LocalizedStringKey(label))
             Spacer()
             Text(value)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .lineLimit(2)
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
@@ -94,7 +94,7 @@ struct SongFileSections: View {
             Text(LocalizedStringKey(label))
             Spacer()
             Text(value)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .lineLimit(2)
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
@@ -164,7 +164,7 @@ struct SongRatingSection: View {
                         } label: {
                             Image(systemName: star <= rating ? "star.fill" : "star")
                                 .font(.title3)
-                                .foregroundStyle(accentColor)
+                                .auraForegroundStyle(accentColor)
                         }
                         .buttonStyle(.plain)
                     }

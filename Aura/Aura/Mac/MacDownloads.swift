@@ -4,7 +4,7 @@ import SwiftUI
 /// The same `DownloadManager` as the phone: a downloaded song plays from the Mac's disk.
 struct MacDownloadMenuItem: View {
     let songs: [Song]
-    @StateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
 
     var body: some View {
         if !songs.isEmpty, songs.allSatisfy({ downloads.isDownloaded($0.id) }) {
@@ -22,8 +22,8 @@ struct MacDownloadMenuItem: View {
 
 /// The songs kept on this Mac, played from its disk whether the server answers or not.
 struct MacDownloadsView: View {
-    @StateObject private var downloads = DownloadManager.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var showDownloadAllConfirmation = false
     /// The line of a whole-library download or export while it runs.
     @State private var libraryProgress: String?
@@ -60,7 +60,7 @@ struct MacDownloadsView: View {
                 }
             }
         }
-        .navigationTitle("Downloads")
+        .auraNavigationTitle("Downloads")
         .confirmationDialog("Download Entire Library?", isPresented: $showDownloadAllConfirmation, titleVisibility: .visible) {
             Button("Download to App Storage") {
                 guard let server = ServerManager.shared.currentServer else { return }
@@ -121,7 +121,7 @@ struct MacDownloadsView: View {
 /// The songs still coming, paused or failed, as the phone lists them above its downloads:
 /// each with its own pause, resume, cancel or retry.
 private struct MacDownloadQueue: View {
-    @StateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
 
     private var items: [DownloadQueueItem] {
         downloads.queueItems.filter { $0.state != .completed && $0.state != .cancelled }
@@ -147,13 +147,13 @@ private struct MacDownloadQueue: View {
                 Text(item.song.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
                 switch item.state {
                 case .downloading:
-                    ProgressView(value: item.progress, total: 1.0).tint(Color.appAccent).frame(maxWidth: 240)
+                    ProgressView(value: item.progress, total: 1.0).auraTint(Color.appAccent).frame(maxWidth: 240)
                 case .paused:
-                    Text("Paused").font(.caption).foregroundStyle(.orange)
+                    Text("Paused").font(.caption).auraForegroundStyle(.orange)
                 case .failed:
-                    Text(item.error ?? String(localized: "Failed")).font(.caption).foregroundStyle(.red).lineLimit(1)
+                    Text(item.error ?? String(localized: "Failed")).font(.caption).auraForegroundStyle(.red).lineLimit(1)
                 default:
-                    Text(item.song.artist ?? String(localized: "Unknown")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(item.song.artist ?? String(localized: "Unknown")).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
@@ -186,7 +186,7 @@ private struct MacDownloadQueue: View {
     private func button(_ symbol: String, _ help: LocalizedStringKey, _ tint: Color,
                         action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(tint)
+            Image(systemName: symbol).font(.system(size: 17)).auraForegroundStyle(tint)
         }
         .buttonStyle(.plain)
         .help(help)
@@ -197,7 +197,7 @@ private struct MacDownloadQueue: View {
 /// Keeping songs on this Mac, shown as Get It is: a glass card top-right while they come
 /// in, which says so once they're all here and then goes.
 struct MacDownloadNotice: View {
-    @StateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
     @State private var justFinished = false
     @Environment(\.appAccentColor) private var accentColor
 
@@ -225,7 +225,7 @@ struct MacDownloadNotice: View {
                 if downloads.isDownloading, downloads.totalQueueCount > 1 {
                     Text("\(min(downloads.completedQueueCount + 1, downloads.totalQueueCount)) / \(downloads.totalQueueCount)")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -239,7 +239,7 @@ struct MacDownloadNotice: View {
                 } else {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 20))
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                 }
             }
             .frame(width: 22, height: 22)

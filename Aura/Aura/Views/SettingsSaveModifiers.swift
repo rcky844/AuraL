@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Settings Save Modifier
 
 private struct SettingsSaveModifier1: ViewModifier {
-    @StateObject private var s = AppSettings.shared
+    @AuraStateObject private var s = AppSettings.shared
     func body(content: Content) -> some View {
         content
             .auraOnChange(of: s.streamingQuality) { _, _ in s.save() }
@@ -19,7 +19,7 @@ private struct SettingsSaveModifier1: ViewModifier {
 }
 
 private struct SettingsSaveModifier2: ViewModifier {
-    @StateObject private var s = AppSettings.shared
+    @AuraStateObject private var s = AppSettings.shared
     func body(content: Content) -> some View {
         content
             .auraOnChange(of: s.downloadQuality) { _, _ in s.save() }
@@ -30,7 +30,7 @@ private struct SettingsSaveModifier2: ViewModifier {
 }
 
 private struct SettingsSaveModifier3: ViewModifier {
-    @StateObject private var s = AppSettings.shared
+    @AuraStateObject private var s = AppSettings.shared
     func body(content: Content) -> some View {
         content
             .auraOnChange(of: s.externalServiceURL) { _, _ in s.save() }
@@ -58,7 +58,7 @@ private struct SettingsSaveModifier3: ViewModifier {
 }
 
 private struct SettingsSaveModifier4: ViewModifier {
-    @StateObject private var s = AppSettings.shared
+    @AuraStateObject private var s = AppSettings.shared
     func body(content: Content) -> some View {
         content
             .auraOnChange(of: s.appearanceMode) { _, _ in s.save() }

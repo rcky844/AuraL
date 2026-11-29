@@ -3,11 +3,11 @@ import SwiftUI
 /// The server, its state, and the way between servers — at the foot of the sidebar, where a
 /// Mac app puts the account it is signed into.
 struct MacServerPicker: View {
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
     @State private var isRenaming = false
     @State private var isAdding = false
     @State private var editing: ServerConfig?
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
     @State private var draftName = ""
 
     var body: some View {
@@ -54,7 +54,7 @@ struct MacServerPicker: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 8))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
             .contentShape(Rectangle())
         }

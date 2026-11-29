@@ -35,9 +35,9 @@ struct AlbumsFullListView: View {
             }
         }
         .auraScrollIndicatorsHidden()
-        .navigationTitle(LocalizedStringKey(title))
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await loadAlbums() }
+        .auraNavigationTitle(LocalizedStringKey(title))
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraTask { await loadAlbums() }
     }
 
     private func loadAlbums() async {
@@ -102,7 +102,7 @@ struct ArtistsListView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(artist.name).font(.subheadline.weight(.medium))
                                 if let count = artist.albumCount {
-                                    Text("\(count) albums").font(.caption).foregroundStyle(.secondary)
+                                    Text("\(count) albums").font(.caption).auraForegroundStyle(.secondary)
                                 }
                             }
                         }
@@ -116,9 +116,9 @@ struct ArtistsListView: View {
                 .endsAboveBottomChrome()
             }
         }
-        .navigationTitle("Favorite Artists")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await loadArtists() }
+        .auraNavigationTitle("Favorite Artists")
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraTask { await loadArtists() }
     }
 
     private func loadArtists() async {

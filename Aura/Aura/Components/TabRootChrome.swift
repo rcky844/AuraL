@@ -10,7 +10,7 @@ import UIKit
 /// trailing control (e.g. a `Menu`) lives in the real hierarchy, so it works normally.
 /// Shared top-inset metrics for tab roots.
 ///
-/// Tab roots deliberately opt OUT of the top safe area (`.ignoresSafeArea(.container,
+/// Tab roots deliberately opt OUT of the top safe area (`.auraIgnoresSafeArea(.container,
 /// edges: .top)`) so content dissolves under the glass strip, then re-add the space by
 /// hand via `contentMargins`. A consequence that cost us two wrong fixes: a
 /// `.safeAreaInset` for the ConnectionBanner — whether applied outside the TabView or
@@ -196,7 +196,7 @@ struct ListSummaryRow: View {
     var body: some View {
         Text(text)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .auraForegroundStyle(.secondary)
             .padding(.top, DetailListLayout.gap)
             .frame(maxWidth: .infinity, minHeight: Self.listRowMinimum, alignment: .topLeading)
             .scrollEnter()
@@ -362,7 +362,7 @@ struct TabRootCanvas: ViewModifier {
                 }
                 // `padRoom` now uses a safe-area inset below iOS 17, so the scroll content
                 // keeps its iPad margin while this canvas reaches the screen's edges.
-                .ignoresSafeArea()
+                .auraIgnoresSafeArea()
             }
     }
 }
@@ -374,7 +374,7 @@ struct TabRootGlass: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .ignoresSafeArea(.container, edges: .top)
+            .auraIgnoresSafeArea(.container, edges: .top)
             .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
             .auraOnScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
                 scrollY = y
@@ -421,7 +421,7 @@ struct TabTitleRow<Trailing: View>: View {
         ZStack(alignment: .trailing) {
             Text(title)
                 .auraDisplay(Pad.titleSize)
-                .foregroundStyle(.primary)
+                .auraForegroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }
@@ -441,7 +441,7 @@ struct SearchFieldBar: View {
     var prompt: LocalizedStringKey = "Search"
 
     /// The whole box focuses the field, not just the glyphs in it — see `body`.
-    @FocusState private var isFocused: Bool
+    @AuraFocusState private var isFocused: Bool
     /// One height, typing or not. Sized by padding, the box grew by a third as soon as the
     /// Clear button — taller than a line of text — appeared with the first letter.
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 46
@@ -450,9 +450,9 @@ struct SearchFieldBar: View {
         HStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                 TextField(prompt, text: $text)
-                    .focused($isFocused)
+                    .auraFocused($isFocused)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .submitLabel(.search)
@@ -474,7 +474,7 @@ struct SearchFieldBar: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.primary)
+                        .auraForegroundStyle(.primary)
                         .frame(width: height, height: height)
                         .auraGlass(in: Circle(), interactive: true)
                         .contentShape(Circle())
@@ -484,7 +484,7 @@ struct SearchFieldBar: View {
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: isFocused || !text.isEmpty)
+        .auraAnimation(.easeInOut(duration: 0.2), value: isFocused || !text.isEmpty)
         .padding(.horizontal, 16)
     }
 }
@@ -499,7 +499,7 @@ struct SheetTitle: View {
     var body: some View {
         Text(text)
             .auraDisplay(34)
-            .foregroundStyle(.primary)
+            .auraForegroundStyle(.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

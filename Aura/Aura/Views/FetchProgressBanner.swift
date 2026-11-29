@@ -18,7 +18,7 @@ struct FetchProgressBanner: View {
     @Binding var height: CGFloat
     /// Tapping the downloads card: the downloads screen.
     let openDownloads: () -> Void
-    @StateObject private var fetcher = ReleaseFetcher.shared
+    @AuraStateObject private var fetcher = ReleaseFetcher.shared
     @State private var selected: String?
 
     var body: some View {
@@ -196,14 +196,14 @@ private struct FetchCard: View {
                     if let position {
                         Text(position)
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                     }
                 }
                 // The import's countdown moves with the clock, not with any update.
                 TimelineView(.periodic(from: .now, by: 20)) { _ in
                     Text(fetch.detail.isEmpty ? fetch.headline : "\(fetch.headline) · \(fetch.detail)")
                         .font(.caption2)
-                        .foregroundStyle(fetch.stage == .failed ? .orange : .secondary)
+                        .auraForegroundStyle(fetch.stage == .failed ? .orange : .secondary)
                         .lineLimit(1)
                 }
             }
@@ -224,7 +224,7 @@ private struct FetchCard: View {
                 Label(fetch.isActive ? "Hide" : "Dismiss", systemImage: fetch.isActive ? "eye.slash" : "xmark")
             }
         }
-        .foregroundStyle(.primary)
+        .auraForegroundStyle(.primary)
         .auraGlass(in: Capsule())
         .clipShape(Capsule())
         .padding(.horizontal, 16)
@@ -241,10 +241,10 @@ private struct FetchCard: View {
         case .ready:
             Button { Task { await play() } } label: {
                 Group {
-                    if isOpening { ProgressView().tint(.white) } else { Image(systemName: "play.fill") }
+                    if isOpening { ProgressView().auraTint(.white) } else { Image(systemName: "play.fill") }
                 }
                 .font(.footnote.weight(.bold))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
                 .frame(width: 30, height: 30)
                 .background(accentColor, in: Circle())
             }
@@ -261,7 +261,7 @@ private struct FetchCard: View {
                 Button { fetcher.dismiss(fetch.id) } label: {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .frame(width: 26, height: 30)
                 }
                 .accessibilityLabel("Dismiss")
@@ -277,7 +277,7 @@ private struct FetchCard: View {
                     Button { hideCard() } label: {
                         Image(systemName: "xmark")
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .frame(width: 26, height: 30)
                     }
                     .buttonStyle(.plain)
@@ -329,12 +329,12 @@ struct FetchStepsRing: View {
             }
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .auraContentTransition(.symbolEffectReplace)
         }
         .padding(Self.lineWidth / 2 + 2)
-        .animation(.easeInOut(duration: 0.4), value: fetch.progress)
-        .animation(.easeInOut(duration: 0.4), value: fetch.stage)
+        .auraAnimation(.easeInOut(duration: 0.4), value: fetch.progress)
+        .auraAnimation(.easeInOut(duration: 0.4), value: fetch.stage)
         .accessibilityHidden(true)
     }
 

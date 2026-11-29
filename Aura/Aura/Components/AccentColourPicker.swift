@@ -38,7 +38,7 @@ struct AccentColourPicker: View {
                     if accent == .custom {
                         Image(systemName: "checkmark")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white)
+                            .auraForegroundStyle(.white)
                             .allowsHitTesting(false)
                     }
                 }
@@ -48,7 +48,7 @@ struct AccentColourPicker: View {
             if accent == .custom, let warning {
                 Label(warning, systemImage: "exclamationmark.circle")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -62,7 +62,7 @@ struct AccentColourPicker: View {
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                 }
             }
     }

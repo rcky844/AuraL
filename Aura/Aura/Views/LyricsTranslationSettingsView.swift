@@ -64,11 +64,11 @@ struct LyricsTranslationSettingsView: View {
         #if os(iOS)
         .endsAboveBottomChrome()
         .auraSettingsRowHeight()
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationBarTitleDisplayMode(.inline)
         #else
         .formStyle(.grouped)
         #endif
-        .navigationTitle("Lyrics Translation")
+        .auraNavigationTitle("Lyrics Translation")
     }
 
     // MARK: What it is
@@ -77,14 +77,14 @@ struct LyricsTranslationSettingsView: View {
         VStack(spacing: 10) {
             Image(systemName: "translate")
                 .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
                 .frame(width: 64, height: 64)
                 .background(headerBackground)
             Text("Every Line, Understood")
                 .font(.title3.weight(.semibold))
             Text("Gemini reads the whole song before translating it, so the meaning comes through: idioms, double negatives, slang and creoles. Each translation sits under its sung line.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -149,7 +149,7 @@ struct LyricsTranslationSettingsView: View {
         HStack(spacing: 12) {
             Text(verbatim: "\(number)")
                 .font(.footnote.weight(.bold))
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
                 .frame(width: 22, height: 22)
                 .background(accentColor.opacity(0.15), in: Circle())
             content()
@@ -188,10 +188,10 @@ struct LyricsTranslationSettingsView: View {
             }
         case .works:
             Label("Ready: lyrics will be translated", systemImage: "checkmark.circle.fill")
-                .foregroundStyle(.green)
+                .auraForegroundStyle(.green)
         case .failed(let reason):
             Label(reason, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+                .auraForegroundStyle(.orange)
         }
     }
 

@@ -63,11 +63,11 @@ struct RadarReleaseRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(release.title)
                     .font(Self.titleFont)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                    .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
                     .lineLimit(1)
                 Text(details)
                     .font(Self.detailFont)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer()
@@ -77,14 +77,14 @@ struct RadarReleaseRow: View {
                 } else if isHeld {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                         .accessibilityLabel("In your library")
                 } else if canSearchSoulseek {
                     getControl
                 } else {
                     Image(systemName: "play.circle")
                         .font(.title3)
-                        .foregroundStyle(.tertiary)
+                        .auraForegroundStyle(.tertiary)
                 }
             }
             .frame(width: 32)
@@ -93,17 +93,17 @@ struct RadarReleaseRow: View {
         .onTapGesture { Task { await tap() } }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { Task { await enqueue(next: false) } } label: { Image(systemName: "text.append") }
-                .accessibilityLabel("Add to Queue").tint(.orange)
+                .accessibilityLabel("Add to Queue").auraTint(.orange)
         }
         // Play Next on a full swipe; Hide only on a deliberate tap — there's no list to bring
         // it back from.
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button { Task { await enqueue(next: true) } } label: { Image(systemName: "text.insert") }
-                .accessibilityLabel("Play Next").tint(.blue)
+                .accessibilityLabel("Play Next").auraTint(.blue)
             #if !APPSTORE_BUILD
             if canSearchSoulseek && !isHeld && ReleaseFetcher.shared.fetch(for: release.id) == nil {
                 Button { ReleaseFetcher.shared.get(release) } label: { Image(systemName: "arrow.down.circle") }
-                    .accessibilityLabel("Get It").tint(accentColor)
+                    .accessibilityLabel("Get It").auraTint(accentColor)
             }
             #endif
             Button(role: .destructive) {
@@ -249,13 +249,13 @@ struct RadarReleaseRow: View {
         case .ready?:
             Image(systemName: "checkmark.circle.fill")
                 .font(.title3)
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
                 .accessibilityLabel("In your library")
         default:
             Button { ReleaseFetcher.shared.get(release) } label: {
                 Image(systemName: fetch?.stage == .failed ? "arrow.clockwise.circle" : "arrow.down.circle")
                     .font(.title3)
-                    .foregroundStyle(fetch?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .auraForegroundStyle(fetch?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     .frame(width: 32, height: 44)
                     .contentShape(Rectangle())
             }
@@ -286,9 +286,9 @@ struct RadarReleaseRow: View {
         #if !APPSTORE_BUILD && os(iOS)
         AuraPlainNavigationStack {
             SlskdSearchView(initialQuery: "\(release.artist.name) \(release.title)")
-                .navigationTitle("Soulseek")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
+                .auraNavigationTitle("Soulseek")
+                .auraNavigationBarTitleDisplayMode(.inline)
+                .auraToolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { showSoulseek = false }
                     }
@@ -324,12 +324,12 @@ struct FetchRing: View {
                 .trim(from: 0, to: determinate ? max(0.04, fetch.progress) : 0.25)
                 .stroke(accentColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .rotationEffect(.degrees(determinate ? -90 : (spin ? 270 : -90)))
-                .animation(determinate ? .easeInOut(duration: 0.3)
+                .auraAnimation(determinate ? .easeInOut(duration: 0.3)
                            : .linear(duration: 1.2).repeatForever(autoreverses: false), value: spin)
-                .animation(.easeInOut(duration: 0.3), value: fetch.progress)
+                .auraAnimation(.easeInOut(duration: 0.3), value: fetch.progress)
             Image(systemName: fetch.stage == .importing ? "tray.and.arrow.down.fill" : "arrow.down")
                 .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
         }
         .frame(width: 22, height: 22)
         .onAppear { spin = true }

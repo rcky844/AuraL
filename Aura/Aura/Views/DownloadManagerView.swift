@@ -8,7 +8,7 @@ struct DownloadManagerView: View {
     private static let inScreenshot = false
     #endif
 
-    @StateObject private var dm = DownloadManager.shared
+    @AuraStateObject private var dm = DownloadManager.shared
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var searchText = ""
@@ -145,10 +145,10 @@ struct DownloadManagerView: View {
         }
         .background(Color.themeBg)
         .searchable(text: $searchText, prompt: "Search downloads")
-        .navigationTitle("downloaded")
+        .auraNavigationTitle("downloaded")
         .task(id: dm.downloadedSongs.count) { refreshStorage() }
         .sheet(item: $addingToPlaylist) { AddToPlaylistView(song: $0) }
-        .toolbar {
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if !dm.downloadedSongs.isEmpty || !dm.queueItems.isEmpty || dm.hasPaused {
                     overflowMenu
@@ -190,18 +190,18 @@ struct DownloadManagerView: View {
                 Circle().stroke(accentColor.opacity(0.22), lineWidth: 1).frame(width: 124, height: 124)
                 Image(systemName: "arrow.down")
                     .font(.system(size: 34, weight: .semibold))
-                    .foregroundStyle(accentColor)
+                    .auraForegroundStyle(accentColor)
                     .frame(width: 80, height: 80)
                     .auraGlass(in: Circle(), tint: accentColor.opacity(0.18))
             }
             VStack(spacing: 6) {
                 Text("No Downloads").font(.title3.weight(.semibold))
                 Text("Download songs or albums to listen offline.")
-                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.subheadline).auraForegroundStyle(.secondary).multilineTextAlignment(.center)
             }
             if freeBytes > 0 {
                 Text("\(String(localized: "Available")) · \(DownloadManager.formatBytes(freeBytes))")
-                    .font(.footnote.monospacedDigit()).foregroundStyle(.tertiary)
+                    .font(.footnote.monospacedDigit()).auraForegroundStyle(.tertiary)
             }
         }
         .padding(32)
@@ -215,7 +215,7 @@ struct DownloadManagerView: View {
             Label(title, systemImage: icon)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(role == .destructive ? Color.red : accentColor)
+                .auraForegroundStyle(role == .destructive ? Color.red : accentColor)
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
                 .background(Color.primary.opacity(0.08), in: Capsule())
         }
@@ -258,7 +258,7 @@ struct DownloadManagerView: View {
     private func legend(_ title: LocalizedStringKey, _ value: Int64, _ color: Color) -> some View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(title).foregroundStyle(.secondary)
+            Text(title).auraForegroundStyle(.secondary)
             Text(verbatim: DownloadManager.formatBytes(value)).monospacedDigit()
         }
         .font(.footnote)
@@ -272,13 +272,13 @@ struct DownloadManagerView: View {
             }
         }
         .frame(height: 3)
-        .animation(.linear(duration: 0.2), value: progress)
+        .auraAnimation(.linear(duration: 0.2), value: progress)
     }
 
     private func sizeText(_ bytes: Int64) -> some View {
         Text(verbatim: DownloadManager.formatBytes(bytes))
             .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .auraForegroundStyle(.secondary)
     }
 
     @ViewBuilder
@@ -330,7 +330,7 @@ struct DownloadManagerView: View {
                         .lineLimit(1)
                     Text("\(downloaded.song.artist ?? String(localized: "Unknown")) · \(downloaded.song.durationFormatted)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -365,7 +365,7 @@ struct DownloadManagerView: View {
     private func iconButton(_ icon: String, _ color: Color, _ label: LocalizedStringKey,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.title3).foregroundStyle(color)
+            Image(systemName: icon).font(.title3).auraForegroundStyle(color)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -391,7 +391,7 @@ struct DownloadManagerView: View {
         case .failed, .cancelled:
             iconButton("arrow.clockwise.circle.fill", accentColor, "Retry") { dm.retryDownload(item.song) }
         case .completed:
-            Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.green)
+            Image(systemName: "checkmark.circle.fill").font(.title3).auraForegroundStyle(.green)
         }
     }
 
@@ -407,14 +407,14 @@ struct DownloadManagerView: View {
                 switch item.state {
                 case .failed:
                     Text(item.error ?? String(localized: "Failed"))
-                        .font(.caption).foregroundStyle(.red).lineLimit(1)
+                        .font(.caption).auraForegroundStyle(.red).lineLimit(1)
                 case .paused:
-                    Text("Paused").font(.caption).foregroundStyle(.orange)
+                    Text("Paused").font(.caption).auraForegroundStyle(.orange)
                 case .waiting:
-                    Text("Queued…").font(.caption).foregroundStyle(.tertiary)
+                    Text("Queued…").font(.caption).auraForegroundStyle(.tertiary)
                 default:
                     Text(item.song.artist ?? String(localized: "Unknown"))
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
                 }
                 if item.state == .downloading || item.state == .paused {
                     thinBar(item.progress, tint: item.state == .paused ? .orange : accentColor)
@@ -423,7 +423,7 @@ struct DownloadManagerView: View {
             Spacer(minLength: 8)
             if item.state == .downloading {
                 Text("\(Int(item.progress * 100))%")
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.caption.monospacedDigit()).auraForegroundStyle(.secondary)
             }
             queueActions(item)
         }
@@ -460,12 +460,12 @@ struct DownloadManagerView: View {
     private var storageHeader: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Storage Used").font(.subheadline).foregroundStyle(.secondary)
+                Text("Storage Used").font(.subheadline).auraForegroundStyle(.secondary)
                 Text(verbatim: dm.totalDownloadSize)
                     .font(.system(size: 44, weight: .bold).monospacedDigit())
                     .auraContentTransition(.numericText)
                 Text("\(dm.downloadedSongs.count) songs")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).auraForegroundStyle(.secondary)
             }
             capacityBar(height: 10)
             HStack(spacing: 16) {
@@ -487,7 +487,7 @@ struct DownloadManagerView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("In Progress").font(.headline)
                     Text("\(pendingItems.count) songs")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).auraForegroundStyle(.secondary)
                 }
                 Spacer()
             }
@@ -497,7 +497,7 @@ struct DownloadManagerView: View {
             }
             if pendingItems.count > 6 {
                 Text(verbatim: "+\(pendingItems.count - 6)")
-                    .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.footnote.monospacedDigit()).auraForegroundStyle(.secondary)
             }
         }
         .padding(16)
@@ -514,7 +514,7 @@ struct DownloadManagerView: View {
                                           placeholderName: group.title)
                             Text(group.title).font(.footnote.weight(.semibold)).lineLimit(1)
                             Text("\(group.artist ?? String(localized: "Unknown")) · \(DownloadManager.formatBytes(group.size))")
-                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.caption.monospacedDigit()).auraForegroundStyle(.secondary).lineLimit(1)
                         }
                         .frame(width: 136, alignment: .leading)
                     }
@@ -535,10 +535,10 @@ struct DownloadManagerView: View {
 
     private func sectionTitle(_ title: LocalizedStringKey, trailing: String? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.weight(.bold)).foregroundStyle(.primary)
+            Text(title).font(.title3.weight(.bold)).auraForegroundStyle(.primary)
             Spacer()
             if let trailing {
-                Text(verbatim: trailing).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                Text(verbatim: trailing).font(.footnote.monospacedDigit()).auraForegroundStyle(.secondary)
             }
         }
         .textCase(nil)
@@ -559,7 +559,7 @@ private struct ProgressRing: View {
                 .trim(from: 0, to: max(0.02, progress))
                 .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.2), value: progress)
+                .auraAnimation(.linear(duration: 0.2), value: progress)
         }
     }
 }

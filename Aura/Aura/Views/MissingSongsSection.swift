@@ -48,7 +48,7 @@ struct MissingSongsSection: View {
                 Text(title(of: fetch))
             }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(accentColor))
+                .auraForegroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(accentColor))
                 .lineLimit(1)
         }
         .buttonStyle(.borderless)
@@ -93,19 +93,19 @@ private struct MissingSongRow: View {
         HStack(spacing: 12) {
             HStack(spacing: 12) {
                 Text(track.track_position.map(String.init) ?? "")
-                    .font(.subheadline).foregroundStyle(.secondary).frame(width: 24)
+                    .font(.subheadline).auraForegroundStyle(.secondary).frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.title)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                        .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
                         .lineLimit(1)
                     Text(track.artist?.name ?? release.artist.name)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                Text(length).font(.caption).foregroundStyle(.secondary)
+                Text(length).font(.caption).auraForegroundStyle(.secondary)
             }
             .opacity(isCurrent ? 1 : 0.45)
             .contentShape(Rectangle())

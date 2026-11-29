@@ -110,7 +110,7 @@ private struct MacStarItem: View {
 
 struct MacAlbumMenuItems: View {
     let album: Album
-    @StateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
 
     var body: some View {
         MacPlayMenuItems(source: .album(id: album.id, name: album.name)) { await MacItemSongs.album(album.id) }
@@ -160,7 +160,7 @@ struct MacArtistMenuItems: View {
 
 struct MacPlaylistMenuItems: View {
     let playlist: Playlist
-    @StateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
 
     var body: some View {
         MacPlayMenuItems(source: .playlist(id: playlist.id, name: playlist.name), shufflesQueue: true) {

@@ -6,9 +6,9 @@ struct TVNowPlayingView: View {
     /// Shown as the Now Playing tab: focus stays in the tab bar until the remote moves down,
     /// so passing over the tab on the way to another doesn't pull focus into the player.
     var inTab = false
-    @StateObject private var player = AudioPlayer.shared
-    @FocusState private var focus: Control?
-    @AppStorage(RemoteLink.tvLyricsKey) private var showLyrics = true
+    @AuraStateObject private var player = AudioPlayer.shared
+    @AuraFocusState private var focus: Control?
+    @AuraAppStorage(RemoteLink.tvLyricsKey) private var showLyrics = true
     /// Left alone, the screen keeps only the cover, the song and the lyrics: a picture for the room.
     @State private var idle = false
     @State private var lastInput = Date()
@@ -49,7 +49,7 @@ struct TVNowPlayingView: View {
             }
         }
         .focusable(idle)
-        .focused($focus, equals: .surface)
+        .auraFocused($focus, equals: .surface)
         .focusEffectDisabled()
         .onTapGesture { poke() }
         .onMoveCommand { _ in poke() }
@@ -62,7 +62,7 @@ struct TVNowPlayingView: View {
             #endif
         }
         .onChange(of: focus) { _, new in if new != .surface { poke() } }
-        .task {
+        .auraTask {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 if !idle, !showQueue, Date().timeIntervalSince(lastInput) > Self.idleDelay {
@@ -71,9 +71,9 @@ struct TVNowPlayingView: View {
                 }
             }
         }
-        .animation(.easeInOut(duration: 0.6), value: idle)
-        .animation(.easeInOut(duration: 0.4), value: hasLyrics)
-        .animation(.easeInOut(duration: 0.35), value: showQueue)
+        .auraAnimation(.easeInOut(duration: 0.6), value: idle)
+        .auraAnimation(.easeInOut(duration: 0.4), value: hasLyrics)
+        .auraAnimation(.easeInOut(duration: 0.35), value: showQueue)
         .onChange(of: showQueue) { _, open in if !open { lastInput = Date(); focus = .queue } }
     }
 
@@ -97,7 +97,7 @@ struct TVNowPlayingView: View {
 
             VStack(spacing: 6) {
                 Text(player.currentSong?.title ?? "").font(.system(size: 40, weight: .bold))
-                Text(player.currentSong?.artist ?? "").font(.system(size: 30)).foregroundStyle(.white.opacity(0.7))
+                Text(player.currentSong?.artist ?? "").font(.system(size: 30)).auraForegroundStyle(.white.opacity(0.7))
             }
             .lineLimit(1)
             .frame(width: 560)
@@ -138,15 +138,15 @@ struct TVNowPlayingView: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(TVQuietButtonStyle(dimmed: on == false))
-        .focused($focus, equals: control)
+        .auraFocused($focus, equals: control)
     }
 }
 
 /// What plays next: tap a song to jump to it, hold it to take it out of the queue.
 private struct TVUpNextView: View {
     let close: () -> Void
-    @StateObject private var player = AudioPlayer.shared
-    @FocusState private var focused: Int?
+    @AuraStateObject private var player = AudioPlayer.shared
+    @AuraFocusState private var focused: Int?
 
     private var upcoming: [(index: Int, song: Song)] {
         let start = player.queueIndex + 1
@@ -162,7 +162,7 @@ private struct TVUpNextView: View {
                 if !upcoming.isEmpty { Button("Clear") { player.clearUpNext() } }
             }
             if upcoming.isEmpty {
-                Text("Nothing queued").font(.system(size: 30)).foregroundStyle(.secondary)
+                Text("Nothing queued").font(.system(size: 30)).auraForegroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
@@ -172,7 +172,7 @@ private struct TVUpNextView: View {
                                 player.playSong(item.song, fromQueue: player.queue, startIndex: item.index, source: .queue)
                                 close()
                             }
-                            .focused($focused, equals: item.index)
+                            .auraFocused($focused, equals: item.index)
                             .contextMenu {
                                 Button("Remove", systemImage: "minus.circle", role: .destructive) {
                                     player.removeFromQueue(at: item.index)
@@ -202,10 +202,10 @@ private struct TVQuietButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(.white.opacity(focused ? 1 : dimmed ? 0.3 : 0.6))
+            .auraForegroundStyle(.white.opacity(focused ? 1 : dimmed ? 0.3 : 0.6))
             .background(Circle().fill(.white.opacity(focused ? 0.18 : 0)))
             .scaleEffect(configuration.isPressed ? 0.94 : focused ? 1.1 : 1)
-            .animation(.easeOut(duration: 0.2), value: focused)
+            .auraAnimation(.easeOut(duration: 0.2), value: focused)
     }
 }
 
@@ -230,7 +230,7 @@ struct TVProgress: View {
                 Text("-" + Self.format(max(0, duration - time)))
             }
             .font(.system(size: 22, weight: .medium).monospacedDigit())
-            .foregroundStyle(.white.opacity(0.6))
+            .auraForegroundStyle(.white.opacity(0.6))
         }
     }
 
@@ -263,16 +263,16 @@ struct TVArtworkBackdrop: View {
                     .transition(.opacity)
                 Color.black.opacity(0.42)
             }
-            .animation(.easeInOut(duration: 0.8), value: coverArt)
+            .auraAnimation(.easeInOut(duration: 0.8), value: coverArt)
         }
         .clipped()
-        .ignoresSafeArea()
+        .auraIgnoresSafeArea()
     }
 }
 
 /// The lyrics, the sung line large and white, the next one dim, scrolling with the song.
 struct TVLyricsView: View {
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var currentIndex: Int?
 
     private var synced: Bool { player.lyrics.contains { $0.time != nil } }
@@ -310,10 +310,10 @@ struct TVLyricsView: View {
         return Text(line.text)
             .font(.system(size: 64, weight: .bold))
             // The line sung large and white, two either side of it, the rest gone.
-            .foregroundStyle(.white.opacity(synced ? (distance == 0 ? 1 : distance == 1 ? 0.32 : distance == 2 ? 0.12 : 0) : 0.85))
+            .auraForegroundStyle(.white.opacity(synced ? (distance == 0 ? 1 : distance == 1 ? 0.32 : distance == 2 ? 0.12 : 0) : 0.85))
             .scaleEffect(!synced || distance == 0 ? 1 : 0.7, anchor: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(Self.lineChange, value: distance)
+            .auraAnimation(Self.lineChange, value: distance)
     }
 
     private func track(_ proxy: ScrollViewProxy) {

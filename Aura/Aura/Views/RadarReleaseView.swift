@@ -9,7 +9,7 @@ struct RadarReleaseView: View {
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @Environment(\.openURL) private var openURL
-    @StateObject private var radarService = RadarService.shared
+    @AuraStateObject private var radarService = RadarService.shared
     @State private var tracks: [DeezerTrack]?
     @State private var unreachable = false
     @State private var tint: UIColor?
@@ -82,9 +82,9 @@ struct RadarReleaseView: View {
         .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint))
         .auraScrollIndicatorsHidden()
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .auraNavigationTitle("")
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if let link = release.link.flatMap(URL.init(string:)) {
@@ -98,13 +98,13 @@ struct RadarReleaseView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
-                .tint(.primary)
+                .auraTint(.primary)
                 .accessibilityLabel("More")
             }
         }
         .refreshable { await load() }
-        .task { await load() }
-        .task {
+        .auraTask { await load() }
+        .auraTask {
             guard let cover = release.largeCover else { return }
             if tint == nil { tint = PageTint.cached(cover) }
             tint = await PageTint.load(cover)
@@ -124,13 +124,13 @@ struct RadarReleaseView: View {
                 Button { player.pendingArtistId = artistId } label: {
                     Text(release.byline)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                 }
                 .buttonStyle(.borderless)
             } else {
                 Text(release.byline)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
         } controls: {
             HStack(spacing: 12) {
@@ -139,7 +139,7 @@ struct RadarReleaseView: View {
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity).padding(.vertical, 11)
-                        .background(accentColor).foregroundStyle(.white)
+                        .background(accentColor).auraForegroundStyle(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.borderless)
@@ -153,7 +153,7 @@ struct RadarReleaseView: View {
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity).padding(.vertical, 11)
-                            .background(Color.primary.opacity(0.08)).foregroundStyle(.primary)
+                            .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.borderless)
@@ -190,7 +190,7 @@ struct RadarReleaseView: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
                 .background(Color.primary.opacity(0.08))
-                .foregroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
+                .auraForegroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.borderless)
@@ -299,17 +299,17 @@ private struct RadarTrackRow: View {
         HStack(spacing: 12) {
             Text("\(number)")
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.secondary))
+                .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.secondary))
                 .frame(minWidth: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                    .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
                     .lineLimit(1)
                 if !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -323,20 +323,20 @@ private struct RadarTrackRow: View {
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if let song {
                 Button { player.addToQueue(song) } label: { Image(systemName: "text.append") }
-                    .accessibilityLabel("Add to Queue").tint(.orange)
+                    .accessibilityLabel("Add to Queue").auraTint(.orange)
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             if let song {
                 Button { player.playNext(song) } label: { Image(systemName: "text.insert") }
-                    .accessibilityLabel("Play Next").tint(.blue)
+                    .accessibilityLabel("Play Next").auraTint(.blue)
             }
             #if !APPSTORE_BUILD
             if canFetch && librarySong == nil {
                 Button { ReleaseFetcher.shared.get(release, track: SoulseekPick.Track(track)) } label: {
                     Image(systemName: "arrow.down.circle")
                 }
-                .accessibilityLabel("Get This Song").tint(accentColor)
+                .accessibilityLabel("Get This Song").auraTint(accentColor)
             }
             #endif
         }
@@ -394,7 +394,7 @@ private struct RadarTrackRow: View {
         if librarySong != nil {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title3)
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
                 .accessibilityLabel("In your library")
         } else if canFetch {
             #if !APPSTORE_BUILD
@@ -432,13 +432,13 @@ struct SongGetControl: View {
         case .ready?:
             Image(systemName: "checkmark.circle.fill")
                 .font(.title3)
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
                 .accessibilityLabel("In your library")
         default:
             Button { fetcher.get(release, track: track) } label: {
                 Image(systemName: own?.stage == .failed ? "arrow.clockwise.circle" : "arrow.down.circle")
                     .font(.title3)
-                    .foregroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .auraForegroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     .frame(width: 32, height: 44)
                     .contentShape(Rectangle())
             }

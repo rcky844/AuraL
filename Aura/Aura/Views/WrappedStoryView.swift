@@ -38,7 +38,7 @@ struct WrappedStoryView: View {
     var body: some View {
         let slide = slides[index]
         ZStack {
-            Color(white: 0.07).ignoresSafeArea()
+            Color(white: 0.07).auraIgnoresSafeArea()
             backdrop(for: slide)
             content(for: slide)
                 .id(index)
@@ -75,7 +75,7 @@ struct WrappedStoryView: View {
             progress += 0.05 / Self.slideSeconds
             if progress >= 1 { go(1) }
         }
-        .task { await loadImages() }
+        .auraTask { await loadImages() }
     }
 
     private func go(_ step: Int) {
@@ -108,7 +108,7 @@ struct WrappedStoryView: View {
                 }
                 .accessibilityLabel("Close")
             }
-            .foregroundStyle(.white)
+            .auraForegroundStyle(.white)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -129,7 +129,7 @@ struct WrappedStoryView: View {
                     }
                 }
             } else {
-                ProgressView().tint(.white).padding()
+                ProgressView().auraTint(.white).padding()
             }
         }
         .padding(.horizontal, 28)
@@ -141,7 +141,7 @@ struct WrappedStoryView: View {
 
     private var shareLabel: some View {
         Label("Share", systemImage: "square.and.arrow.up")
-            .font(.headline).foregroundStyle(.black)
+            .font(.headline).auraForegroundStyle(.black)
             .frame(maxWidth: .infinity).padding()
             .background(.white, in: RoundedRectangle(cornerRadius: 16))
     }
@@ -157,8 +157,8 @@ struct WrappedStoryView: View {
         case .sound: Color(red: 0.85, green: 0.55, blue: 0.30)
         }
         return LinearGradient(colors: [tint.opacity(0.55), .clear], startPoint: .top, endPoint: .center)
-            .ignoresSafeArea()
-            .animation(.easeInOut(duration: 0.5), value: index)
+            .auraIgnoresSafeArea()
+            .auraAnimation(.easeInOut(duration: 0.5), value: index)
     }
 
     // MARK: Slides
@@ -171,7 +171,7 @@ struct WrappedStoryView: View {
                 Text(stats.period.coverLabel).font(AppTypography.display(88, relativeTo: .largeTitle))
                     .minimumScaleFactor(0.5).lineLimit(1)
                 Text(isYear ? "Your year in music" : "Your month in music")
-                    .font(.title3).foregroundStyle(.white.opacity(0.75))
+                    .font(.title3).auraForegroundStyle(.white.opacity(0.75))
                 if stats.totalMinutes > 0 {
                     bigNumber(listeningTime, caption: stats.totalMinutes >= 120 ? "hours of music" : "minutes of music")
                         .padding(.top, 28)
@@ -184,7 +184,7 @@ struct WrappedStoryView: View {
                 artwork(id: "artist0", circle: true, size: 240)
                 Text(artist.name).font(AppTypography.display(40, relativeTo: .largeTitle))
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
-                Text("\(artist.plays) plays").font(.headline).foregroundStyle(.white.opacity(0.7))
+                Text("\(artist.plays) plays").font(.headline).auraForegroundStyle(.white.opacity(0.7))
             }
         case .songs:
             VStack(alignment: .leading, spacing: 14) {
@@ -195,7 +195,7 @@ struct WrappedStoryView: View {
                         artwork(id: "song\(i)", size: 56)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(song.title).font(.headline).lineLimit(1)
-                            Text(song.artist).font(.subheadline).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+                            Text(song.artist).font(.subheadline).auraForegroundStyle(.white.opacity(0.65)).lineLimit(1)
                         }
                     }
                 }
@@ -209,7 +209,7 @@ struct WrappedStoryView: View {
                 VStack(spacing: 4) {
                     Text(album.name).font(AppTypography.display(32, relativeTo: .title))
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
-                    Text(album.artist).font(.headline).foregroundStyle(.white.opacity(0.7))
+                    Text(album.artist).font(.headline).auraForegroundStyle(.white.opacity(0.7))
                 }
             }
         case .habits:
@@ -235,7 +235,7 @@ struct WrappedStoryView: View {
                     .multilineTextAlignment(.center).minimumScaleFactor(0.6)
                 VStack(spacing: 8) {
                     ForEach(stats.topGenres.prefix(3)) { genre in
-                        Text(genre.name).font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
+                        Text(genre.name).font(.title3.weight(.semibold)).auraForegroundStyle(.white.opacity(0.8))
                     }
                 }
                 .padding(.top, 8)
@@ -253,19 +253,19 @@ struct WrappedStoryView: View {
     }
 
     private func caption(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+        Text(text).font(.title3.weight(.semibold)).auraForegroundStyle(.white.opacity(0.75))
     }
 
     private func bigNumber(_ value: String, caption: LocalizedStringKey) -> some View {
         VStack(spacing: 4) {
             Text(verbatim: value).font(AppTypography.display(64, relativeTo: .largeTitle)).monospacedDigit()
-            Text(caption).font(.headline).foregroundStyle(.white.opacity(0.7))
+            Text(caption).font(.headline).auraForegroundStyle(.white.opacity(0.7))
         }
     }
 
     private func habitRow(_ title: LocalizedStringKey, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.subheadline).foregroundStyle(.white.opacity(0.6))
+            Text(title).font(.subheadline).auraForegroundStyle(.white.opacity(0.6))
             Text(verbatim: value).font(AppTypography.display(32, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
@@ -275,7 +275,7 @@ struct WrappedStoryView: View {
             if let image = images[id] {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
-                Color.white.opacity(0.08).overlay(Image(systemName: "music.note").foregroundStyle(.white.opacity(0.4)))
+                Color.white.opacity(0.08).overlay(Image(systemName: "music.note").auraForegroundStyle(.white.opacity(0.4)))
             }
         }
         .frame(width: size, height: size)
@@ -363,7 +363,7 @@ struct WrappedSummaryCard: View {
             HStack(alignment: .bottom) {
                 if stats.totalMinutes > 0 {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Listening Time").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                        Text("Listening Time").font(.system(size: 11)).auraForegroundStyle(.white.opacity(0.6))
                         Text(verbatim: "\((stats.totalMinutes / 60).formatted()) h")
                             .font(AppTypography.display(28, relativeTo: .title))
                     }
@@ -371,7 +371,7 @@ struct WrappedSummaryCard: View {
                 Spacer()
                 if let genre = stats.topGenres.first {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text("Top Genre").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                        Text("Top Genre").font(.system(size: 11)).auraForegroundStyle(.white.opacity(0.6))
                         Text(verbatim: genre.name).font(AppTypography.display(22, relativeTo: .title)).lineLimit(1)
                     }
                 }
@@ -379,22 +379,22 @@ struct WrappedSummaryCard: View {
             .padding(.horizontal, 22)
 
             Text(verbatim: "aura").font(AppTypography.display(16, relativeTo: .caption))
-                .foregroundStyle(.white.opacity(0.5))
+                .auraForegroundStyle(.white.opacity(0.5))
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 14)
         }
         .frame(width: 360, height: 640)
         .background(Color(white: 0.07))
-        .foregroundStyle(.white)
+        .auraForegroundStyle(.white)
         .environment(\.colorScheme, .dark)
     }
 
     private func column(_ title: LocalizedStringKey, _ names: [String]) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+            Text(title).font(.system(size: 12, weight: .semibold)).auraForegroundStyle(.white.opacity(0.6))
             ForEach(Array(names.enumerated()), id: \.offset) { i, name in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(verbatim: "\(i + 1)").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.5))
+                    Text(verbatim: "\(i + 1)").font(.system(size: 13, weight: .bold)).auraForegroundStyle(.white.opacity(0.5))
                     Text(verbatim: name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                 }
             }

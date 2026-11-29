@@ -8,12 +8,12 @@ import SwiftUI
 /// with a sidebar, a table and a keyboard, which an iPad layout stretched to 1400pt is not.
 @main
 struct AuraMacApp: App {
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     /// The song whose lyrics are being put in time, from Playback > Sync Lyrics….
     @State private var syncing: Song?
     @State private var songActions = MacSongActions.shared
-    @StateObject private var sharePlay = SharePlay.shared
+    @AuraStateObject private var sharePlay = SharePlay.shared
 
     var body: some Scene {
         // One window: a WindowGroup opened a second one on relaunch, and macOS showed
@@ -34,13 +34,13 @@ struct AuraMacApp: App {
                     SongShareSheet(song: song).environmentObject(player)
                 }
                 // Listen Together, as the phone takes it: every session for the app's life.
-                .task { await sharePlay.observeSessions() }
+                .auraTask { await sharePlay.observeSessions() }
                 .alert(sharePlay.notice ?? "", isPresented: Binding(
                     get: { sharePlay.notice != nil },
                     set: { if !$0 { sharePlay.notice = nil } })) {}
                 // aura:// links, as on the phone: Shortcuts on this Mac can play and pause.
-                .onOpenURL { AuraURL.open($0) }
-                .task {
+                .auraOnOpenURL { AuraURL.open($0) }
+                .auraTask {
                     PinSync.shared.start()
                     // As the phone opens: the server tried, the queue the phone left picked
                     // up, and the library indexed for search.

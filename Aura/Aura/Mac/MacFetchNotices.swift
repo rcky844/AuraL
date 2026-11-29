@@ -6,7 +6,7 @@ import SwiftUI
 /// after a moment, slides into a bubble — the four steps' ring, filling as it goes. Hovering
 /// or clicking a bubble opens it again, and so does the release being ready or failing.
 struct MacFetchNotices: View {
-    @StateObject private var fetcher = ReleaseFetcher.shared
+    @AuraStateObject private var fetcher = ReleaseFetcher.shared
     /// The ones shown whole; the rest are bubbles.
     @State private var open: Set<String> = []
     @State private var hovered: String?
@@ -39,8 +39,8 @@ struct MacFetchNotices: View {
         .onHover { inside in
             withAnimation(.smooth(duration: 0.35)) { listing = inside && fetches.count > 1 }
         }
-        .animation(.smooth(duration: 0.35), value: listing)
-        .animation(.spring(duration: 0.45, bounce: 0.2), value: fetches.map(\.id))
+        .auraAnimation(.smooth(duration: 0.35), value: listing)
+        .auraAnimation(.spring(duration: 0.45, bounce: 0.2), value: fetches.map(\.id))
         .onChange(of: fetcher.shown.map(\.id)) { old, new in
             for id in new where !old.contains(id) { show(id) }
         }
@@ -85,7 +85,7 @@ private struct MacFetchGroupBubble: View {
             .auraGlass(in: Circle(), interactive: true)
         }
         .buttonStyle(MacPressStyle())
-        .animation(.smooth, value: done)
+        .auraAnimation(.smooth, value: done)
         .help("Get It")
         .contextMenu {
             Button("Show All") { MacFetchPanel.shared.isShown = true }
@@ -127,7 +127,7 @@ private struct MacFetchNotice: View {
                         .lineLimit(1)
                     Text(fetch.detail.isEmpty ? fetch.headline : "\(fetch.headline) · \(fetch.detail)")
                         .font(.caption)
-                        .foregroundStyle(fetch.stage == .failed ? .orange : .secondary)
+                        .auraForegroundStyle(fetch.stage == .failed ? .orange : .secondary)
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,7 +162,7 @@ private struct MacFetchNotice: View {
                     if isOpening { ProgressView().controlSize(.small) } else { Image(systemName: "play.fill") }
                 }
                 .font(.footnote.weight(.bold))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
                 .frame(width: 32, height: 32)
                 .background(accentColor, in: Circle())
             }
@@ -177,7 +177,7 @@ private struct MacFetchNotice: View {
                     }
                     .accessibilityLabel("Retry")
                     Button { fetcher.dismiss(fetch.id) } label: {
-                        Image(systemName: "xmark").foregroundStyle(.secondary).frame(width: 28, height: 28)
+                        Image(systemName: "xmark").auraForegroundStyle(.secondary).frame(width: 28, height: 28)
                     }
                     .accessibilityLabel("Dismiss")
                 }
@@ -186,7 +186,7 @@ private struct MacFetchNotice: View {
             } else {
                 Image(systemName: "exclamationmark")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.orange)
+                    .auraForegroundStyle(.orange)
                     .frame(width: Self.bubble, height: Self.bubble)
             }
         default:
@@ -221,7 +221,7 @@ private struct MacFetchNotice: View {
 /// Every Get It at once, as the settings are: a panel over the dimmed window, each release
 /// with its step, and what can be done about it.
 struct MacFetchPanelView: View {
-    @StateObject private var fetcher = ReleaseFetcher.shared
+    @AuraStateObject private var fetcher = ReleaseFetcher.shared
     @Environment(\.appAccentColor) private var accentColor
 
     var body: some View {
@@ -233,7 +233,7 @@ struct MacFetchPanelView: View {
                     Button("Clear Finished") { MacFetchPanel.clearFinished() }
                         .buttonStyle(MacPressStyle())
                         .font(.callout.weight(.medium))
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                 }
             }
             .padding(.horizontal, 22)
@@ -259,7 +259,7 @@ struct MacFetchPanelView: View {
             Button { MacFetchPanel.shared.isShown = false } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .frame(width: 26, height: 26)
                     .background(.primary.opacity(0.08), in: Circle())
                     .contentShape(Circle())
@@ -272,8 +272,8 @@ struct MacFetchPanelView: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.1)))
         .shadow(color: .black.opacity(0.5), radius: 40, y: 16)
-        .tint(Color.appAccent)
-        .animation(.smooth(duration: 0.3), value: fetcher.shown.map(\.id))
+        .auraTint(Color.appAccent)
+        .auraAnimation(.smooth(duration: 0.3), value: fetcher.shown.map(\.id))
     }
 }
 
@@ -296,13 +296,13 @@ private struct MacFetchPanelRow: View {
                 Text(fetch.title).font(.callout.weight(.semibold)).lineLimit(1)
                 Text(fetch.detail.isEmpty ? fetch.headline : "\(fetch.headline) · \(fetch.detail)")
                     .font(.caption)
-                    .foregroundStyle(fetch.stage == .failed ? .orange : .secondary)
+                    .auraForegroundStyle(fetch.stage == .failed ? .orange : .secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
             switch fetch.stage {
             case .ready:
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(accentColor)
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).auraForegroundStyle(accentColor)
             case .failed:
                 Button { fetcher.retry(fetch.id) } label: {
                     Image(systemName: "arrow.clockwise").frame(width: 28, height: 28)
@@ -313,7 +313,7 @@ private struct MacFetchPanelRow: View {
                 FetchStepsRing(fetch: fetch, tint: accentColor).frame(width: 28, height: 28)
             }
             Button { fetch.isActive ? fetcher.hide(fetch.id) : fetcher.dismiss(fetch.id) } label: {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).auraForegroundStyle(.secondary)
                     .frame(width: 24, height: 24)
                     .background(.primary.opacity(hovering ? 0.08 : 0), in: Circle())
             }

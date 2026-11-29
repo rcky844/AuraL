@@ -65,7 +65,7 @@ struct CapText: View {
         Text(verbatim: text)
             .font(.custom(font, fixedSize: size))
             .auraTracking(tracking)
-            .foregroundStyle(color)
+            .auraForegroundStyle(color)
             .lineLimit(1)
             .fixedSize()
             .padding(.top, -(m.ascent - m.cap))
@@ -109,7 +109,7 @@ struct CoverLockup: View {
             if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: cap * (label.isEmpty ? 2.4 : 1.5), weight: .heavy))
-                    .foregroundStyle(mark)
+                    .auraForegroundStyle(mark)
                     .frame(height: cap * 1.3)
             } else {
                 PlayMark().fill(mark).frame(width: cap * 1.15, height: cap * 1.3)

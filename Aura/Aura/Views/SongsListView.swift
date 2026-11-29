@@ -100,8 +100,8 @@ struct SongsListView: View {
     @State private var loadError: String?
     @State private var loadingProgress: String = ""
     /// Saved per list, so a sort picked on Favourites is still there when you come back.
-    @AppStorage private var sortOrder: SongSortOrder
-    @AppStorage private var sortAscending: Bool
+    @AuraAppStorage private var sortOrder: SongSortOrder
+    @AuraAppStorage private var sortAscending: Bool
     @State private var displayLimit = 44
     /// True while the full library is still paging in, so rows show in arrival order
     /// (no reshuffle on every page); the chosen sort applies once loading completes.
@@ -216,7 +216,7 @@ struct SongsListView: View {
                 // block rather than a button — and the same control in Mix detail was
                 // already neutral, so the two disagreed.
                 .background(Color.primary.opacity(0.08))
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -231,7 +231,7 @@ struct SongsListView: View {
     private var songCountRow: some View {
         Text("\(songs.count) songs")
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .auraForegroundStyle(.secondary)
             .frame(maxWidth: .infinity)
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
@@ -306,7 +306,7 @@ struct SongsListView: View {
             if !loadingProgress.isEmpty {
                 Text(verbatim: loadingProgress)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -475,7 +475,7 @@ struct SongsListView: View {
                     .rotationEffect(.degrees(90))
             }
         }
-        .tint(.primary)
+        .auraTint(.primary)
     }
 
     /// The four content states, before navigation and lifecycle modifiers.
@@ -501,8 +501,8 @@ struct SongsListView: View {
 
     private var navigatedContent: some View {
         songContent
-            .navigationTitle(title)
-            .toolbar {
+            .auraNavigationTitle(title)
+            .auraToolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     sortMenu
                 }
@@ -515,7 +515,7 @@ struct SongsListView: View {
     /// Loading and search setup, split from the observation modifiers below.
     private var lifecycleContent: some View {
         navigatedContent
-            .task { await loadSongs() }
+            .auraTask { await loadSongs() }
             .refreshable {
                 SongsCache.shared.invalidate(fetchType)
                 displayLimit = 44
@@ -598,7 +598,7 @@ struct SongsListView: View {
                 .frame(width: 160, height: 160)
             Image(systemName: "heart.fill")
                 .font(.system(size: 60))
-                .foregroundStyle(.white)
+                .auraForegroundStyle(.white)
         }
         .allowsHitTesting(false)
     }
@@ -614,7 +614,7 @@ struct SongsListView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(Color.primary.opacity(0.08))
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
@@ -630,7 +630,7 @@ struct SongsListView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(Color.primary.opacity(0.08))
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
@@ -652,7 +652,7 @@ struct SongsListView: View {
 
             songCountLabel
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
 
             favoritesActions
         }

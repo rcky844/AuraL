@@ -210,7 +210,7 @@ struct QuietChip: View {
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
             .frame(height: 30)
-            .foregroundStyle(isOn ? AnyShapeStyle(accentColor) : AnyShapeStyle(.secondary))
+            .auraForegroundStyle(isOn ? AnyShapeStyle(accentColor) : AnyShapeStyle(.secondary))
             .background(isOn ? AnyShapeStyle(accentColor.opacity(0.16)) : AnyShapeStyle(Color.primary.opacity(0.06)),
                         in: Capsule())
         }
@@ -243,12 +243,12 @@ struct PlaylistRowView: View {
             VStack(alignment: .leading, spacing: pad ? 4 : 2) {
                 Text(title ?? playlist.name)
                     .font((pad ? Font.title3 : .subheadline).weight(.medium))
-                    .foregroundStyle(.primary)
+                    .auraForegroundStyle(.primary)
                     .lineLimit(1)
                 if let subtitle {
                     Text(subtitle)
                         .font(pad ? .body : .caption)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -257,7 +257,7 @@ struct PlaylistRowView: View {
                 Button(action: onTogglePin) {
                     Image(systemName: isPinned ? "pin.fill" : "pin")
                         .font(.system(size: 12 * scale, weight: .medium))
-                        .foregroundStyle(isPinned ? .secondary : .quaternary)
+                        .auraForegroundStyle(isPinned ? .secondary : .quaternary)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -269,7 +269,7 @@ struct PlaylistRowView: View {
                 // thing in the row, louder than the name it belongs to.
                 Image(systemName: "pin.fill")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.tertiary)
+                    .auraForegroundStyle(.tertiary)
             }
         }
         .contentShape(Rectangle())
@@ -317,7 +317,7 @@ struct PlaylistFormSheet: View {
     @State private var newFolder = ""
     @State private var isSaving = false
     @State private var failed = false
-    @FocusState private var nameFocused: Bool
+    @AuraFocusState private var nameFocused: Bool
 
     private var isEditing: Bool { playlistId != nil }
     private var cleanName: String { name.trimmingCharacters(in: .whitespaces) }
@@ -348,7 +348,7 @@ struct PlaylistFormSheet: View {
                     }
                     HStack(spacing: 12) {
                         Image(systemName: "folder.badge.plus")
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                             .frame(width: 24)
                         TextField(folder.isEmpty ? String(localized: "New Folder")
                                                  : String(localized: "New Folder in \(String(folder.dropLast()))"),
@@ -365,7 +365,7 @@ struct PlaylistFormSheet: View {
             .auraListSectionSpacing(.compact)
             .auraScrollIndicatorsHidden()
             .auraSheet()
-            .toolbar {
+            .auraToolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
                 }
@@ -395,7 +395,7 @@ struct PlaylistFormSheet: View {
             comment = initialComment
             if !isEditing { nameFocused = true }
         }
-        .task { await loadFolders() }
+        .auraTask { await loadFolders() }
     }
 
     /// The title, then the cover or a tile standing for it, then the name, large.
@@ -408,7 +408,7 @@ struct PlaylistFormSheet: View {
                 } else {
                     Image(systemName: "music.note.list")
                         .font(.system(size: 48))
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                         .frame(width: 150, height: 150)
                         .background(Color.themeGroupedBg, in: RoundedRectangle(cornerRadius: 12))
                 }
@@ -417,7 +417,7 @@ struct PlaylistFormSheet: View {
             TextField("Playlist Name", text: $name)
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
-                .focused($nameFocused)
+                .auraFocused($nameFocused)
                 .submitLabel(.done)
                 .padding(.vertical, 12)
                 .background(Color.themeGroupedBg, in: RoundedRectangle(cornerRadius: 12))
@@ -430,14 +430,14 @@ struct PlaylistFormSheet: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: path.isEmpty ? "tray" : "folder.fill")
-                    .foregroundStyle(accentColor)
+                    .auraForegroundStyle(accentColor)
                     .frame(width: 24)
-                Text(title).foregroundStyle(.primary)
+                Text(title).auraForegroundStyle(.primary)
                 Spacer()
                 if folder == path {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                 }
             }
             .padding(.leading, CGFloat(max(depth - 1, 0)) * 20)

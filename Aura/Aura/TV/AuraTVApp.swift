@@ -4,8 +4,8 @@ import SwiftUI
 /// remote, three metres from the screen.
 @main
 struct AuraTVApp: App {
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
 
     var body: some Scene {
         WindowGroup {
@@ -13,7 +13,7 @@ struct AuraTVApp: App {
                 .environmentObject(serverManager)
                 .environmentObject(player)
                 .preferredColorScheme(.dark)
-                .task {
+                .auraTask {
                     #if DEBUG
                     // Screenshots in the simulator: `-tvDemo` connects the public demo server.
                     if CommandLine.arguments.contains("-tvDemo"), serverManager.servers.isEmpty {
@@ -65,8 +65,8 @@ final class TVPlayback {
 }
 
 struct TVRootView: View {
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var playback = TVPlayback.shared
     @State private var tab = TVRootView.launchTab
 
@@ -79,7 +79,7 @@ struct TVRootView: View {
             }
         }
         .background(TVBackground())
-        .fullScreenCover(isPresented: $playback.showNowPlaying) {
+        .auraFullScreenCover(isPresented: $playback.showNowPlaying) {
             TVNowPlayingView()
         }
     }
@@ -132,6 +132,6 @@ struct TVBackground: View {
             }
             .frame(height: 620)
         }
-        .ignoresSafeArea()
+        .auraIgnoresSafeArea()
     }
 }

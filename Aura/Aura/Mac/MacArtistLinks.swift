@@ -12,8 +12,8 @@ struct MacArtistLinks: View {
     var size: CGFloat = 11
     var colour: Color = .secondary
 
-    @StateObject private var player = AudioPlayer.shared
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
 
     var body: some View {
         let credits = song?.creditedArtists ?? []
@@ -22,7 +22,7 @@ struct MacArtistLinks: View {
                 if index > 0 {
                     Text("•")
                         .font(.system(size: size))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 Button { open(credit) } label: {
                     Text(credit.name)
@@ -94,9 +94,9 @@ private struct MacHoverTint: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .foregroundStyle(hovered ? AnyShapeStyle(accentColor) : base)
+            .auraForegroundStyle(hovered ? AnyShapeStyle(accentColor) : base)
             .onHover { hovered = $0 }
-            .animation(.easeOut(duration: 0.12), value: hovered)
+            .auraAnimation(.easeOut(duration: 0.12), value: hovered)
     }
 }
 

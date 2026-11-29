@@ -128,11 +128,11 @@ private struct DeezerSongRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(find.hit.title)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                    .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
                     .lineLimit(1)
                 Text("\(find.hit.artist.name) · \(find.release.title)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -168,7 +168,7 @@ private struct DeezerSongRow: View {
         } else {
             Image(systemName: "play.circle")
                 .font(.title3)
-                .foregroundStyle(.tertiary)
+                .auraForegroundStyle(.tertiary)
         }
     }
 }
@@ -183,10 +183,10 @@ private struct DeezerReleaseRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(release.title).font(.subheadline.weight(.medium)).lineLimit(1)
                 Text("\(release.artist.name) · \(release.typeLabel)")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.caption).auraForegroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
     }

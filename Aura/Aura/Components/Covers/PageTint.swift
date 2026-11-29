@@ -101,8 +101,8 @@ struct TintedCanvas: View {
                     .transition(.opacity)
             }
         }
-        .ignoresSafeArea()
-        .animation(.easeOut(duration: 0.4), value: tint)
+        .auraIgnoresSafeArea()
+        .auraAnimation(.easeOut(duration: 0.4), value: tint)
     }
 }
 

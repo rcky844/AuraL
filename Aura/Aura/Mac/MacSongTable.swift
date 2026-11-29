@@ -13,7 +13,7 @@ struct MacSongTable: View {
     var queue: [Song]? = nil
 
     @State private var selection = Set<Song.ID>()
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
 
     var body: some View {
         Table(songs, selection: $selection) {
@@ -24,7 +24,7 @@ struct MacSongTable: View {
 
             TableColumn("Title") { song in
                 Text(song.title)
-                    .foregroundStyle(song.id == player.currentSong?.id ? Color.appAccent : .primary)
+                    .auraForegroundStyle(song.id == player.currentSong?.id ? Color.appAccent : .primary)
                     .lineLimit(1)
                     // Air between rows, as on the phone, rather than a spreadsheet's 20pt.
                     .padding(.vertical, 5)
@@ -34,13 +34,13 @@ struct MacSongTable: View {
             .width(min: 180, ideal: 380)
 
             TableColumn("Artist") { song in
-                Text(song.artist ?? String(localized: "Unknown Artist")).foregroundStyle(.secondary).lineLimit(1)
+                Text(song.artist ?? String(localized: "Unknown Artist")).auraForegroundStyle(.secondary).lineLimit(1)
             }
             .width(min: 110, ideal: 200, max: 280)
 
             if showsAlbum {
                 TableColumn("Album") { song in
-                    Text(song.album ?? "").foregroundStyle(.secondary).lineLimit(1)
+                    Text(song.album ?? "").auraForegroundStyle(.secondary).lineLimit(1)
                 }
                 .width(min: 110, ideal: 220, max: 300)
             }
@@ -53,7 +53,7 @@ struct MacSongTable: View {
             TableColumn("Time") { song in
                 Text(MacFormat.duration(song.duration))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             }
             .width(52)
         }
@@ -81,12 +81,12 @@ struct MacSongTable: View {
             Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
                 .font(.system(size: 10))
                 .symbolEffect(.variableColor.iterative, isActive: player.isPlaying)
-                .foregroundStyle(Color.appAccent)
+                .auraForegroundStyle(Color.appAccent)
         } else if showsTrackNumber {
             Text(song.track.map(String.init) ?? "")
                 .font(.system(size: 11))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
         } else {
             CoverArtImage(coverArt: song.coverArt ?? song.albumId, size: 24, cornerRadius: 3, fallbackCoverArt: song.albumId)
         }
@@ -167,7 +167,7 @@ private extension MacDetailHeader {
             // A long title wraps and, past three lines, shrinks, instead of ending in "…".
             Text(title).auraDisplay(64).lineLimit(3).minimumScaleFactor(0.55)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(subtitle).font(.callout).foregroundStyle(.secondary)
+            Text(subtitle).font(.callout).auraForegroundStyle(.secondary)
             HStack(spacing: 10) { actions }.font(.system(size: 14, weight: .medium)).controlSize(.extraLarge).fixedSize().padding(.top, 4)
         }
         .frame(minWidth: 340, alignment: .leading)
@@ -185,7 +185,7 @@ struct MacStars: View {
             ForEach(1...5, id: \.self) { star in
                 Image(systemName: star <= rating ? "star.fill" : "star")
                     .font(.system(size: 9))
-                    .foregroundStyle(star <= rating ? Color.appAccent : .secondary)
+                    .auraForegroundStyle(star <= rating ? Color.appAccent : .secondary)
                     .opacity(star <= rating || hovering ? 1 : 0)
                     .contentShape(Rectangle())
                     .onTapGesture { SongRatings.shared.set(star == rating ? 0 : star, for: song) }

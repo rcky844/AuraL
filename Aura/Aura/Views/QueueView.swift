@@ -21,14 +21,14 @@ struct QueueView: View {
             AuraPlainNavigationStack {
                 queueList
                     .background(Color.themeBg)
-                    .navigationTitle("")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
+                    .auraNavigationTitle("")
+                    .auraNavigationBarTitleDisplayMode(.inline)
+                    .auraToolbar {
                         ToolbarItem(placement: .principal) {
                             Text("Queue").font(.headline)
                         }
                     }
-                    .toolbar {
+                    .auraToolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             if !autoNextSongs.isEmpty || !player.userQueue.isEmpty {
                                 Button("Clear") { player.clearUpNext() }
@@ -53,17 +53,17 @@ struct QueueView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(song.title)
                                     .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(accentColor)
+                                    .auraForegroundStyle(accentColor)
                                     .lineLimit(1)
                                 Text(song.artist ?? String(localized: "Unknown Artist"))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .auraForegroundStyle(.secondary)
                                     .lineLimit(1)
                             }
                             Spacer()
                             if player.isPlaying {
                                 Image(systemName: "waveform")
-                                    .foregroundStyle(accentColor)
+                                    .auraForegroundStyle(accentColor)
                                     .auraSymbolEffect(.variableColorIterative)
                             }
                         }
@@ -85,13 +85,13 @@ struct QueueView: View {
                                         .lineLimit(1)
                                     Text(song.artist ?? String(localized: "Unknown Artist"))
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .auraForegroundStyle(.secondary)
                                         .lineLimit(1)
                                 }
                                 Spacer()
                                 Image(systemName: "line.3.horizontal")
                                     .font(.system(size: 14))
-                                    .foregroundStyle(.tertiary)
+                                    .auraForegroundStyle(.tertiary)
                                     .accessibilityHidden(true)
                             }
                             .contentShape(Rectangle())
@@ -137,13 +137,13 @@ struct QueueView: View {
                                         .lineLimit(1)
                                     Text(song.artist ?? String(localized: "Unknown Artist"))
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .auraForegroundStyle(.secondary)
                                         .lineLimit(1)
                                 }
                                 Spacer()
                                 Image(systemName: "line.3.horizontal")
                                     .font(.system(size: 14))
-                                    .foregroundStyle(.tertiary)
+                                    .auraForegroundStyle(.tertiary)
                                     .accessibilityHidden(true)
                             }
                             .contentShape(Rectangle())
@@ -195,12 +195,12 @@ struct QueueView: View {
                             HStack(spacing: 10) {
                                 ProgressView().controlSize(.small)
                                 Text("Finding songs to play next…")
-                                    .foregroundStyle(.secondary)
+                                    .auraForegroundStyle(.secondary)
                                     .font(.subheadline)
                             }
                         } else {
                             Text("Nothing in the queue")
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                                 .font(.subheadline)
                         }
                     }
@@ -212,8 +212,8 @@ struct QueueView: View {
         }
         // A song played leaves the top and the rest slide up; a new album's songs fade
         // in over the old — rather than every row rewritten where it stands.
-        .animation(.easeInOut(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
-        .animation(.easeInOut(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
+        .auraAnimation(.easeInOut(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
+        .auraAnimation(.easeInOut(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
         .auraScrollIndicatorsHidden()
         .auraScrollContentBackgroundHidden()
         .onDisappear { undoTimer?.invalidate() }
@@ -231,14 +231,14 @@ struct QueueView: View {
                         Text("Undo shuffle")
                     }
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .auraForegroundStyle(.primary)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
                     .background(.ultraThinMaterial, in: Capsule())
                 }
                 .padding(.bottom, 16)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .animation(.spring(response: 0.3), value: undoQueue != nil)
+                .auraAnimation(.spring(response: 0.3), value: undoQueue != nil)
             }
         }
     }
@@ -304,7 +304,7 @@ extension QueueView {
                         Text("Autoplay")
                     }
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .auraForegroundStyle(.white)
                         .padding(.top, 14)
                         .embeddedRowStyle()
                     queueSection(autoplay, start: autoplayStart, source: .autoplay)
@@ -320,7 +320,7 @@ extension QueueView {
                         }
                     }
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .auraForegroundStyle(.white.opacity(0.55))
                     .embeddedRowStyle()
                 }
             }
@@ -348,8 +348,8 @@ extension QueueView {
                     Color.white
                 }
             }
-            .animation(.easeInOut(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
-            .animation(.easeInOut(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
+            .auraAnimation(.easeInOut(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
+            .auraAnimation(.easeInOut(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
             // Warm every row's cover up front — loading them as they scroll in shows placeholders.
             .task(id: upcomingCovers) {
                 ArtworkCache.shared.prefetch(coverArtIds: upcomingCovers, pointSize: 52)
@@ -366,11 +366,11 @@ extension QueueView {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Playing Next")
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .auraForegroundStyle(.white)
                 if player.playbackSource != .unknown {
                     Text("From \(player.playbackSource.displayName)")
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.55))
+                        .auraForegroundStyle(.white.opacity(0.55))
                         .lineLimit(1)
                 }
             }
@@ -388,7 +388,7 @@ extension QueueView {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white.opacity(on ? 1 : 0.6))
+                .auraForegroundStyle(.white.opacity(on ? 1 : 0.6))
                 .frame(width: 36, height: 30)
                 .background(.white.opacity(on ? 0.22 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
@@ -424,17 +424,17 @@ extension QueueView {
             VStack(alignment: .leading, spacing: 2) {
                 Text(song.title)
                     .font(.body)
-                    .foregroundStyle(.white)
+                    .auraForegroundStyle(.white)
                     .lineLimit(1)
                 Text(song.artist ?? String(localized: "Unknown Artist"))
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .auraForegroundStyle(.white.opacity(0.55))
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
             Image(systemName: "line.3.horizontal")
                 .font(.system(size: 15))
-                .foregroundStyle(.white.opacity(0.35))
+                .auraForegroundStyle(.white.opacity(0.35))
                 .accessibilityHidden(true)
         }
         .contentShape(Rectangle())

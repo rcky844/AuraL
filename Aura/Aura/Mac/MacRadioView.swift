@@ -5,7 +5,7 @@ import SwiftUI
 struct MacRadioRoute: Hashable {}
 
 struct MacRadioView: View {
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var isSaved = false
     @State private var isSaving = false
     @Environment(\.appAccentColor) private var accentColor
@@ -52,7 +52,7 @@ struct MacRadioView: View {
                 MacSongTable(songs: songs, source: source)
             }
         }
-        .navigationTitle(player.radioPlaylistName)
+        .auraNavigationTitle(player.radioPlaylistName)
         // A row double-clicked plays with the radio's source: keep it going as a radio, as
         // the phone's rows do.
         .onChange(of: player.playbackSource) { _, playing in
@@ -108,7 +108,7 @@ struct MacRadioView: View {
 private struct MacSourceNavigation: ViewModifier {
     @Binding var path: NavigationPath
     @Binding var section: MacSection?
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
 
     func body(content: Content) -> some View {
         content

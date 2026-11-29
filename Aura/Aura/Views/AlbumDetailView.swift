@@ -69,7 +69,7 @@ struct AlbumDetailView: View {
                             Button { toggleAlbumStar() } label: {
                                 Image(systemName: isStarred ? "heart.fill" : "heart")
                                     .font(.title3)
-                                    .foregroundStyle(accentColor)
+                                    .auraForegroundStyle(accentColor)
                                     .frame(width: 50, height: 40)
                                     .background(Color.themeGroupedBg)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -105,7 +105,7 @@ struct AlbumDetailView: View {
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 40)
                                     .background(accentColor)
-                                    .foregroundStyle(.white)
+                                    .auraForegroundStyle(.white)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                             }
                             .buttonStyle(.borderless)
@@ -175,7 +175,7 @@ struct AlbumDetailView: View {
                                index == 0 || songs[index - 1].discNumber != disc {
                                 Text("Disc \(disc)")
                                     .font(.headline)
-                                    .foregroundStyle(.secondary)
+                                    .auraForegroundStyle(.secondary)
                                     .padding(.top, index == 0 ? 0 : 12)
                                     .listRowSeparator(.hidden)
                                     .listRowBackground(Color.clear)
@@ -235,9 +235,9 @@ struct AlbumDetailView: View {
                 loadFailedView
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationBarTitleDisplayMode(.inline)
         .modifier(QueueAllMenu(songs: album?.song ?? [], name: album?.name ?? ""))
-        .task { await loadAlbum() }
+        .auraTask { await loadAlbum() }
         #if !APPSTORE_BUILD
         .task(id: album?.id) {
             guard let album, ReleaseFetcher.shared.isAvailable else { return }
@@ -263,7 +263,7 @@ struct AlbumDetailView: View {
             }
         }
         .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .auraForegroundStyle(.secondary)
         .lineLimit(1)
     }
 

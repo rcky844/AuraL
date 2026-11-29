@@ -3,7 +3,7 @@ import SwiftUI
 /// The radar on the Mac: the same releases, rows and Get It as the phone's radar page, a
 /// release of several songs opening its own page.
 struct MacRadarView: View {
-    @StateObject private var radarService = RadarService.shared
+    @AuraStateObject private var radarService = RadarService.shared
     @Environment(\.macOpenRelease) private var openRelease
 
     var body: some View {
@@ -26,13 +26,13 @@ struct MacRadarView: View {
                 MacLoadingState()
             }
         }
-        .navigationTitle("Radar")
-        .toolbar {
+        .auraNavigationTitle("Radar")
+        .auraToolbar {
             Button { Task { await refresh(force: true) } } label: {
                 Label("Refresh", systemImage: "arrow.clockwise")
             }
         }
-        .task { await refresh(force: false) }
+        .auraTask { await refresh(force: false) }
     }
 
     private func refresh(force: Bool) async {

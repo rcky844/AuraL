@@ -24,7 +24,7 @@ struct SongCreditsSheet: View {
                     }
                     Text("Credits data from MusicBrainz")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .auraForegroundStyle(.tertiary)
                         .frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 16)
@@ -32,15 +32,15 @@ struct SongCreditsSheet: View {
             }
             .auraScrollIndicatorsHidden()
             .background(Color.themeBg)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .auraNavigationBarTitleDisplayMode(.inline)
+            .auraToolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel(Text("Done"))
                 }
             }
             .auraSettleTopBar()
-            .task {
+            .auraTask {
                 if let artist = song.artist {
                     mbCredits = await MusicBrainzService.shared.fetchCredits(title: song.title, artist: artist)
                 }
@@ -63,14 +63,14 @@ struct SongCreditsSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Song Info")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                 Text(song.title)
                     .font(.title3.weight(.bold))
                     .lineLimit(2)
                 if let artist = song.artist {
                     Text(artist)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -89,7 +89,7 @@ struct SongCreditsSheet: View {
                 } label: {
                     Image(systemName: star <= rating ? "star.fill" : "star")
                         .font(.title2)
-                        .foregroundStyle(star <= rating ? accentColor : Color.primary.opacity(0.3))
+                        .auraForegroundStyle(star <= rating ? accentColor : Color.primary.opacity(0.3))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -127,7 +127,7 @@ struct SongCreditsSheet: View {
         if isLoadingCredits {
             HStack(spacing: 10) {
                 ProgressView()
-                Text("Looking up credits…").font(.subheadline).foregroundStyle(.secondary)
+                Text("Looking up credits…").font(.subheadline).auraForegroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
@@ -165,7 +165,7 @@ struct SongCreditsSheet: View {
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
                                 .background(accentColor.opacity(0.15))
-                                .foregroundStyle(accentColor)
+                                .auraForegroundStyle(accentColor)
                                 .clipShape(Capsule())
                         }
                     }
@@ -174,7 +174,7 @@ struct SongCreditsSheet: View {
         } else {
             Text("No additional credits found")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
         }
     }
@@ -184,7 +184,7 @@ struct SongCreditsSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .padding(.leading, 4)
             content()
         }
@@ -199,7 +199,7 @@ struct SongCreditsSheet: View {
                         Text(LocalizedStringKey(row.label))
                         Spacer(minLength: 8)
                         Text(row.value)
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .multilineTextAlignment(.trailing)
                             .textSelection(.enabled)
                     }
@@ -219,7 +219,7 @@ struct SongCreditsSheet: View {
                     if i > 0 { Divider().padding(.leading, 16) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(person.0).font(.subheadline.weight(.semibold))
-                        Text(person.1).font(.caption).foregroundStyle(.secondary)
+                        Text(person.1).font(.caption).auraForegroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)

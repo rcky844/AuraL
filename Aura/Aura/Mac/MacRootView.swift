@@ -51,8 +51,8 @@ enum MacSection: String, Hashable, CaseIterable, Identifiable {
 }
 
 struct MacRootView: View {
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var section: MacSection? = .home
     @State private var path = NavigationPath()
     /// Bumped when a section showing at its root is clicked again, to rebuild it at its top.
@@ -95,7 +95,7 @@ struct MacRootView: View {
             if panel.isShown {
                 ZStack {
                     Color.black.opacity(0.45)
-                        .ignoresSafeArea()
+                        .auraIgnoresSafeArea()
                         .onTapGesture { panel.isShown = false }
                     MacSettingsView()
                         .transition(.scale(scale: 0.96).combined(with: .opacity))
@@ -103,13 +103,13 @@ struct MacRootView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.25), value: panel.isShown)
+        .auraAnimation(.smooth(duration: 0.25), value: panel.isShown)
         .overlay {
             if MacSupportPrompt.shared.isShown {
                 ZStack {
                     // Takes the clicks meant for what's behind, and closes the card like its cross.
                     Color.black.opacity(0.45)
-                        .ignoresSafeArea()
+                        .auraIgnoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { MacSupportPrompt.shared.isShown = false }
                     MacSupportCard()
@@ -118,13 +118,13 @@ struct MacRootView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.25), value: MacSupportPrompt.shared.isShown)
+        .auraAnimation(.smooth(duration: 0.25), value: MacSupportPrompt.shared.isShown)
         #if !APPSTORE_BUILD
         .overlay {
             if MacFetchPanel.shared.isShown {
                 ZStack {
                     Color.black.opacity(0.45)
-                        .ignoresSafeArea()
+                        .auraIgnoresSafeArea()
                         .onTapGesture { MacFetchPanel.shared.isShown = false }
                     MacFetchPanelView()
                         .transition(.scale(scale: 0.96).combined(with: .opacity))
@@ -132,7 +132,7 @@ struct MacRootView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.25), value: MacFetchPanel.shared.isShown)
+        .auraAnimation(.smooth(duration: 0.25), value: MacFetchPanel.shared.isShown)
         #endif
         // No scroll bars anywhere: trackpad and wheel scroll, and the bars only drew over covers.
         .auraScrollIndicatorsHidden()
@@ -190,7 +190,7 @@ struct MacRootView: View {
                     // puts a toolbar back on every section change and `MacWindowChrome` takes it
                     // off a moment later, so each title landed low, then jumped up.
                     .safeAreaPadding(.top, Self.pageRoom)
-                    .ignoresSafeArea(.container, edges: .top)
+                    .auraIgnoresSafeArea(.container, edges: .top)
                     .navigationDestination(for: Album.self) { pushed(MacAlbumDetailView(album: $0)) }
                     .navigationDestination(for: Artist.self) { pushed(MacArtistDetailView(artist: $0)) }
                     .navigationDestination(for: Playlist.self) { pushed(MacPlaylistDetailView(playlist: $0)) }
@@ -199,7 +199,7 @@ struct MacRootView: View {
                     .navigationDestination(for: WrappedPeriod.self) { pushed(WrappedView(initialPeriod: $0)) }
                     .navigationDestination(for: RadarRelease.self) { pushed(MacReleaseView(release: $0)) }
                     .navigationDestination(for: MacRadioRoute.self) { _ in pushed(MacRadioView()) }
-                    .animation(.smooth(duration: 0.28), value: section)
+                    .auraAnimation(.smooth(duration: 0.28), value: section)
                     .macPendingNavigation(path: $path)
                     .macSourceNavigation(path: $path, section: $section)
                 }
@@ -209,7 +209,7 @@ struct MacRootView: View {
                 // window's top edge or read through the field. Drawn here, once, for every
                 // page: the system's soft scroll edge only comes with a toolbar, and this
                 // window has none. Nothing rests in that room, so only scrolled content meets it.
-                .mask { Self.topFade.ignoresSafeArea() }
+                .mask { Self.topFade.auraIgnoresSafeArea() }
             }
             // The way back, over the fade rather than in the page under it.
             .overlay(alignment: .topLeading) { if !path.isEmpty { backButton } }
@@ -232,7 +232,7 @@ struct MacRootView: View {
                     }
                 }
                     .padding(.top, 16)
-                    .ignoresSafeArea(.container, edges: .top)
+                    .auraIgnoresSafeArea(.container, edges: .top)
             }
             // Picking a section leaves the search, as it hands the page back.
             .onChange(of: section) { _, _ in query = "" }
@@ -255,12 +255,12 @@ struct MacRootView: View {
                 MacFetchNotices()
                 #endif
             }
-            .animation(.smooth(duration: 0.35), value: RemoteLink.shared.playingElsewhere?.playing)
-            .animation(.smooth(duration: 0.35), value: DownloadManager.shared.isDownloading)
+            .auraAnimation(.smooth(duration: 0.35), value: RemoteLink.shared.playingElsewhere?.playing)
+            .auraAnimation(.smooth(duration: 0.35), value: DownloadManager.shared.isDownloading)
             // From the window's top, in the title bar's row, where the system's own land.
             .padding(.top, 24)
             .padding(.trailing, 16)
-            .ignoresSafeArea()
+            .auraIgnoresSafeArea()
         }
         if MacQueuePanel.shared.isShown {
             // Up Next as a pane on the right, as the sidebar is on the left: it slides in
@@ -269,13 +269,13 @@ struct MacRootView: View {
                 .transition(.move(edge: .trailing))
         }
         }
-        .animation(.smooth(duration: 0.35), value: MacQueuePanel.shared.isShown)
+        .auraAnimation(.smooth(duration: 0.35), value: MacQueuePanel.shared.isShown)
         MacPlayerBar()
         }
         // With the sidebar folded, its button waits beside the window's own three.
         .overlay(alignment: .topLeading) {
             if !preferences.sidebarVisible {
-                MacSidebarButton(floating: true).padding(.leading, windowState.isFullScreen ? 18 : 80).padding(.top, 11).ignoresSafeArea().transition(.opacity)
+                MacSidebarButton(floating: true).padding(.leading, windowState.isFullScreen ? 18 : 80).padding(.top, 11).auraIgnoresSafeArea().transition(.opacity)
             }
         }
         // What an action did ("Getting …", "Added to queue"), at the top of the window.
@@ -301,7 +301,7 @@ struct MacRootView: View {
         .onChange(of: path.count) { _, depth in
             if depth == 0 { SearchHistory.shared.disarm() }
         }
-        .task {
+        .auraTask {
             MacSpaceKey.install()
             swipe.canGoBack = { !path.isEmpty }
             swipe.goBack = { if !path.isEmpty { path.removeLast() } }
@@ -323,7 +323,7 @@ struct MacRootView: View {
             // The full room even in full screen, where the sections need less: the way back
             // sits in it, above the cover.
             .environment(\.macTopRoom, Self.pageRoom)
-            .ignoresSafeArea(.container, edges: .top)
+            .auraIgnoresSafeArea(.container, edges: .top)
             .macPageEntrance()
     }
 
@@ -339,7 +339,7 @@ struct MacRootView: View {
         Button { swipe.goBack() } label: {
             Image(systemName: "chevron.left")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.primary)
+                .auraForegroundStyle(.primary)
                 .frame(width: 30, height: 30)
                 .background(.regularMaterial, in: Circle())
                 .overlay(Circle().stroke(.white.opacity(0.10), lineWidth: 0.5))
@@ -351,7 +351,7 @@ struct MacRootView: View {
         // them, and of the sidebar's while the sidebar is folded.
         .padding(.leading, preferences.sidebarVisible ? 18 : windowState.isFullScreen ? 56 : 118)
         .padding(.top, 18)
-        .ignoresSafeArea(.container, edges: .top)
+        .auraIgnoresSafeArea(.container, edges: .top)
     }
 
     /// Kept in a preference so the View menu can reach it: with no toolbar there is no
@@ -413,8 +413,8 @@ struct MacSearchBar: View {
     @Binding var query: String
     /// A recent artist, album, playlist or mix, to open.
     var open: (RecentSearchEntry) -> Void = { _ in }
-    @FocusState private var searching: Bool
-    @StateObject private var history = SearchHistory.shared
+    @AuraFocusState private var searching: Bool
+    @AuraStateObject private var history = SearchHistory.shared
 
     private var showsHistory: Bool {
         searching && query.isEmpty && (!history.entries.isEmpty || !LibraryIndex.shared.chips(for: "").isEmpty)
@@ -424,24 +424,24 @@ struct MacSearchBar: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(searching ? Color.appAccent : .secondary)
+                .auraForegroundStyle(searching ? Color.appAccent : .secondary)
             TextField("", text: $query, prompt: Text("Search").font(.system(size: 13)))
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
-                .focused($searching)
+                .auraFocused($searching)
                 .onExitCommand { searching = false }
             if !query.isEmpty {
                 Button { query = "" } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
                 .transition(.opacity)
             } else {
                 Text("⌘F")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.tertiary)
+                    .auraForegroundStyle(.tertiary)
             }
         }
         .padding(.horizontal, 14)
@@ -478,9 +478,9 @@ struct MacSearchBar: View {
         // A hidden button carries the shortcut, so it works whatever has focus.
         .background(Button("") { searching = true }.keyboardShortcut("f", modifiers: .command).opacity(0))
         .padding(.horizontal, 120)
-        .animation(.easeOut(duration: 0.15), value: searching)
-        .animation(.easeOut(duration: 0.15), value: query.isEmpty)
-        .animation(.spring(response: 0.28, dampingFraction: 0.9), value: showsHistory)
+        .auraAnimation(.easeOut(duration: 0.15), value: searching)
+        .auraAnimation(.easeOut(duration: 0.15), value: query.isEmpty)
+        .auraAnimation(.spring(response: 0.28, dampingFraction: 0.9), value: showsHistory)
     }
 }
 
@@ -499,12 +499,12 @@ private struct MacSearchHistoryList: View {
                 .padding(.top, 10)
             if !history.entries.isEmpty {
                 HStack {
-                    Text("Recently Searched").font(.system(size: 11, weight: .semibold)).lineLimit(1).foregroundStyle(.secondary)
+                    Text("Recently Searched").font(.system(size: 11, weight: .semibold)).lineLimit(1).auraForegroundStyle(.secondary)
                     Spacer()
                     Button("Clear") { withAnimation(.easeOut(duration: 0.2)) { history.clear() } }
                         .buttonStyle(.plain)
                         .font(.system(size: 11))
-                        .foregroundStyle(Color.appAccent)
+                        .auraForegroundStyle(Color.appAccent)
                 }
                 .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 4)
             }
@@ -514,10 +514,10 @@ private struct MacSearchHistoryList: View {
                     thumbnail(entry)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(entry.title).font(.system(size: 13)).lineLimit(1)
-                            .foregroundStyle(entry.playableSong.map { $0.id == AudioPlayer.shared.currentSong?.id } == true
+                            .auraForegroundStyle(entry.playableSong.map { $0.id == AudioPlayer.shared.currentSong?.id } == true
                                              ? Color.appAccent : .primary)
                         if let subtitle = entry.subtitle {
-                            Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(subtitle).font(.system(size: 11)).auraForegroundStyle(.secondary).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 8)
@@ -526,7 +526,7 @@ private struct MacSearchHistoryList: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .frame(width: 20, height: 20)
                             .contentShape(Rectangle())
                     }
@@ -553,7 +553,7 @@ private struct MacSearchHistoryList: View {
                 // Rows fall in one after another as the list opens.
                 .opacity(shown ? 1 : 0)
                 .offset(y: shown ? 0 : -6)
-                .animation(.easeOut(duration: 0.22).delay(Double(index) * 0.03), value: shown)
+                .auraAnimation(.easeOut(duration: 0.22).delay(Double(index) * 0.03), value: shown)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -597,7 +597,7 @@ struct MacSupportCard: View {
             Text("Aura is free, with no ads and no subscription, and made by one person. A coffee on Ko-fi pays for the time it takes, and a star on GitHub helps other people find it.")
                 .font(.system(size: 13))
                 .lineSpacing(3)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             // Side by side when both labels fit on one line, stacked full width when a
             // language makes them longer, never a label broken over two lines.
@@ -614,7 +614,7 @@ struct MacSupportCard: View {
             Button { MacSupportPrompt.shared.isShown = false } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .frame(width: 20, height: 20)
                     .background(.primary.opacity(0.08), in: Circle())
                     .contentShape(Circle())
@@ -635,7 +635,7 @@ struct MacSupportCard: View {
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(.black)
+                .auraForegroundStyle(.black)
                 .padding(.horizontal, 16)
                 .frame(maxWidth: fill ? .infinity : nil)
                 .frame(height: 36)

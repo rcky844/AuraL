@@ -4,7 +4,7 @@ struct LibraryView: View {
     @EnvironmentObject private var serverManager: ServerManager
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     @State private var navPath = AuraNavPath()
     @State private var scrollY: CGFloat = 0
     @State private var showCategoriesEditor = false
@@ -35,7 +35,7 @@ struct LibraryView: View {
                         showCategoriesEditor = true
                     } label: {
                         Image(systemName: "slider.horizontal.3")
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
                 }
@@ -56,9 +56,9 @@ struct LibraryView: View {
                         // applies to everything ranks nothing — it stops reading as
                         // emphasis and starts reading as the text colour.
                         Label {
-                            Text(LocalizedStringKey(category.rawValue)).foregroundStyle(.primary)
+                            Text(LocalizedStringKey(category.rawValue)).auraForegroundStyle(.primary)
                         } icon: {
-                            Image(systemName: category.icon).foregroundStyle(accentColor)
+                            Image(systemName: category.icon).auraForegroundStyle(accentColor)
                         }
                         // An iPad's rows read at the size of its larger covers and headers.
                         .font(BottomChrome.isPad ? .title2 : .body)
@@ -188,7 +188,7 @@ struct DeepLinkFrequentlyPlayed: Hashable { let id = UUID() }
 
 struct LibraryCategoriesEditor: View {
     @Environment(\.appAccentColor) private var accentColor
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
 
     private struct AvailableRow: Identifiable {
         let id: String
@@ -211,7 +211,7 @@ struct LibraryCategoriesEditor: View {
     private func categoryActionIcon(_ name: String, color: Color,
                                     action: @escaping () -> Void) -> some View {
         Image(systemName: name)
-            .foregroundStyle(color)
+            .auraForegroundStyle(color)
             .frame(width: 30, height: 30)
             .contentShape(Rectangle())
             .onTapGesture(perform: action)
@@ -224,7 +224,7 @@ struct LibraryCategoriesEditor: View {
                 ForEach(appSettings.enabledLibraryCategories) { category in
                     HStack {
                         Image(systemName: category.icon)
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                             .frame(width: 28)
                         Text(LocalizedStringKey(category.rawValue))
                         Spacer()
@@ -246,10 +246,10 @@ struct LibraryCategoriesEditor: View {
                         let category = row.category
                         HStack {
                             Image(systemName: category.icon)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                                 .frame(width: 28)
                             Text(LocalizedStringKey(category.rawValue))
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                             Spacer()
                             categoryActionIcon("plus.circle.fill", color: accentColor) {
                                 appSettings.enabledLibraryCategories.append(category)
@@ -265,8 +265,8 @@ struct LibraryCategoriesEditor: View {
         .safeAreaInset(edge: .bottom) {
             ListEndSpacer()
         }
-        .navigationTitle("library categories")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("library categories")
+        .auraNavigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -277,7 +277,7 @@ struct AlbumsGridView: View {
     @State private var albums: [Album] = []
     @State private var isLoading = true
     @State private var loadFailed = false
-    @AppStorage("albums_sort") private var sortType = "alphabeticalByName"
+    @AuraAppStorage("albums_sort") private var sortType = "alphabeticalByName"
 
     /// The server's own album list orders, so a sort is one request per page and covers
     /// the whole library, not just what's loaded.
@@ -318,9 +318,9 @@ struct AlbumsGridView: View {
             ListEndSpacer()
         }
         .auraScrollIndicatorsHidden()
-        .navigationTitle("albums")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .auraNavigationTitle("albums")
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Sort By", selection: $sortType) {
@@ -401,7 +401,7 @@ struct GenresListView: View {
                             Text(genre.value)
                             Spacer()
                             if let count = genre.songCount {
-                                Text("\(count) songs").font(.caption).foregroundStyle(.secondary)
+                                Text("\(count) songs").font(.caption).auraForegroundStyle(.secondary)
                             }
                         }
                     }
@@ -415,9 +415,9 @@ struct GenresListView: View {
                 .endsAboveBottomChrome()
             }
         }
-        .navigationTitle("Genres")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await loadGenres() }
+        .auraNavigationTitle("Genres")
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraTask { await loadGenres() }
     }
 
     private func loadGenres() async {
@@ -489,9 +489,9 @@ struct GenreSongsView: View {
                 .endsAboveBottomChrome()
             }
         }
-        .navigationTitle(genre.value)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .auraNavigationTitle(genre.value)
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     guard !songs.isEmpty else { return }
@@ -511,7 +511,7 @@ struct GenreSongsView: View {
                 .disabled(songs.isEmpty)
             }
         }
-        .task { await loadSongs() }
+        .auraTask { await loadSongs() }
     }
 
     private func loadSongs() async {
@@ -559,8 +559,8 @@ struct ArtistsFullListView: View {
     @State private var allArtists: [Artist] = []
     @State private var isLoading = true
     @State private var loadFailed = false
-    @StateObject private var appSettings = AppSettings.shared
-    @AppStorage("artists_sort") private var sortOrder: ArtistSortOrder = .name
+    @AuraStateObject private var appSettings = AppSettings.shared
+    @AuraAppStorage("artists_sort") private var sortOrder: ArtistSortOrder = .name
     @State private var searchText = ""
     var albumArtistsOnly: Bool = false
 
@@ -605,10 +605,10 @@ struct ArtistsFullListView: View {
                                 Text(artist.name).font(.subheadline.weight(.medium))
                                 HStack(spacing: 4) {
                                     if let count = artist.albumCount {
-                                        Text("\(count) albums").font(.caption).foregroundStyle(.secondary)
+                                        Text("\(count) albums").font(.caption).auraForegroundStyle(.secondary)
                                     }
                                     if appSettings.showPlayCounts, let pc = artist.playCount, pc > 0 {
-                                        Text("· \(pc) plays").font(.caption).foregroundStyle(.secondary)
+                                        Text("· \(pc) plays").font(.caption).auraForegroundStyle(.secondary)
                                     }
                                 }
                             }
@@ -625,9 +625,9 @@ struct ArtistsFullListView: View {
                 .searchable(text: $searchText, prompt: "Search artists")
             }
         }
-        .navigationTitle(albumArtistsOnly ? "Album Artists" : "Artists")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .auraNavigationTitle(albumArtistsOnly ? "Album Artists" : "Artists")
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     ForEach(ArtistSortOrder.allCases, id: \.self) { order in
@@ -642,7 +642,7 @@ struct ArtistsFullListView: View {
                 }
             }
         }
-        .task { await loadArtists() }
+        .auraTask { await loadArtists() }
     }
 
     private func loadArtists() async {

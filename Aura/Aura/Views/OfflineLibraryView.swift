@@ -76,8 +76,8 @@ struct OfflineLibraryView: View {
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var appSettings = AppSettings.shared
-    @StateObject private var library = OfflineLibrary.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var library = OfflineLibrary.shared
     @State private var navPath: [OfflineRoute] = []
     @State private var scrollY: CGFloat = 0
 
@@ -105,9 +105,9 @@ struct OfflineLibraryView: View {
                     if let route = Self.route(for: category) {
                         auraNavigationLink(value: route, destination: { OfflineRouteView(route: $0) }) {
                             Label {
-                                Text(LocalizedStringKey(category.rawValue)).foregroundStyle(.primary)
+                                Text(LocalizedStringKey(category.rawValue)).auraForegroundStyle(.primary)
                             } icon: {
-                                Image(systemName: category.icon).foregroundStyle(accentColor)
+                                Image(systemName: category.icon).auraForegroundStyle(accentColor)
                             }
                         }
                         .listRowBackground(Color.clear)
@@ -115,7 +115,7 @@ struct OfflineLibraryView: View {
                 }
                 Text("Downloads stay until you remove them. Streamed songs are kept too, but iOS may clear them when storage runs low.")
                     .font(.footnote)
-                    .foregroundStyle(.tertiary)
+                    .auraForegroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 32)
@@ -186,7 +186,7 @@ struct OfflineLibraryView: View {
 /// Songs, Favorite Songs, Random or a genre: Shuffle and Play, then the songs.
 struct OfflineSongsPage: View {
     let list: OfflineSongList
-    @StateObject private var library = OfflineLibrary.shared
+    @AuraStateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         let songs = library.songs(of: list)
@@ -200,7 +200,7 @@ struct OfflineSongsPage: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(OfflineLibraryView.count(songs.count, "song"))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                     OfflinePlayButtons(songs: songs, source: list.source)
                 }
                 .padding(.horizontal, 16)
@@ -215,8 +215,8 @@ struct OfflineSongsPage: View {
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .auraScrollIndicatorsHidden()
-        .navigationTitle(list.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle(list.title)
+        .auraNavigationBarTitleDisplayMode(.inline)
         .onAppear { library.refresh() }
     }
 
@@ -230,9 +230,9 @@ struct OfflineSongsPage: View {
 
 /// Every album with songs here, in the online Albums grid.
 struct OfflineAlbumsPage: View {
-    @StateObject private var library = OfflineLibrary.shared
+    @AuraStateObject private var library = OfflineLibrary.shared
     /// Name or artist: the other online orders need the server's play counts and dates.
-    @AppStorage("offline_albums_by_artist") private var byArtist = false
+    @AuraAppStorage("offline_albums_by_artist") private var byArtist = false
     private let columns = [GridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)]
 
     private var albums: [OfflineAlbum] {
@@ -257,9 +257,9 @@ struct OfflineAlbumsPage: View {
         }
         .auraScrollIndicatorsHidden()
         .background(Color.themeBg)
-        .navigationTitle("albums")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .auraNavigationTitle("albums")
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Sort By", selection: $byArtist) {
@@ -277,7 +277,7 @@ struct OfflineAlbumsPage: View {
 
 /// Every artist with songs here.
 struct OfflineArtistsPage: View {
-    @StateObject private var library = OfflineLibrary.shared
+    @AuraStateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         List {
@@ -298,15 +298,15 @@ struct OfflineArtistsPage: View {
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .auraScrollIndicatorsHidden()
-        .navigationTitle("Artists")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("Artists")
+        .auraNavigationBarTitleDisplayMode(.inline)
         .onAppear { library.refresh() }
     }
 }
 
 /// The genres of the songs here, as the online list shows them.
 struct OfflineGenresPage: View {
-    @StateObject private var library = OfflineLibrary.shared
+    @AuraStateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         List {
@@ -317,7 +317,7 @@ struct OfflineGenresPage: View {
                         Spacer()
                         Text(OfflineLibraryView.count(genre.songs.count, "song"))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                     }
                 }
                 .listRowBackground(Color.clear)
@@ -328,8 +328,8 @@ struct OfflineGenresPage: View {
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .auraScrollIndicatorsHidden()
-        .navigationTitle("Genres")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("Genres")
+        .auraNavigationBarTitleDisplayMode(.inline)
         .onAppear { library.refresh() }
     }
 }
@@ -353,8 +353,8 @@ struct OfflineMixDetailView: View {
         .auraScrollContentBackgroundHidden()
         .auraScrollIndicatorsHidden()
         .background(Color.themeBg)
-        .navigationTitle(mix.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle(mix.title)
+        .auraNavigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -378,7 +378,7 @@ struct OfflinePlayButtons: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                    .background(accentColor).foregroundStyle(.white)
+                    .background(accentColor).auraForegroundStyle(.white)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.borderless)
@@ -387,7 +387,7 @@ struct OfflinePlayButtons: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                    .background(Color.primary.opacity(0.08)).foregroundStyle(.primary)
+                    .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.borderless)
@@ -403,7 +403,7 @@ struct QueueAllMenu: ViewModifier {
     @EnvironmentObject private var player: AudioPlayer
 
     func body(content: Content) -> some View {
-        content.toolbar {
+        content.auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { player.playNext(songs, name: name) } label: {
@@ -415,7 +415,7 @@ struct QueueAllMenu: ViewModifier {
                 } label: {
                     Image(systemName: "ellipsis").rotationEffect(.degrees(90))
                 }
-                .tint(.primary)
+                .auraTint(.primary)
                 .disabled(songs.isEmpty)
             }
         }
@@ -435,11 +435,11 @@ struct OfflineRow<Cover: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .auraForegroundStyle(.primary)
                     .lineLimit(1)
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -471,10 +471,10 @@ struct OfflineAlbumCard: View {
                 Text(album.name)
                     .font(.caption.weight(.medium))
                     .lineLimit(1)
-                    .foregroundStyle(.primary)
+                    .auraForegroundStyle(.primary)
                 Text(album.artist)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .lineLimit(1)
             }
             .frame(width: size)
@@ -523,7 +523,7 @@ private struct OfflinePageHeader<Cover: View>: View {
             if let subtitle {
                 Text(subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
             }
@@ -536,7 +536,7 @@ private struct OfflinePageHeader<Cover: View>: View {
                     Text(detail)
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -579,7 +579,7 @@ private extension View {
             .auraScrollContentBackgroundHidden()
             .auraScrollIndicatorsHidden()
             .background(ArtworkCanvas(coverArt: coverArt))
-            .navigationBarTitleDisplayMode(.inline)
+            .auraNavigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -679,7 +679,7 @@ struct OfflineArtistDetailView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(accentColor)
-                            .foregroundStyle(.white)
+                            .auraForegroundStyle(.white)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.borderless)
@@ -692,7 +692,7 @@ struct OfflineArtistDetailView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(Color.primary.opacity(0.08))
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.borderless)
@@ -729,7 +729,7 @@ struct OfflineArtistDetailView: View {
                 } label: {
                     Text("See All Songs")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(accentColor)
+                        .auraForegroundStyle(accentColor)
                 }
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 .listRowSeparator(.hidden)

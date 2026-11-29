@@ -29,12 +29,12 @@ struct FullScreenImageViewer: View {
         ZStack {
             Color.black
                 .opacity(backgroundOpacity)
-                .ignoresSafeArea()
+                .auraIgnoresSafeArea()
 
             ZoomableImageView(image: displayImage, isZoomed: $isZoomed) {
                 withAnimation(.easeOut(duration: 0.2)) { showsChrome.toggle() }
             }
-                .ignoresSafeArea()
+                .auraIgnoresSafeArea()
                 // Pulled down, the picture shrinks a little as it goes, like a photo in Photos.
                 .scaleEffect(1 - dragProgress * 0.25)
                 .offset(dragOffset)
@@ -77,7 +77,7 @@ struct FullScreenImageViewer: View {
         .sheet(item: $shareItems) { items in
             ShareSheet(activityItems: items.items)
         }
-        .task { await loadHiRes() }
+        .auraTask { await loadHiRes() }
     }
 
     private var chrome: some View {
@@ -127,7 +127,7 @@ struct FullScreenImageViewer: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .foregroundStyle(.white)
+        .auraForegroundStyle(.white)
     }
 
     /// Fetch a larger version of the artwork for crisp pinch-zoom detail.

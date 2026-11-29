@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct MacArtistsView: View {
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
     @State private var artists: [Artist] = []
     @State private var isLoading = false
     @State private var filter = ""
     /// The phone's key and values, so both sort the same way.
-    @AppStorage("artists_sort") private var order = "Name"
+    @AuraAppStorage("artists_sort") private var order = "Name"
 
     private let orders = ["Name", "Most Played", "Album Count"]
 
@@ -31,11 +31,11 @@ struct MacArtistsView: View {
             .buttonStyle(MacPressStyle())
             .contextMenu { MacArtistMenuItems(artist: artist) }
         }
-        .navigationTitle("Artists")
+        .auraNavigationTitle("Artists")
         // A plain filter over an already-loaded list, not a server search: the artist list
         // is small enough to hold, and filtering it is instant where a round trip is not.
         .searchable(text: $filter, placement: .toolbar, prompt: "Filter artists")
-        .task { await load() }
+        .auraTask { await load() }
     }
 
     private var sortPicker: some View {
@@ -65,8 +65,8 @@ struct MacArtistsView: View {
 
 struct MacArtistDetailView: View {
     let artist: Artist
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var albums: [Album] = []
     @State private var topSongs: [Song] = []
     @State private var preferences = MacPreferences.shared
@@ -142,8 +142,8 @@ struct MacArtistDetailView: View {
                 }
             }
         }
-        .navigationTitle(artist.name)
-        .task { await load() }
+        .auraNavigationTitle(artist.name)
+        .auraTask { await load() }
         .sheet(isPresented: $showsPhoto) {
             // Full size, as the phone's viewer: a click or Escape puts it away.
             CoverArtImage(coverArt: photo ?? artist.coverArt, size: 600, cornerRadius: 0,

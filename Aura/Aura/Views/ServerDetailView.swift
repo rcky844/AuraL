@@ -19,17 +19,17 @@ struct ServerDetailView: View {
                     Spacer()
                     TextField("Name", text: $editedName)
                         .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                 }
                 HStack {
                     Text("URL")
                     Spacer()
-                    Text(server.url).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(server.url).auraForegroundStyle(.secondary).textSelection(.enabled)
                 }
                 HStack {
                     Text("Username")
                     Spacer()
-                    Text(server.username).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(server.username).auraForegroundStyle(.secondary).textSelection(.enabled)
                 }
             }
 
@@ -60,20 +60,20 @@ struct ServerDetailView: View {
                     Text("Status")
                     Spacer()
                     Text(serverManager.isConnected ? "Online" : "Offline")
-                        .foregroundStyle(serverManager.isConnected ? .green : .red)
+                        .auraForegroundStyle(serverManager.isConnected ? .green : .red)
                 }
 
                 Button("Test Connection") {
                     Task { await serverManager.testConnection() }
                 }
-                .foregroundStyle(accentColor)
+                .auraForegroundStyle(accentColor)
             }
         }
         .endsAboveBottomChrome()
         .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
-        .navigationTitle("server details")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("server details")
+        .auraNavigationBarTitleDisplayMode(.inline)
         .onAppear {
             editedName = server.friendlyName
             editedURL = server.url

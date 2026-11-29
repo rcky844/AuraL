@@ -9,8 +9,8 @@ struct OfflineHomeView: View {
     @EnvironmentObject private var serverManager: ServerManager
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @StateObject private var library = OfflineLibrary.shared
-    @StateObject private var appSettings = AppSettings.shared
+    @AuraStateObject private var library = OfflineLibrary.shared
+    @AuraStateObject private var appSettings = AppSettings.shared
     @State private var navPath: [OfflineRoute] = []
 
     /// Section titles, as online: they name a row, they don't shout over it.
@@ -40,7 +40,7 @@ struct OfflineHomeView: View {
                             Text(title)
                                 .auraDisplay(Pad.titleSize)
                                 .dynamicTypeSize(Pad.titleType)
-                                .foregroundStyle(.primary)
+                                .auraForegroundStyle(.primary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 16)
                                 .padding(.top, Pad.titleTop)
@@ -65,7 +65,7 @@ struct OfflineHomeView: View {
                 .padding(.top, 2)
             }
             .auraScrollIndicatorsHidden()
-            .ignoresSafeArea(.container, edges: .top)
+            .auraIgnoresSafeArea(.container, edges: .top)
             .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
             .tabRootCanvas(grid: true)
             .auraToolbarHidden()
@@ -135,11 +135,11 @@ struct OfflineHomeView: View {
                                                       size: 150, cornerRadius: 10, placeholderName: item.snapshot.name)
                                     Text(item.snapshot.name)
                                         .font(.caption.weight(.medium))
-                                        .foregroundStyle(.primary)
+                                        .auraForegroundStyle(.primary)
                                         .lineLimit(1)
                                     Text("\(item.available.count) of \(item.snapshot.songCount) songs")
                                         .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .auraForegroundStyle(.secondary)
                                         .lineLimit(1)
                                 }
                                 .frame(width: 150)
@@ -183,7 +183,7 @@ struct OfflineHomeView: View {
                                                   placeholderName: artist.name, placeholderKind: .artist)
                                     Text(artist.name)
                                         .font(.caption.weight(.medium))
-                                        .foregroundStyle(.primary)
+                                        .auraForegroundStyle(.primary)
                                         .lineLimit(1)
                                 }
                                 .frame(width: Self.artistCircle)
@@ -203,7 +203,7 @@ struct OfflineHomeView: View {
     private func sectionHeader(_ title: LocalizedStringKey) -> some View {
         HStack {
             Text(title).font(Self.sectionFont)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).auraForegroundStyle(.tertiary)
             Spacer()
         }
         .padding(.horizontal)
@@ -217,7 +217,7 @@ struct OfflineHomeView: View {
                 CoverArtImage(coverArt: song.coverArt ?? song.albumId, size: 50, cornerRadius: 6, fallbackCoverArt: song.albumId)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(song.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
                 }
             }
             .frame(width: 220, alignment: .leading)
@@ -232,7 +232,7 @@ struct OfflineHomeView: View {
 /// Search as online — the title, the field, results by kind — over the songs on this iPhone.
 struct OfflineSearchView: View {
     @EnvironmentObject private var player: AudioPlayer
-    @StateObject private var library = OfflineLibrary.shared
+    @AuraStateObject private var library = OfflineLibrary.shared
     @State private var query = ""
     @State private var scrollY: CGFloat = 0
 
@@ -282,7 +282,7 @@ struct OfflineSearchView: View {
                     OfflineRow(title: genre.name, detail: OfflineLibraryView.count(genre.songs.count, "song")) {
                         Image(systemName: "guitars.fill")
                             .font(.title3)
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                             .frame(width: 56, height: 56)
                             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
                     }
@@ -302,7 +302,7 @@ struct OfflineSearchView: View {
         if songs.isEmpty {
             Text("Nothing on this iPhone matches “\(query)”.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 60)
                 .clearRow()

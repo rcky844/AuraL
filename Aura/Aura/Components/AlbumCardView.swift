@@ -26,8 +26,8 @@ struct AlbumCardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 CoverArtImage(coverArt: album.coverArt, size: size, cornerRadius: 12,
                               placeholderName: album.name, placeholderKind: .album)
-                Text(album.name).font(.caption.weight(.medium)).lineLimit(1).foregroundStyle(.primary)
-                Text(album.artist ?? String(localized: "Unknown Artist")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(album.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundStyle(.primary)
+                Text(album.artist ?? String(localized: "Unknown Artist")).font(.caption2).auraForegroundStyle(.secondary).lineLimit(1)
             }
             .frame(width: size)
             .auraLegacyShelfCard()
@@ -91,7 +91,7 @@ struct SongCardView: View {
             CoverArtImage(coverArt: song.coverArt ?? song.albumId, size: size, cornerRadius: 12,
                           fallbackCoverArt: song.albumId, placeholderName: song.title, placeholderKind: .song)
             Text(song.title).font(.caption.weight(.medium)).lineLimit(1)
-            Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption2).auraForegroundStyle(.secondary).lineLimit(1)
         }
         .frame(width: size)
         .auraLegacyShelfCard()
@@ -112,7 +112,7 @@ struct ArtistCardView: View {
             VStack(spacing: 8) {
                 CoverArtImage(coverArt: artist.coverArt, size: size, cornerRadius: size / 2,
                               placeholderName: artist.name, placeholderKind: .artist)
-                Text(artist.name).font(.caption.weight(.medium)).lineLimit(1).foregroundStyle(.primary)
+                Text(artist.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundStyle(.primary)
             }
             .frame(width: size)
             .auraLegacyShelfCard()

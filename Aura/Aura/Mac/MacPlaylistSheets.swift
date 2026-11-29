@@ -29,7 +29,7 @@ struct MacAddSongsSheet: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if searching {
                         if results.isEmpty && !isSearching {
-                            Text("No results").foregroundStyle(.secondary)
+                            Text("No results").auraForegroundStyle(.secondary)
                                 .frame(maxWidth: .infinity).padding(.top, 40)
                         }
                         ForEach(results) { row($0) }
@@ -48,7 +48,7 @@ struct MacAddSongsSheet: View {
         }
         .padding(20)
         .frame(width: 620, height: 620)
-        .task {
+        .auraTask {
             guard let server = ServerManager.shared.currentServer else { return }
             suggestions = await PlaylistSuggester.suggest(server: server, for: playlistSongs, count: 25)
         }
@@ -75,7 +75,7 @@ struct MacAddSongsSheet: View {
             } label: {
                 Image(systemName: isIn ? "checkmark.circle.fill" : "plus.circle")
                     .font(.title3)
-                    .foregroundStyle(accentColor)
+                    .auraForegroundStyle(accentColor)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 36, height: 36)
                     .contentShape(Rectangle())

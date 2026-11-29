@@ -10,7 +10,7 @@ struct MixDetailView: View {
     @State private var isSaved = false
     /// The cover's colour, once its photo is in.
     @State private var tint: UIColor?
-    @StateObject private var radarService = RadarService.shared
+    @AuraStateObject private var radarService = RadarService.shared
     /// A radar release opened on its own page.
     @State private var openedRelease: RadarRelease?
 
@@ -31,7 +31,7 @@ struct MixDetailView: View {
                     .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
             } titles: { wide in
                 Text(shown.title).font(wide ? .title.bold() : .title2.bold())
-                Text(shown.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                Text(shown.subtitle).font(.subheadline).auraForegroundStyle(.secondary)
             } controls: {
                 VStack(spacing: 12) {
                     HStack(spacing: 12) {
@@ -42,7 +42,7 @@ struct MixDetailView: View {
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(accentColor).foregroundStyle(.white)
+                                .background(accentColor).auraForegroundStyle(.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.borderless)
@@ -54,7 +54,7 @@ struct MixDetailView: View {
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(Color.primary.opacity(0.08)).foregroundStyle(.primary)
+                                .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.borderless)
@@ -110,8 +110,8 @@ struct MixDetailView: View {
         .background(TintedCanvas(tint: tint ?? PageTint.tone(spec.accent(MixCoverArt.cached(spec)))))
         .auraScrollIndicatorsHidden()
         // Title is shown under the cover already — keep the nav bar title empty to avoid a duplicate.
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationTitle("")
+        .auraNavigationBarTitleDisplayMode(.inline)
         .auraSettledNavigationDestination(item: $openedRelease) { RadarReleaseView(release: $0) }
         .refreshable {
             guard mix.kind == .radar else { return }
@@ -119,7 +119,7 @@ struct MixDetailView: View {
             await radarService.loadTrackLists()
         }
         .task(id: shown.songs.map(\.id)) { isSaved = MixGenerator.shared.isSavedAsPlaylist(shown) }
-        .task {
+        .auraTask {
             guard mix.kind == .radar else { return }
             await radarService.refreshIfNeeded()
             #if !APPSTORE_BUILD
@@ -131,7 +131,7 @@ struct MixDetailView: View {
             let art = await MixCoverArt.load(spec)
             if !Task.isCancelled { tint = PageTint.tone(spec.accent(art)) }
         }
-        .task {
+        .auraTask {
             // Warm the song-row covers so they're ready instead of loading on scroll.
             ArtworkCache.shared.prefetch(
                 coverArtIds: shown.songs.compactMap { $0.coverArt ?? $0.albumId }, pointSize: 50)

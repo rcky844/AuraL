@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// Every album, as a grid of covers. The one place the Mac's extra width pays off most
 /// obviously: where the phone shows two columns, a window shows eight.
 struct MacAlbumsView: View {
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
     @State private var albums: [Album] = []
     @State private var isLoading = false
     @State private var order = "alphabeticalByName"
@@ -54,8 +54,8 @@ struct MacAlbumsView: View {
 
 struct MacAlbumDetailView: View {
     let album: Album
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
     @State private var songs: [Song] = []
     @State private var full: AlbumWithSongs?
     /// The artist's other albums, under the songs.
@@ -103,7 +103,7 @@ struct MacAlbumDetailView: View {
                 if discs.count > 1 {
                     ForEach(discs.keys.sorted(), id: \.self) { disc in
                         Text("Disc \(disc)")
-                            .font(.headline).foregroundStyle(.secondary)
+                            .font(.headline).auraForegroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 28).padding(.top, 14)
                         songTable(discs[disc] ?? [])
@@ -135,8 +135,8 @@ struct MacAlbumDetailView: View {
         }
         // The page opens in the light of its cover, as on the iPhone.
         .background { ZStack { ArtworkCanvas(coverArt: album.coverArt, height: 640); MacFadingGrid() } }
-        .navigationTitle(album.name)
-        .task { await load() }
+        .auraNavigationTitle(album.name)
+        .auraTask { await load() }
     }
 
     private func songTable(_ part: [Song]) -> some View {
@@ -267,14 +267,14 @@ private struct MacMissingSongs: View {
                     HStack(spacing: 12) {
                         HStack(spacing: 12) {
                             Text(track.track_position.map(String.init) ?? "")
-                                .font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                                .font(.system(size: 11)).monospacedDigit().auraForegroundStyle(.secondary)
                                 .frame(width: 22, alignment: .leading)
                             Text(track.title).font(.system(size: 13)).lineLimit(1)
                             Spacer(minLength: 12)
                             Text(track.artist?.name ?? release.artist.name)
-                                .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.system(size: 12)).auraForegroundStyle(.secondary).lineLimit(1)
                             Text(track.duration.map { Duration.seconds($0).formatted(.time(pattern: .minuteSecond)) } ?? "")
-                                .font(.system(size: 12)).monospacedDigit().foregroundStyle(.secondary)
+                                .font(.system(size: 12)).monospacedDigit().auraForegroundStyle(.secondary)
                                 .frame(width: 44, alignment: .trailing)
                         }
                         .opacity(0.5)
@@ -306,14 +306,14 @@ private struct MacMissingSongs: View {
         let shown = [rest].compactMap { $0 }.first { $0.stage != .failed } ?? own
         switch shown?.stage {
         case .ready?:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(accentColor)
+            Image(systemName: "checkmark.circle.fill").auraForegroundStyle(accentColor)
         case let stage? where stage != .failed:
             FetchStepsRing(fetch: shown!, tint: accentColor).frame(width: 18, height: 18)
         default:
             Button { fetcher.get(release, track: pick) } label: {
                 Image(systemName: own?.stage == .failed ? "arrow.clockwise.circle" : "arrow.down.circle")
                     .font(.system(size: 15))
-                    .foregroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .auraForegroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     .frame(width: 32, height: 30)
                     .contentShape(Rectangle())
             }
@@ -329,7 +329,7 @@ private struct MacMissingSongs: View {
             ReleaseFetcher.shared.complete(release, missing: missing.map(SoulseekPick.Track.init), album: album.id)
         } label: {
             Label(title(of: fetch, count: missing.count), systemImage: failed ? "arrow.clockwise" : "arrow.down.circle")
-                .foregroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(accentColor))
+                .auraForegroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(accentColor))
         }
         .disabled(fetch?.isActive ?? false)
     }

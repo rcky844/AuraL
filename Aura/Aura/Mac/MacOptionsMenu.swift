@@ -6,7 +6,7 @@ struct MacOptionsMenu: View {
         Button { MacSettingsPanel.shared.isShown.toggle() } label: {
             Image(systemName: "gearshape")
                 .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
                 .frame(width: 22, height: 22)
                 .contentShape(Rectangle())
         }

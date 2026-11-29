@@ -70,13 +70,13 @@ private extension View {
 }
 
 struct MacPlaylistsView: View {
-    @StateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
     @State private var allPlaylists: [Playlist] = []
     @State private var edits = MacPlaylistEdits.shared
     @State private var isLoading = false
-    @StateObject private var settings = AppSettings.shared
+    @AuraStateObject private var settings = AppSettings.shared
     /// The phone's key, so the sort is chosen the same way on both.
-    @AppStorage("playlists_sort") private var sortOrder: PlaylistSortOrder = .recentlyChanged
+    @AuraAppStorage("playlists_sort") private var sortOrder: PlaylistSortOrder = .recentlyChanged
     /// The folder being browsed, as a name prefix ending in "/" ("" is the top).
     @State private var folder = ""
     /// The playlist being renamed; `isCreating` names a new one instead.
@@ -151,8 +151,8 @@ struct MacPlaylistsView: View {
                 }
             }
         }
-        .navigationTitle("Playlists")
-        .task { await load() }
+        .auraNavigationTitle("Playlists")
+        .auraTask { await load() }
         .onChange(of: downloadSignature, initial: true) {
             downloadedIds = PlaylistFilterContext.downloadedPlaylistIds()
         }
@@ -243,12 +243,12 @@ struct MacPlaylistsView: View {
                     .fill(.quaternary)
                     .aspectRatio(1, contentMode: .fit)
                     .overlay {
-                        Image(systemName: "folder.fill").font(.system(size: 44)).foregroundStyle(.secondary)
+                        Image(systemName: "folder.fill").font(.system(size: 44)).auraForegroundStyle(.secondary)
                     }
                     .macHoverLift()
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                    Text("\(count) playlists").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    Text("\(count) playlists").font(.system(size: 12)).auraForegroundStyle(.secondary).lineLimit(1)
                 }
             }
         }
@@ -388,9 +388,9 @@ struct MacPlaylistsView: View {
 
 struct MacPlaylistDetailView: View {
     let playlist: Playlist
-    @StateObject private var serverManager = ServerManager.shared
-    @StateObject private var player = AudioPlayer.shared
-    @StateObject private var downloads = DownloadManager.shared
+    @AuraStateObject private var serverManager = ServerManager.shared
+    @AuraStateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var downloads = DownloadManager.shared
     @State private var songs: [Song] = []
     @State private var name: String?
     @State private var comment: String?
@@ -470,8 +470,8 @@ struct MacPlaylistDetailView: View {
             }
         }
         .background { ZStack { ArtworkCanvas(coverArt: playlist.coverArt, height: 640); MacFadingGrid() } }
-        .navigationTitle(playlist.name)
-        .task { await load() }
+        .auraNavigationTitle(playlist.name)
+        .auraTask { await load() }
         .sheet(isPresented: $showAddSongs) {
             MacAddSongsSheet(playlistSongs: songs) { await add($0) }
         }
@@ -546,7 +546,7 @@ struct MacPlaylistDetailView: View {
                             Button { Task { await add(song) } } label: {
                                 Image(systemName: "plus.circle")
                                     .font(.title3)
-                                    .foregroundStyle(Color.appAccent)
+                                    .auraForegroundStyle(Color.appAccent)
                                     .frame(width: 36, height: 36)
                                     .contentShape(Rectangle())
                             }
@@ -655,7 +655,7 @@ private struct MacPlaylistSongTable: View {
     }
 
     @State private var selection = Set<Int>()
-    @StateObject private var player = AudioPlayer.shared
+    @AuraStateObject private var player = AudioPlayer.shared
 
     private var rows: [Row] { songs.enumerated().map { Row(id: $0.offset, song: $0.element) } }
 
@@ -667,23 +667,23 @@ private struct MacPlaylistSongTable: View {
             .width(34)
             TableColumn("Title") { row in
                 Text(row.song.title)
-                    .foregroundStyle(row.song.id == player.currentSong?.id ? Color.appAccent : .primary)
+                    .auraForegroundStyle(row.song.id == player.currentSong?.id ? Color.appAccent : .primary)
                     .lineLimit(1)
                     .padding(.vertical, 5)
             }
             .width(min: 180, ideal: 380)
             TableColumn("Artist") { row in
-                Text(row.song.artist ?? String(localized: "Unknown Artist")).foregroundStyle(.secondary).lineLimit(1)
+                Text(row.song.artist ?? String(localized: "Unknown Artist")).auraForegroundStyle(.secondary).lineLimit(1)
             }
             .width(min: 110, ideal: 200, max: 280)
             TableColumn("Album") { row in
-                Text(row.song.album ?? "").foregroundStyle(.secondary).lineLimit(1)
+                Text(row.song.album ?? "").auraForegroundStyle(.secondary).lineLimit(1)
             }
             .width(min: 110, ideal: 220, max: 300)
             TableColumn("Rating") { row in MacStars(song: row.song) }
                 .width(78)
             TableColumn("Time") { row in
-                Text(MacFormat.duration(row.song.duration)).monospacedDigit().foregroundStyle(.secondary)
+                Text(MacFormat.duration(row.song.duration)).monospacedDigit().auraForegroundStyle(.secondary)
             }
             .width(52)
         } rows: {

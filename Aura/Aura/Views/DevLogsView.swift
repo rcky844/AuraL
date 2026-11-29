@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DevLogsView: View {
-    @StateObject private var logger = AppLogger.shared
+    @AuraStateObject private var logger = AppLogger.shared
     @State private var showShareSheet = false
     @State private var exportURL: URL?
     @State private var filterLevel: AppLogger.LogLevel?
@@ -16,17 +16,17 @@ struct DevLogsView: View {
         List {
             if filteredEntries.isEmpty {
                 Text("No logs yet")
-                    .foregroundStyle(.secondary)
+                    .auraForegroundStyle(.secondary)
             } else {
                 ForEach(filteredEntries) { entry in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text(entry.level.rawValue)
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(levelColor(entry.level))
+                                .auraForegroundStyle(levelColor(entry.level))
                             Text(entry.timestamp, format: .dateTime.hour().minute().second().secondFraction(.fractional(2)))
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                         }
                         Text(entry.message)
                             .font(.caption)
@@ -39,9 +39,9 @@ struct DevLogsView: View {
         .endsAboveBottomChrome()
         .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
-        .navigationTitle("dev logs (\(filteredEntries.count))")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .auraNavigationTitle("dev logs (\(filteredEntries.count))")
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     // Filter section

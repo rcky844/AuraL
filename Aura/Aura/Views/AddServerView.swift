@@ -52,7 +52,7 @@ struct AddServerView: View {
                         Label {
                             Text("This server uses an unencrypted (HTTP) connection — your password and music are sent in the clear. Use HTTPS when possible.")
                         } icon: {
-                            Image(systemName: "lock.open.fill").foregroundStyle(.orange)
+                            Image(systemName: "lock.open.fill").auraForegroundStyle(.orange)
                         }
                         .font(.caption)
                     }
@@ -63,7 +63,7 @@ struct AddServerView: View {
                         HStack(spacing: 12) {
                             ProgressView()
                             Text("Testing connection…")
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                         }
                     }
                 }
@@ -74,7 +74,7 @@ struct AddServerView: View {
                             Text(error)
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.red)
+                                .auraForegroundStyle(.red)
                         }
                         .font(.callout)
                     }
@@ -82,9 +82,9 @@ struct AddServerView: View {
             }
             .auraSheet()
             .auraSettingsRowHeight()
-            .navigationTitle("add new server")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .auraNavigationTitle("add new server")
+            .auraNavigationBarTitleDisplayMode(.inline)
+            .auraToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }

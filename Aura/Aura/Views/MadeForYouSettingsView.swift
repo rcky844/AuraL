@@ -4,20 +4,20 @@ import SwiftUI
 /// long they run. Leaving the page rebuilds the shelf if anything changed.
 struct MadeForYouSettingsView: View {
     @EnvironmentObject private var serverManager: ServerManager
-    @AppStorage(MixPreferences.timeOfDayKey) private var timeOfDay = true
-    @AppStorage(MixPreferences.genreMixesKey) private var genreMixes = true
-    @AppStorage(MixPreferences.discoverKey) private var discover = true
-    @AppStorage(MixPreferences.genresKey) private var genresRaw = ""
-    @AppStorage(MixPreferences.lengthKey) private var length = 50
-    @AppStorage(MixPreferences.excludedGenresKey) private var excludedRaw = ""
-    @AppStorage(MixPreferences.moodKey(.chill)) private var chill = true
-    @AppStorage(MixPreferences.moodKey(.focus)) private var focus = true
-    @AppStorage(MixPreferences.moodKey(.feelGood)) private var feelGood = true
-    @AppStorage(MixPreferences.moodKey(.energy)) private var energy = true
+    @AuraAppStorage(MixPreferences.timeOfDayKey) private var timeOfDay = true
+    @AuraAppStorage(MixPreferences.genreMixesKey) private var genreMixes = true
+    @AuraAppStorage(MixPreferences.discoverKey) private var discover = true
+    @AuraAppStorage(MixPreferences.genresKey) private var genresRaw = ""
+    @AuraAppStorage(MixPreferences.lengthKey) private var length = 50
+    @AuraAppStorage(MixPreferences.excludedGenresKey) private var excludedRaw = ""
+    @AuraAppStorage(MixPreferences.moodKey(.chill)) private var chill = true
+    @AuraAppStorage(MixPreferences.moodKey(.focus)) private var focus = true
+    @AuraAppStorage(MixPreferences.moodKey(.feelGood)) private var feelGood = true
+    @AuraAppStorage(MixPreferences.moodKey(.energy)) private var energy = true
     @State private var serverGenres: [GenreEntry] = []
     @State private var allGenres: [String] = []
     @State private var signatureOnAppear = ""
-    @StateObject private var generator = MixGenerator.shared
+    @AuraStateObject private var generator = MixGenerator.shared
     private var accentColor: Color { AppSettings.shared.activeTheme.accentColor }
 
     private var pickedGenres: [String] {
@@ -62,7 +62,7 @@ struct MadeForYouSettingsView: View {
                         Text(genre)
                         Spacer()
                         Button { setExcluded(genre, false) } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            Image(systemName: "xmark.circle.fill").auraForegroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text("Remove"))
@@ -112,10 +112,10 @@ struct MadeForYouSettingsView: View {
         .endsAboveBottomChrome()
         .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
-        .navigationTitle("made for you")
-        .navigationBarTitleDisplayMode(.inline)
-        .tint(accentColor)
-        .task { await loadGenres() }
+        .auraNavigationTitle("made for you")
+        .auraNavigationBarTitleDisplayMode(.inline)
+        .auraTint(accentColor)
+        .auraTask { await loadGenres() }
         .onAppear { signatureOnAppear = MixPreferences.signature }
         .onDisappear {
             guard MixPreferences.signature != signatureOnAppear else { return }
@@ -135,9 +135,9 @@ struct MadeForYouSettingsView: View {
     private func row(_ name: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(name).foregroundStyle(.primary)
+                Text(name).auraForegroundStyle(.primary)
                 Spacer()
-                if selected { Image(systemName: "checkmark").foregroundStyle(accentColor) }
+                if selected { Image(systemName: "checkmark").auraForegroundStyle(accentColor) }
             }
             .contentShape(Rectangle())
         }

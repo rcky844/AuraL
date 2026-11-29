@@ -428,7 +428,7 @@ private struct AuraEmptyState<Label: View, Description: View, Actions: View>: Vi
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(32)
-        .foregroundStyle(.secondary)
+        .auraForegroundStyle(.secondary)
     }
 }
 
@@ -459,7 +459,7 @@ func auraContentUnavailable(_ title: LocalizedStringKey, systemImage: String, de
     auraContentUnavailable {
         Label(title, systemImage: systemImage)
             .font(.title2)
-            .foregroundStyle(.primary)
+            .auraForegroundStyle(.primary)
     } description: {
         if let description { description }
     } actions: {
@@ -510,7 +510,7 @@ extension View {
         if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
             LabeledContent(titleKey, value: value)
         } else {
-            AuraLabeledRow(label: Text(titleKey), content: Text(value).foregroundStyle(.secondary))
+            AuraLabeledRow(label: Text(titleKey), content: Text(value).auraForegroundStyle(.secondary))
         }
     }
 
@@ -519,7 +519,7 @@ extension View {
         if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
             LabeledContent(title, value: value)
         } else {
-            AuraLabeledRow(label: Text(title), content: Text(value).foregroundStyle(.secondary))
+            AuraLabeledRow(label: Text(title), content: Text(value).auraForegroundStyle(.secondary))
         }
     }
 
@@ -1135,7 +1135,7 @@ private final class AuraNavContext: ObservableObject {
 /// paths, so destinations registered once work with either system.
 struct AuraNavigationStack<Content: View>: View {
     @Binding private var path: AuraNavPath
-    @StateObject private var context: AuraNavContext
+    @AuraStateObject private var context: AuraNavContext
     private let content: Content
 
     init(path: Binding<AuraNavPath>, @ViewBuilder content: () -> Content) {
@@ -1670,3 +1670,298 @@ private func auraRenderUIImageOnMain<Content: View>(
     }
 }
 #endif
+
+// MARK: - iOS 13 compatibility
+
+/// SwiftUI's `@AuraStateObject` starts on iOS 14. Keeping the object in `@State` and observing
+/// it with `@ObservedObject` gives the same lifetime and the same bindings on iOS 13.
+@propertyWrapper
+struct AuraStateObject<Object: ObservableObject>: DynamicProperty {
+    private final class Box {
+        let object: Object
+        init(_ make: () -> Object) { object = make() }
+    }
+
+    @State private var box: Box
+    @ObservedObject private var observed: Object
+
+    init(wrappedValue: @autoclosure @escaping () -> Object) {
+        let box = Box(wrappedValue)
+        _box = State(initialValue: box)
+        _observed = ObservedObject(wrappedValue: box.object)
+    }
+
+    var wrappedValue: Object { observed }
+    var projectedValue: ObservedObject<Object>.Wrapper { _observed.projectedValue }
+}
+
+/// `@AuraAppStorage` starts on iOS 14. This reads and writes the same keys through `UserDefaults`
+/// and keeps a local `@State` copy so the view refreshes on change.
+@propertyWrapper
+struct AuraAppStorage<Value>: DynamicProperty {
+    @State private var value: Value
+    private let key: String
+    private let defaults: UserDefaults
+    private let read: (UserDefaults, String) -> Value?
+    private let write: (UserDefaults, String, Value) -> Void
+
+    private init(
+        key: String,
+        store: UserDefaults,
+        read: @escaping (UserDefaults, String) -> Value?,
+        write: @escaping (UserDefaults, String, Value) -> Void,
+        initial: Value
+    ) {
+        self.key = key
+        self.defaults = store
+        self.read = read
+        self.write = write
+        _value = State(initialValue: read(store, key) ?? initial)
+    }
+
+    /// String-backed enums, and `String` itself.
+    init(wrappedValue: Value, _ key: String, store: UserDefaults = .standard)
+    where Value: RawRepresentable, Value.RawValue == String {
+        self.init(
+            key: key,
+            store: store,
+            read: { defaults, key in
+                guard let raw = defaults.string(forKey: key) else { return nil }
+                return Value(rawValue: raw)
+            },
+            write: { defaults, key, value in defaults.set(value.rawValue, forKey: key) },
+            initial: wrappedValue
+        )
+    }
+
+    init(wrappedValue: Value, _ key: String, store: UserDefaults = .standard) where Value == Bool {
+        self.init(
+            key: key,
+            store: store,
+            read: { defaults, key in defaults.object(forKey: key) as? Bool },
+            write: { defaults, key, value in defaults.set(value, forKey: key) },
+            initial: wrappedValue
+        )
+    }
+
+    init(wrappedValue: Value, _ key: String, store: UserDefaults = .standard) where Value == Int {
+        self.init(
+            key: key,
+            store: store,
+            read: { defaults, key in defaults.object(forKey: key) as? Int },
+            write: { defaults, key, value in defaults.set(value, forKey: key) },
+            initial: wrappedValue
+        )
+    }
+
+    init(_ key: String, store: UserDefaults = .standard) where Value == String? {
+        self.init(
+            key: key,
+            store: store,
+            read: { defaults, key in defaults.string(forKey: key) },
+            write: { defaults, key, value in
+                if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            },
+            initial: nil
+        )
+    }
+
+    var wrappedValue: Value {
+        get { value }
+        nonmutating set {
+            value = newValue
+            write(defaults, key, newValue)
+        }
+    }
+
+    var projectedValue: Binding<Value> {
+        Binding(get: { value }, set: { wrappedValue = $0 })
+    }
+}
+
+/// `@AuraFocusState` starts on iOS 15. On older systems it is a plain bound value; focus itself
+/// is driven by UIKit where it matters, so the binding stays source-compatible.
+@propertyWrapper
+struct AuraFocusState<Value: Hashable>: DynamicProperty {
+    @State private var value: Value
+
+    init(wrappedValue: Value) { _value = State(initialValue: wrappedValue) }
+    init() where Value == Bool { _value = State(initialValue: false) }
+    init() where Value: ExpressibleByNilLiteral { _value = State(initialValue: nil) }
+
+    var wrappedValue: Value {
+        get { value }
+        nonmutating set { value = newValue }
+    }
+
+    var projectedValue: Binding<Value> { $value }
+}
+
+/// The display-mode values used at call sites, without the iOS 14 type.
+enum AuraTitleDisplayMode {
+    case automatic, inline, large
+}
+
+extension View {
+    func auraForegroundStyle<S: ShapeStyle>(_ style: S) -> some View {
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return AnyView(foregroundStyle(style))
+        } else if let color = style as? Color {
+            return AnyView(foregroundColor(color))
+        }
+        return AnyView(foregroundColor(.primary))
+    }
+
+    func auraIgnoresSafeArea(_ edges: Edge.Set = .all) -> some View {
+        if #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) {
+            return AnyView(ignoresSafeArea(edges: edges))
+        }
+        return AnyView(edgesIgnoringSafeArea(edges))
+    }
+
+    func auraNavigationTitle(_ title: LocalizedStringKey) -> some View {
+        if #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) {
+            return AnyView(navigationTitle(title))
+        }
+        return AnyView(navigationBarTitle(Text(title)))
+    }
+
+    func auraNavigationTitle(_ title: String) -> some View {
+        if #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) {
+            return AnyView(navigationTitle(Text(verbatim: title)))
+        }
+        return AnyView(navigationBarTitle(Text(verbatim: title)))
+    }
+
+    func auraNavigationTitle(_ title: Text) -> some View {
+        if #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) {
+            return AnyView(navigationTitle(title))
+        }
+        return AnyView(navigationBarTitle(title))
+    }
+
+    func auraNavigationBarTitleDisplayMode(_ mode: AuraTitleDisplayMode) -> some View {
+        #if os(iOS)
+        if #available(iOS 14.0, *) {
+            switch mode {
+            case .automatic: return AnyView(navigationBarTitleDisplayMode(.automatic))
+            case .inline: return AnyView(navigationBarTitleDisplayMode(.inline))
+            case .large: return AnyView(navigationBarTitleDisplayMode(.large))
+            }
+        }
+        #endif
+        return AnyView(self)
+    }
+
+    func auraToolbar<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) {
+            return AnyView(toolbar(content))
+        }
+        return AnyView(self)
+    }
+
+    func auraTint(_ color: Color?) -> some View {
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return AnyView(tint(color))
+        }
+        return AnyView(accentColor(color))
+    }
+
+    func auraOnOpenURL(perform action: @escaping (URL) -> Void) -> some View {
+        #if os(iOS)
+        if #available(iOS 14.0, *) {
+            return AnyView(onOpenURL(perform: action))
+        }
+        #elseif os(macOS)
+        if #available(macOS 11.0, *) {
+            return AnyView(onOpenURL(perform: action))
+        }
+        #endif
+        return AnyView(self)
+    }
+
+    func auraFocused<Value: Hashable>(_ binding: Binding<Value>) -> some View {
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return AnyView(focused(binding))
+        }
+        return AnyView(self)
+    }
+
+    func auraFocused<Value: Hashable>(_ binding: Binding<Value?>, equals value: Value) -> some View {
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return AnyView(focused(binding, equals: value))
+        }
+        return AnyView(self)
+    }
+
+    func auraAnimation(_ animation: Animation?, value: some Equatable) -> some View {
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return AnyView(self.auraAnimation(animation, value: value))
+        }
+        return AnyView(self.animation(animation))
+    }
+
+    func auraDynamicTypeSize(isPad: Bool) -> some View {
+        #if os(iOS)
+        if #available(iOS 14.0, *) {
+            return AnyView(dynamicTypeSize(
+                isPad ? .xLarge ... .accessibility5 : .xSmall ... .accessibility5
+            ))
+        }
+        #endif
+        return AnyView(self)
+    }
+
+    func auraFullScreenCover<Content: View>(
+        isPresented: Binding<Bool>,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        #if os(iOS)
+        if #available(iOS 14.0, *) {
+            return AnyView(fullScreenCover(isPresented: isPresented, onDismiss: onDismiss, content: content))
+        }
+        #endif
+        return AnyView(sheet(isPresented: isPresented, onDismiss: onDismiss, content: content))
+    }
+}
+
+private struct AuraTaskModifier: ViewModifier {
+    @State private var started = false
+    let action: () async -> Void
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            guard !started else { return }
+            started = true
+            Task { await action() }
+        }
+    }
+}
+
+extension View {
+    func auraTask(priority: TaskPriority? = nil, _ action: @escaping @Sendable () async -> Void) -> some View {
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return AnyView(task(priority: priority, action))
+        }
+        return AnyView(modifier(AuraTaskModifier(action: action)))
+    }
+}
+
+extension View {
+    /// The notice alert in the app root only needs a title, so one shim covers both
+    /// the iOS 15 alert builder and the older `Alert` value.
+    func auraNoticeAlert(_ message: String, isPresented: Binding<Bool>) -> some View {
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return AnyView(alert(Text(verbatim: message), isPresented: isPresented) {})
+        }
+        return AnyView(alert(isPresented: isPresented) { Alert(title: Text(verbatim: message)) })
+    }
+
+    func auraInteractiveDismissDisabled(_ disabled: Bool = true) -> some View {
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return AnyView(interactiveDismissDisabled(disabled))
+        }
+        return AnyView(self)
+    }
+}

@@ -26,9 +26,9 @@ struct ExternalServiceView: View {
                     .allowsHitTesting(selectedTab == 1)
             }
         }
-        .navigationTitle("slskd")
+        .auraNavigationTitle("slskd")
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        .auraNavigationBarTitleDisplayMode(.inline)
         #endif
     }
 }
@@ -126,7 +126,7 @@ struct SlskdSearchView: View {
             Section {
                 HStack(spacing: 12) {
                     Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
+                        .auraForegroundStyle(.secondary)
                     TextField("Search Soulseek...", text: $searchQuery)
                         #if os(iOS)
                         .textInputAutocapitalization(.never)
@@ -140,7 +140,7 @@ struct SlskdSearchView: View {
                             startSearch()
                         } label: {
                             Image(systemName: "arrow.right.circle.fill")
-                                .foregroundStyle(accentColor)
+                                .auraForegroundStyle(accentColor)
                         }
                     }
                 }
@@ -157,17 +157,17 @@ struct SlskdSearchView: View {
                             HStack(spacing: 10) {
                                 Image(systemName: "clock.arrow.circlepath")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .auraForegroundStyle(.secondary)
                                 Text(query)
                                     .font(.subheadline)
-                                    .foregroundStyle(.primary)
+                                    .auraForegroundStyle(.primary)
                                 Spacer()
                                 Button {
                                     removeFromHistory(query)
                                 } label: {
                                     Image(systemName: "xmark")
                                         .font(.caption2)
-                                        .foregroundStyle(.tertiary)
+                                        .auraForegroundStyle(.tertiary)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -181,7 +181,7 @@ struct SlskdSearchView: View {
                         if searchHistory.count > 1 {
                             Button("Clear") { clearHistory() }
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .auraForegroundStyle(.secondary)
                         }
                     }
                 }
@@ -195,11 +195,11 @@ struct SlskdSearchView: View {
                             ProgressView().scaleEffect(0.7)
                         } else {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.green)
+                                .auraForegroundStyle(.green)
                         }
                         Text(status)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                     }
                 }
             }
@@ -208,7 +208,7 @@ struct SlskdSearchView: View {
                 Section {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.callout)
-                        .foregroundStyle(.red)
+                        .auraForegroundStyle(.red)
                 }
             }
 
@@ -346,7 +346,7 @@ struct SlskdSearchView: View {
         .endsAboveBottomChrome()
         #endif
         .auraScrollIndicatorsHidden()
-        .task {
+        .auraTask {
             guard !initialQuery.isEmpty, searchQuery.isEmpty else { return }
             searchQuery = initialQuery
             startSearch()
@@ -395,7 +395,7 @@ struct SlskdSearchView: View {
         #else
         .background(isActive ? color.opacity(0.2) : Color.secondary.opacity(0.15))
         #endif
-        .foregroundStyle(isActive ? color : .secondary)
+        .auraForegroundStyle(isActive ? color : .secondary)
         .clipShape(Capsule())
     }
 
@@ -534,7 +534,7 @@ struct SlskdFileRow: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(badgeColor.opacity(0.15))
-                .foregroundStyle(badgeColor)
+                .auraForegroundStyle(badgeColor)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .frame(width: 44)
 
@@ -556,7 +556,7 @@ struct SlskdFileRow: View {
                     }
                 }
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
 
                 HStack(spacing: 4) {
                     Image(systemName: "person")
@@ -567,7 +567,7 @@ struct SlskdFileRow: View {
                     }
                 }
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .auraForegroundStyle(.tertiary)
             }
 
             Spacer()
@@ -580,13 +580,13 @@ struct SlskdFileRow: View {
                             .scaleEffect(0.7)
                     } else if isEnqueued {
                         Image(systemName: "arrow.down.circle.dotted")
-                            .foregroundStyle(.yellow)
+                            .auraForegroundStyle(.yellow)
                     } else if isFailed {
                         Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundStyle(.red)
+                            .auraForegroundStyle(.red)
                     } else {
                         Image(systemName: "arrow.down.circle")
-                            .foregroundStyle(accentColor)
+                            .auraForegroundStyle(accentColor)
                     }
                 }
                 .frame(width: 32, height: 32)
@@ -653,7 +653,7 @@ struct SlskdDownloadsView: View {
                         ProgressView().scaleEffect(0.8)
                         Text("Loading downloads...")
                             .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                     }
                 }
             }
@@ -662,7 +662,7 @@ struct SlskdDownloadsView: View {
                 Section {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.callout)
-                        .foregroundStyle(.red)
+                        .auraForegroundStyle(.red)
                 }
             }
 
@@ -676,7 +676,7 @@ struct SlskdDownloadsView: View {
                         Text("In Progress")
                         Spacer()
                         Text("\(inProgressTransfers.count)")
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                     }
                 }
             }
@@ -691,7 +691,7 @@ struct SlskdDownloadsView: View {
                         Text("Completed")
                         Spacer()
                         Text("\(completedTransfers.count)")
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                     }
                 }
             }
@@ -706,7 +706,7 @@ struct SlskdDownloadsView: View {
                         Text("Failed")
                         Spacer()
                         Text("\(failedTransfers.count)")
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                     }
                 }
             }
@@ -716,13 +716,13 @@ struct SlskdDownloadsView: View {
                     VStack(spacing: 12) {
                         Image(systemName: "arrow.down.circle")
                             .font(.system(size: 36))
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                         Text("No downloads yet")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .auraForegroundStyle(.secondary)
                         Text("Search for songs and download them from the Search tab.")
                             .font(.caption)
-                            .foregroundStyle(.tertiary)
+                            .auraForegroundStyle(.tertiary)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -773,7 +773,7 @@ struct SlskdDownloadsView: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(badgeColor(for: item.transfer.fileExtension).opacity(0.15))
-                .foregroundStyle(badgeColor(for: item.transfer.fileExtension))
+                .auraForegroundStyle(badgeColor(for: item.transfer.fileExtension))
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .frame(width: 44)
 
@@ -792,11 +792,11 @@ struct SlskdDownloadsView: View {
                     }
                 }
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .auraForegroundStyle(.secondary)
 
                 if state == .inProgress, let pct = item.transfer.percentComplete {
                     ProgressView(value: pct / 100.0)
-                        .tint(accentColor)
+                        .auraTint(accentColor)
                 }
             }
 
@@ -810,13 +810,13 @@ struct SlskdDownloadsView: View {
                     switch state {
                     case .completed:
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .auraForegroundStyle(.green)
                             .font(.caption)
                     case .inProgress:
                         ProgressView().scaleEffect(0.6)
                     case .failed:
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.red)
+                            .auraForegroundStyle(.red)
                             .font(.caption)
                     }
 
@@ -824,7 +824,7 @@ struct SlskdDownloadsView: View {
                         deleteTransfer(item)
                     } label: {
                         Image(systemName: "trash")
-                            .foregroundStyle(.red.opacity(0.8))
+                            .auraForegroundStyle(.red.opacity(0.8))
                             .font(.caption)
                     }
                     .buttonStyle(.plain)
