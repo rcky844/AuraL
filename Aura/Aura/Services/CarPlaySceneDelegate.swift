@@ -31,7 +31,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     nonisolated func templateWillAppear(_ aTemplate: CPTemplate, animated: Bool) {
-        auraAssumeIsolated { browser?.refreshIfShown(aTemplate) }
+        auraAssumeIsolated { self.browser?.refreshIfShown(aTemplate) }
     }
 }
 
@@ -96,11 +96,11 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
 
     // CarPlay calls its observers on the main thread.
     nonisolated func nowPlayingTemplateUpNextButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
-        auraAssumeIsolated { browser.showUpNext() }
+        auraAssumeIsolated { self.browser.showUpNext() }
     }
 
     nonisolated func nowPlayingTemplateAlbumArtistButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
-        auraAssumeIsolated { openAlbum() }
+        auraAssumeIsolated { self.openAlbum() }
     }
 
     private func openAlbum() {

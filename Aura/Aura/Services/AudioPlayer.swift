@@ -11,6 +11,26 @@ import WidgetKit
 private struct AuraActivityBox {
     let activity: Activity<MusicPlaybackAttributes>
 }
+
+@available(iOS 16.1, *)
+private func updateMusicActivity(_ activity: Activity<MusicPlaybackAttributes>,
+                                 to state: MusicPlaybackAttributes.ContentState) async {
+    if #available(iOS 16.2, *) {
+        await activity.update(ActivityContent(state: state, staleDate: nil))
+    } else {
+        await activity.update(using: state)
+    }
+}
+
+@available(iOS 16.1, *)
+private func endMusicActivity(_ activity: Activity<MusicPlaybackAttributes>,
+                              dismissalPolicy: ActivityUIDismissalPolicy) async {
+    if #available(iOS 16.2, *) {
+        await activity.end(nil, dismissalPolicy: dismissalPolicy)
+    } else {
+        await activity.end(using: nil, dismissalPolicy: dismissalPolicy)
+    }
+}
 #endif
 
 
@@ -150,7 +170,10 @@ final class AudioPlayer: ObservableObject {
         // A player made again for the same song (a retry, a quality change) starts at 1×:
         // it keeps the pitch still shown instead of dropping it until the next song.
         didSet {
-            if pitchSemitones != 0 { player?.currentItem?.audioTimePitchAlgorithm = .varispeed; player?.defaultRate = pitchRate }
+            if pitchSemitones != 0 {
+                player?.currentItem?.audioTimePitchAlgorithm = .varispeed
+                setPlayerRate(pitchRate)
+            }
             #if os(macOS)
             // Each song gets a new player: the output picked in the player bar goes with it.
             if let chosen = oldValue?.audioOutputDeviceUniqueID { macOutputDevice = chosen }
@@ -185,11 +208,20 @@ final class AudioPlayer: ObservableObject {
     /// The speed the pitch sets, passed to the Lock Screen and the car so their bar keeps time.
     private var pitchRate: Float { Float(pow(2, Double(pitchSemitones) / 12)) }
 
+    /// `defaultRate` starts on iOS 16. Below that the rate has to be set again when playback
+    /// starts, since a stopped player's `rate` must stay zero.
+    private func setPlayerRate(_ rate: Float) {
+        guard let player else { return }
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            player.defaultRate = rate
+        }
+        if player.rate != 0 { player.rate = rate }
+    }
+
     private func applyPitch() {
         guard let player else { return }
         if pitchSemitones != 0 { player.currentItem?.audioTimePitchAlgorithm = .varispeed }
-        player.defaultRate = pitchRate
-        if player.rate != 0 { player.rate = pitchRate }
+        setPlayerRate(pitchRate)
         updateNowPlayingInfo()
     }
     @Published private var timeObserver: Any?
@@ -2007,7 +2039,9 @@ final class AudioPlayer: ObservableObject {
             return
         }
         rebuildPlayerIfInterrupted()
-        player?.play(); isPlaying = true; publishPlaybackState(); updateLiveActivity()
+        player?.play()
+        if pitchSemitones != 0 { setPlayerRate(pitchRate) }
+        isPlaying = true; publishPlaybackState(); updateLiveActivity()
         confirmPlaybackStarted()
     }
 
@@ -3853,7 +3887,7 @@ final class AudioPlayer: ObservableObject {
         if #available(iOS 16.1, *) {
             Task {
                 for activity in Activity<MusicPlaybackAttributes>.activities {
-                    await activity.end(nil, dismissalPolicy: .immediate)
+                    await endMusicActivity(activity, dismissalPolicy: .immediate)
                 }
             }
         }
@@ -3913,10 +3947,7 @@ final class AudioPlayer: ObservableObject {
             coverArtURL: coverURLString
         )
 
-        Task {
-            let content = ActivityContent(state: state, staleDate: nil)
-            await activity.update(content)
-        }
+        Task { await updateMusicActivity(activity, to: state) }
         #endif
     }
 
@@ -3926,7 +3957,7 @@ final class AudioPlayer: ObservableObject {
         guard let box = currentActivitySlot as? AuraActivityBox else { return }
         let activity = box.activity
         Task {
-            await activity.end(nil, dismissalPolicy: .immediate)
+            await endMusicActivity(activity, dismissalPolicy: .immediate)
             await MainActor.run { self.currentActivitySlot = nil }
         }
         #endif

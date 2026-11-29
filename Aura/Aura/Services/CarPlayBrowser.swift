@@ -403,11 +403,13 @@ final class CarPlayBrowser {
         if #available(iOS 26.0, *) {
             CPListImageRowItem(text: nil, elements: elements(images: images, titles: titles, subtitles: subtitles),
                                allowsMultipleLines: true)
-        } else {
+        } else if #available(iOS 17.4, *) {
             CPListImageRowItem(text: "", images: images,
                                imageTitles: zip(titles, subtitles).map { pair in
                                    pair.1.map { "\(pair.0) — \($0)" } ?? pair.0
                                })
+        } else {
+            CPListImageRowItem(text: "", images: images)
         }
     }
 

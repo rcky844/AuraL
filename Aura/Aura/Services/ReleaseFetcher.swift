@@ -78,7 +78,7 @@ final class ReleaseFetcher: ObservableObject {
     private var isSettling = false
     private var tasks: [String: Task<Void, Never>] = [:]
     #if os(iOS)
-    private let activities: ReleaseFetchActivityHandling = {
+    private var activities: ReleaseFetchActivityHandling = {
         if #available(iOS 16.1, *) { return ReleaseFetchActivities() }
         return NoReleaseFetchActivities()
     }()
@@ -587,7 +587,7 @@ final class ReleaseFetcher: ObservableObject {
         change(&fetch)
         fetches[index] = fetch
         save()
-        activities.show(fetch)
+        activities.show(fetch, force: false)
     }
 
     private func save() {
@@ -757,6 +757,31 @@ private final class ReleaseFetchActivities: ReleaseFetchActivityHandling {
     /// is back on screen.
     var isAsleep = false
 
+    /// Live Activities start on iOS 16.1; `ActivityContent`, `update(_:)` and
+    /// `end(_:dismissalPolicy:)` arrive on 16.2. Keep both paths so 16.1 still gets a card
+    /// and newer systems keep the stale date and final content.
+    private func updateActivity(_ activity: Activity<ReleaseFetchAttributes>,
+                                to state: ReleaseFetchAttributes.ContentState,
+                                stale: Date?) async {
+        if #available(iOS 16.2, *) {
+            await activity.update(ActivityContent(state: state, staleDate: stale))
+        } else {
+            await activity.update(using: state)
+        }
+    }
+
+    private func endActivity(_ activity: Activity<ReleaseFetchAttributes>,
+                             state: ReleaseFetchAttributes.ContentState? = nil,
+                             stale: Date? = nil,
+                             dismissalPolicy: ActivityUIDismissalPolicy) async {
+        if #available(iOS 16.2, *) {
+            let content = state.map { ActivityContent(state: $0, staleDate: stale) }
+            await activity.end(content, dismissalPolicy: dismissalPolicy)
+        } else {
+            await activity.end(using: state, dismissalPolicy: dismissalPolicy)
+        }
+    }
+
     func show(_ fetch: ReleaseFetch, force: Bool = false) {
         guard !isAsleep else { return }
         let window = fetch.downloadWindow
@@ -774,13 +799,12 @@ private final class ReleaseFetchActivities: ReleaseFetchActivityHandling {
             .first { $0.attributes.releaseId == fetch.id && $0.activityState == .active }
         // Past its expected end with no word from the app, the card says it may be behind.
         let stale = fetch.isActive ? state.waitEnd?.addingTimeInterval(5 * 60) : nil
-        let content = ActivityContent(state: state, staleDate: stale)
         if !fetch.isActive {
             if let activity {
                 // A failure is told on the card in the app, with its retry; the Lock Screen
                 // keeps only good news, and not for long.
                 let policy: ActivityUIDismissalPolicy = fetch.stage == .ready ? .after(.now + 5 * 60) : .immediate
-                Task { await activity.end(content, dismissalPolicy: policy) }
+                Task { await self.endActivity(activity, state: state, stale: stale, dismissalPolicy: policy) }
             }
             running[fetch.id] = nil
             shown[fetch.id] = nil
@@ -788,17 +812,24 @@ private final class ReleaseFetchActivities: ReleaseFetchActivityHandling {
         }
         if let activity {
             running[fetch.id] = activity
-            Task { await activity.update(content) }
+            Task { await self.updateActivity(activity, to: state, stale: stale) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
             // The card let go while the app slept is ended but still on the Lock Screen
             // until its countdown runs out; the new one replaces it rather than joining it.
             for old in Activity<ReleaseFetchAttributes>.activities where old.attributes.releaseId == fetch.id {
-                Task { await old.end(nil, dismissalPolicy: .immediate) }
+                Task { await self.endActivity(old, dismissalPolicy: .immediate) }
             }
             let attributes = ReleaseFetchAttributes(releaseId: fetch.id, title: fetch.title,
                                                     artist: fetch.release.artist.name)
             NowPlayingSnapshot.saveAccent(.appAccent)
-            running[fetch.id] = try? Activity.request(attributes: attributes, content: content, pushType: nil)
+            let requested: Activity<ReleaseFetchAttributes>?
+            if #available(iOS 16.2, *) {
+                let content = ActivityContent(state: state, staleDate: stale)
+                requested = try? Activity.request(attributes: attributes, content: content, pushType: nil)
+            } else {
+                requested = try? Activity.request(attributes: attributes, contentState: state, pushType: nil)
+            }
+            running[fetch.id] = requested
         }
     }
 
@@ -811,12 +842,12 @@ private final class ReleaseFetchActivities: ReleaseFetchActivityHandling {
         let until = max(shown[fetch.id]?.state.waitEnd ?? .now, .now).addingTimeInterval(5 * 60)
         running[fetch.id] = nil
         shown[fetch.id] = nil
-        Task { await activity.end(nil, dismissalPolicy: .after(until)) }
+        Task { await self.endActivity(activity, dismissalPolicy: .after(until)) }
     }
 
     func endAll(except kept: Set<String>) {
         for activity in Activity<ReleaseFetchAttributes>.activities where !kept.contains(activity.attributes.releaseId) {
-            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+            Task { await self.endActivity(activity, dismissalPolicy: .immediate) }
         }
     }
 
@@ -825,7 +856,7 @@ private final class ReleaseFetchActivities: ReleaseFetchActivityHandling {
         running[id] = nil
         shown[id] = nil
         guard let activity else { return }
-        Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        Task { await self.endActivity(activity, dismissalPolicy: .immediate) }
     }
 }
 

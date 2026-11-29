@@ -149,7 +149,13 @@ final class SongLinkService: ObservableObject {
     // MARK: - Resolution
 
     private func fetchLinksInternal(title: String, artist: String) async -> SongLinks? {
-        let country = Locale.current.region?.identifier ?? "US"
+        // `NSLocale.regionCode` is iOS 17+; older systems use the country-code key.
+        let country: String
+        if #available(iOS 17.0, *) {
+            country = (Locale.current as NSLocale).regionCode ?? "US"
+        } else {
+            country = ((Locale.current as NSLocale).object(forKey: .countryCode) as? String) ?? "US"
+        }
 
         // Both catalogue searches are independent and key-less — run them together.
         async let itunesSearch = searchITunes(title: title, artist: artist, country: country)

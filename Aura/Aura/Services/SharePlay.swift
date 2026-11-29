@@ -21,9 +21,9 @@ struct ListenTogether: GroupActivity {
 }
 
 #if !os(tvOS)
-/// What the share sheet offers: SharePlay with whoever is picked. `Transferable` and the
-/// group-activity representation need iOS 16; iOS 15 shares `ListenTogether` through UIKit.
-@available(iOS 16.0, *)
+/// What the share sheet offers: SharePlay with whoever is picked. The group-activity
+/// representation needs iOS 17; older systems share `ListenTogether` through UIKit.
+@available(iOS 17.0, *)
 struct ListenTogetherInvite: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         GroupActivityTransferRepresentation { _ in
