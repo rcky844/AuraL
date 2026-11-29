@@ -190,8 +190,32 @@ struct LibraryCategoriesEditor: View {
     @Environment(\.appAccentColor) private var accentColor
     @StateObject private var appSettings = AppSettings.shared
 
+    private struct AvailableRow: Identifiable {
+        let id: String
+        let category: LibraryCategory
+    }
+
     var disabledCategories: [LibraryCategory] {
         LibraryCategory.allCases.filter { !appSettings.enabledLibraryCategories.contains($0) }
+    }
+
+    /// A category moving out of "Available" used to keep that section's row identity, so it
+    /// arrived in "Enabled" without the reorder control. A separate identity rebuilds it.
+    private var availableRows: [AvailableRow] {
+        disabledCategories.map { AvailableRow(id: "available-\($0.id)", category: $0) }
+    }
+
+    /// The row's add/remove icon. An editing List takes a row's `Button` taps for itself,
+    /// which left reorder working but made these controls dead. A tap directly on the
+    /// shaped icon keeps the same look and still leaves the row's drag handle alone.
+    private func categoryActionIcon(_ name: String, color: Color,
+                                    action: @escaping () -> Void) -> some View {
+        Image(systemName: name)
+            .foregroundStyle(color)
+            .frame(width: 30, height: 30)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
+            .accessibilityAddTraits(.isButton)
     }
 
     var body: some View {
@@ -204,12 +228,9 @@ struct LibraryCategoriesEditor: View {
                             .frame(width: 28)
                         Text(LocalizedStringKey(category.rawValue))
                         Spacer()
-                        Button {
+                        categoryActionIcon("minus.circle.fill", color: .red) {
                             appSettings.enabledLibraryCategories.removeAll { $0 == category }
                             appSettings.save()
-                        } label: {
-                            Image(systemName: "minus.circle.fill")
-                                .foregroundStyle(.red)
                         }
                     }
                 }
@@ -221,7 +242,8 @@ struct LibraryCategoriesEditor: View {
 
             if !disabledCategories.isEmpty {
                 Section("Available") {
-                    ForEach(disabledCategories) { category in
+                    ForEach(availableRows) { row in
+                        let category = row.category
                         HStack {
                             Image(systemName: category.icon)
                                 .foregroundStyle(.secondary)
@@ -229,12 +251,9 @@ struct LibraryCategoriesEditor: View {
                             Text(LocalizedStringKey(category.rawValue))
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            Button {
+                            categoryActionIcon("plus.circle.fill", color: accentColor) {
                                 appSettings.enabledLibraryCategories.append(category)
                                 appSettings.save()
-                            } label: {
-                                Image(systemName: "plus.circle.fill")
-                                    .foregroundStyle(accentColor)
                             }
                         }
                     }
