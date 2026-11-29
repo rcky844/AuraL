@@ -169,6 +169,7 @@ private struct MarqueeGeometryChange<Value: Equatable, Content: View>: View {
                 }
             }
             .onPreferenceChange(MarqueeGeometryPreference<Value>.self) { newValue in
+                guard let newValue else { return }
                 guard newValue != last else { return }
                 action(last ?? newValue, newValue)
                 last = newValue

@@ -797,6 +797,7 @@ private struct AuraGeometryChange<Value: Equatable, Content: View>: View {
                 }
             }
             .onPreferenceChange(AuraGeometryPreference<Value>.self) { newValue in
+                guard let newValue else { return }
                 guard newValue != last else { return }
                 action(last ?? newValue, newValue)
                 last = newValue
