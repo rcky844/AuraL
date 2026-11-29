@@ -143,13 +143,20 @@ private struct ScrollEnter: ViewModifier {
             .offset(y: applied ? 0 : (1 - shown) * 12)
             .environment(\.scrollEnterApplied, true)
             .auraOnGeometryChange(for: CGFloat.self) { proxy in
-                let frame = proxy.frame(in: .global)
-                let screen = UIScreen.main.bounds.height
-                guard frame.height > 0 else { return 1 }
-                let fromTop = frame.maxY / frame.height
-                let fromBottom = (screen - frame.minY) / frame.height
-                // Quantised, so a row deep in the screen never re-renders as it scrolls.
-                return (min(max(min(fromTop, fromBottom), 0), 1) * 20).rounded() / 20
+                // iOS 15's geometry fallback writes this value back into `shown`, which moves
+                // the row and re-reads its frame. After repeated scrolls that loop can lock
+                // the whole page. Keep rows settled there; newer systems keep the entrance.
+                if #available(iOS 16.0, *) {
+                    let frame = proxy.frame(in: .global)
+                    let screen = UIScreen.main.bounds.height
+                    guard frame.height > 0 else { return 1 }
+                    let fromTop = frame.maxY / frame.height
+                    let fromBottom = (screen - frame.minY) / frame.height
+                    // Quantised, so a row deep in the screen never re-renders as it scrolls.
+                    return (min(max(min(fromTop, fromBottom), 0), 1) * 20).rounded() / 20
+                } else {
+                    return 1
+                }
             } action: { if !applied { shown = $0 } }
         #else
         content

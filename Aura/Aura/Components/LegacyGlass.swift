@@ -652,14 +652,20 @@ extension View {
         }
     }
 
-    /// Disabling a scroll view starts on iOS 16; below that, block hit testing instead.
+    /// Disabling a scroll view starts on iOS 16. iOS 15 keeps the scroll view live:
+    /// the only call sites are short nested shelves and forms, where a little scrolling
+    /// is harmless, and touching the backing `UIScrollView` proved able to freeze Home.
     @ViewBuilder
     func auraScrollDisabled(_ disabled: Bool) -> some View {
+        #if os(iOS)
         if #available(iOS 16.0, *) {
             scrollDisabled(disabled)
         } else {
-            allowsHitTesting(!disabled)
+            self
         }
+        #else
+        scrollDisabled(disabled)
+        #endif
     }
 
     /// Repeatedly firing a pressed button starts on iOS 17.
@@ -897,17 +903,20 @@ private struct AuraGeometryChange<Value: Equatable, Content: View>: View {
     let transform: (GeometryProxy) -> Value
     let action: (Value, Value) -> Void
     @State private var last: Value?
+    /// One id per reader. Otherwise every CGFloat geometry reader in a view shares a
+    /// preference key, and a nested reader can overwrite the value its parent is waiting for.
+    @State private var id = UUID()
 
     var body: some View {
         content
             .background {
                 GeometryReader { geometry in
                     Color.clear.preference(key: AuraGeometryPreference<Value>.self,
-                                           value: transform(geometry))
+                                           value: [id: transform(geometry)])
                 }
             }
             .onPreferenceChange(AuraGeometryPreference<Value>.self) { newValue in
-                guard let newValue else { return }
+                guard let newValue = newValue[id] else { return }
                 guard newValue != last else { return }
                 action(last ?? newValue, newValue)
                 last = newValue
@@ -916,9 +925,9 @@ private struct AuraGeometryChange<Value: Equatable, Content: View>: View {
 }
 
 private struct AuraGeometryPreference<Value: Equatable>: PreferenceKey {
-    static var defaultValue: Value? { nil }
-    static func reduce(value: inout Value?, nextValue: () -> Value?) {
-        if let next = nextValue() { value = next }
+    static var defaultValue: [UUID: Value] { [:] }
+    static func reduce(value: inout [UUID: Value], nextValue: () -> [UUID: Value]) {
+        value.merge(nextValue()) { _, new in new }
     }
 }
 
