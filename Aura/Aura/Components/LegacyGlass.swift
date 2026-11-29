@@ -1406,8 +1406,12 @@ struct AuraRegexMatch {
         self.captures = captures
     }
 
+    /// Captures are numbered the way Swift Regex numbers them: 1 is the first group.
+    /// The stored array is zero-based, and an absent group reads empty instead of trapping.
     subscript(index: Int) -> Substring {
-        captures[index]
+        let capture = index - 1
+        guard captures.indices.contains(capture) else { return "" }
+        return captures[capture]
     }
 }
 
