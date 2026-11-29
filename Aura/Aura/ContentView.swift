@@ -26,7 +26,21 @@ struct ContentView: View {
             }
         }
         // Online and offline alike, and at launch as well as on coming back to the front.
-        .sheet(isPresented: SupportPrompt.shared.isShownBinding) { SupportCard() }
+        .sheet(isPresented: Binding(
+            get: { SupportPrompt.shared.isShown && !audioPlayer.isShowingNowPlaying },
+            set: { if !$0 { SupportPrompt.shared.isShown = false } }
+        )) { SupportCard() }
+        // One owner for the player cover: switching between the online and offline trees
+        // below must not orphan a presented full-screen cover on iOS 15.
+        .fullScreenCover(isPresented: Binding(
+            get: { audioPlayer.isShowingNowPlaying },
+            set: { audioPlayer.isShowingNowPlaying = $0 }
+        ), onDismiss: {
+            handlePostDismissNavigation()
+        }) {
+            NowPlayingView()
+                .duoPreview()
+        }
         .auraOnChange(of: scenePhase, initial: true) { _, phase in
             // A rating prompt that came due while the app was in the background.
             guard phase == .active else { return }
@@ -40,14 +54,25 @@ struct ContentView: View {
     /// hardware keyboard only the shortcuts bar shows, a strip that may never send its
     /// hide, and the mini player hidden for it stayed hidden.
     private static func coversContent(_ note: Notification) -> Bool {
-        guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return true }
+        // A strip with no usable frame must not hide the mini player indefinitely: iOS 15
+        // can send that for the hardware keyboard's shortcut bar and never send a hide.
+        guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return false }
         return frame.height > 120
     }
 
     /// Room left above the tab bar for what floats over the tabs. On an iPhone Duo the tab
     /// bar sits in the side column, by the status bar, so there is none to clear there: the
     /// mini player dips into the bottom inset to end level with the side tab bar's foot.
-    private var tabBarGap: CGFloat { BottomChrome.isPad ? 0 : tabBarBeside ? -10 : 57 }
+    private var tabBarGap: CGFloat {
+        // iPadOS 15 uses the same bottom tab bar as the phone. The old `isPad ? 0`
+        // assumption put the mini player on top of it; only newer systems keep the
+        // revised chrome where the foot of the screen holds just the player.
+        if #available(iOS 16.0, *) {
+            return BottomChrome.isPad ? 0 : tabBarBeside ? -10 : 57
+        } else {
+            return tabBarBeside ? -10 : 57
+        }
+    }
     /// Read from the layout, not the window: at launch the window has no insets yet, and a
     /// value read once then kept the phone's gap until something else redrew the bars.
     @State private var tabBarBeside = false
@@ -89,8 +114,15 @@ struct ContentView: View {
             }
             .tint(appSettings.activeTheme.accentColor)
             // Eased, with a little give, so lists ride up and down with the cards instead of jumping.
+            // iOS 15 cannot animate that inset safely: `ListEndSpacer` reads it while the page
+            // is being measured, so every spring step becomes another layout pass. Set it at
+            // once there; newer systems keep the spring.
             .auraOnChange(of: fetchCardInset, initial: true) { _, inset in
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { BottomChrome.shared.cardInset = inset }
+                if #available(iOS 16.0, *) {
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { BottomChrome.shared.cardInset = inset }
+                } else {
+                    BottomChrome.shared.cardInset = inset
+                }
             }
             .auraOnGeometryChange(for: Bool.self) { $0.safeAreaInsets.leading > 0 || $0.safeAreaInsets.trailing > 0 } action: {
                 tabBarBeside = $0
@@ -137,15 +169,6 @@ struct ContentView: View {
         // the top safe area, so an inset here would do nothing.
         .overlay(alignment: .top) {
             ConnectionBanner()
-        }
-        .fullScreenCover(isPresented: Binding(
-            get: { audioPlayer.isShowingNowPlaying },
-            set: { audioPlayer.isShowingNowPlaying = $0 }
-        ), onDismiss: {
-            handlePostDismissNavigation()
-        }) {
-            NowPlayingView()
-                .duoPreview()
         }
         .sheet(isPresented: $showDownloadManager) {
             AuraPlainNavigationStack {
@@ -210,6 +233,12 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             withAnimation(.easeOut(duration: 0.25)) { keyboardVisible = false }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+            withAnimation(.easeOut(duration: 0.25)) { keyboardVisible = Self.coversContent(note) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.25)) { keyboardVisible = false }
+        }
     }
 
     /// Offline, the same app: the same tabs in the same order, each showing what this
@@ -250,15 +279,6 @@ struct ContentView: View {
 
             ToastOverlay()
         }
-        .fullScreenCover(isPresented: Binding(
-            get: { audioPlayer.isShowingNowPlaying },
-            set: { audioPlayer.isShowingNowPlaying = $0 }
-        ), onDismiss: {
-            handlePostDismissNavigation()
-        }) {
-            NowPlayingView()
-                .duoPreview()
-        }
         // Now Playing's links open in the tab that holds them, as online.
         .auraOnChange(of: audioPlayer.pendingArtistId) { _, newId in
             if newId != nil { switchToLibraryTab() }
@@ -287,6 +307,12 @@ struct ContentView: View {
             withAnimation(.easeOut(duration: 0.25)) { keyboardVisible = Self.coversContent(note) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.25)) { keyboardVisible = false }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+            withAnimation(.easeOut(duration: 0.25)) { keyboardVisible = Self.coversContent(note) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
             withAnimation(.easeOut(duration: 0.25)) { keyboardVisible = false }
         }
     }

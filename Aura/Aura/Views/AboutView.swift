@@ -335,6 +335,9 @@ struct AboutView: View {
             #if APPSTORE_BUILD
             guard await Storefront.current?.countryCode == "USA" else { return }
             #endif
+            // The sheet can become due while the full-screen player is opening; asking
+            // over it on iOS 15 can leave both presentations fighting for the window.
+            guard !AudioPlayer.shared.isShowingNowPlaying else { return }
             isShown = true
         }
     }

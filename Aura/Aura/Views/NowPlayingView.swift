@@ -129,6 +129,27 @@ struct NowPlayingView: View {
             .first?.windows.first(where: { $0.isKeyWindow })?.safeAreaInsets.bottom) ?? 34
     }
 
+    @ViewBuilder
+    private var legacyCloseControl: some View {
+        if #available(iOS 16.0, *) {
+            EmptyView()
+        } else {
+            Button {
+                player.isShowingNowPlaying = false
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Color.black.opacity(0.42)))
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 18)
+            .padding(.top, max(safeTop - 10, 8))
+            .accessibilityLabel("Close player")
+        }
+    }
+
     var body: some View {
         AuraPlainNavigationStack {
             GeometryReader { geo in
@@ -174,6 +195,9 @@ struct NowPlayingView: View {
                 }
             }
             .ignoresSafeArea()
+            // The full-screen player is normally swiped away. On iOS 15 that drag can be
+            // swallowed by the navigation controller, so give it a real escape hatch.
+            .overlay(alignment: .topLeading) { legacyCloseControl }
             .auraToolbarHidden()
             .modifier(AuraToolbarBackground(style: .clear, visibility: .hidden))
             .gesture(
