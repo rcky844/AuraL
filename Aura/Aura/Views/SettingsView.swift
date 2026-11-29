@@ -1504,8 +1504,16 @@ private struct AuraSettingOptionList<Value: Hashable>: View {
         .listStyle(.insetGrouped)
         .auraSettingsRowHeight()
         .auraScrollContentBackgroundHidden()
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+        // iPadOS 15 reflects the visible navigation title as the window title in the app
+        // switcher. A principal toolbar item keeps the same inline title on this page
+        // without renaming the app there.
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+            }
+        }
     }
 }
 
