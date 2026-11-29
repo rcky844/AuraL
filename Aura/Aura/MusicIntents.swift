@@ -70,14 +70,10 @@ struct FavoriteIntent: LiveActivityIntent {
 // Kept out of the widget target, which uses the LiveActivityIntents above.
 #if !WIDGET_EXTENSION
 
-// Every playback intent below conforms to `AudioPlaybackIntent` rather than plain
-// `AppIntent`.
-//
-// That protocol is the contract that lets an intent run in the background AND take the
-// audio session. A plain `AppIntent` is allowed to run but has no standing to start or
-// resume audio, so "Play Aura" with the app closed was at best unreliable.
-// `AudioStartingIntent` is its stricter form, for the one intent here that begins playback
-// from nothing.
+// The intents that start audio from cold use `AudioStartingIntent`, the iOS 16 form of
+// the audio intent protocol. The controls that only alter existing playback use plain
+// `AppIntent`: `AudioPlaybackIntent` is iOS 17-only, and the single app shortcut provider
+// must expose every phrase from iOS 16 onward.
 //
 // `openAppWhenRun` stays false throughout: bringing the app to the front to press play is
 // exactly what asking out loud was meant to avoid.
@@ -94,8 +90,8 @@ struct SiriPlayIntent: AudioStartingIntent {
     }
 }
 
-@available(iOS 17.0, *)
-struct SiriPlayPauseIntent: AudioPlaybackIntent {
+@available(iOS 16.0, *)
+struct SiriPlayPauseIntent: AppIntent {
     static var title: LocalizedStringResource = "Play or Pause"
     static var description = IntentDescription("Toggles playback in Aura.")
     static var openAppWhenRun = false
@@ -105,8 +101,8 @@ struct SiriPlayPauseIntent: AudioPlaybackIntent {
     }
 }
 
-@available(iOS 17.0, *)
-struct SiriNextTrackIntent: AudioPlaybackIntent {
+@available(iOS 16.0, *)
+struct SiriNextTrackIntent: AppIntent {
     static var title: LocalizedStringResource = "Next Track"
     static var description = IntentDescription("Skips to the next track in Aura.")
     static var openAppWhenRun = false
@@ -116,8 +112,8 @@ struct SiriNextTrackIntent: AudioPlaybackIntent {
     }
 }
 
-@available(iOS 17.0, *)
-struct SiriPreviousTrackIntent: AudioPlaybackIntent {
+@available(iOS 16.0, *)
+struct SiriPreviousTrackIntent: AppIntent {
     static var title: LocalizedStringResource = "Previous Track"
     static var description = IntentDescription("Goes to the previous track in Aura.")
     static var openAppWhenRun = false
@@ -127,8 +123,8 @@ struct SiriPreviousTrackIntent: AudioPlaybackIntent {
     }
 }
 
-@available(iOS 17.0, *)
-struct SiriShuffleIntent: AudioPlaybackIntent {
+@available(iOS 16.0, *)
+struct SiriShuffleIntent: AppIntent {
     static var title: LocalizedStringResource = "Shuffle"
     static var description = IntentDescription("Toggles shuffle in Aura.")
     static var openAppWhenRun = false
@@ -138,8 +134,8 @@ struct SiriShuffleIntent: AudioPlaybackIntent {
     }
 }
 
-@available(iOS 17.0, *)
-struct SiriRepeatIntent: AudioPlaybackIntent {
+@available(iOS 16.0, *)
+struct SiriRepeatIntent: AppIntent {
     static var title: LocalizedStringResource = "Repeat"
     static var description = IntentDescription("Cycles repeat in Aura: off, all, then one.")
     static var openAppWhenRun = false
@@ -181,121 +177,112 @@ struct SiriFavouriteIntent: AppIntent {
     }
 }
 
-/// App Shortcuts arrived in iOS 16. Every phrase is added as soon as the intent behind it
-/// can run: audio starting on iOS 16, playback control on iOS 17.
+/// App Shortcuts arrived in iOS 16, and the metadata extractor allows only one provider
+/// with a literal list of `AppShortcut(...)` calls. The playback controls use the iOS 16
+/// `AppIntent` conformance so every shortcut here is available from the same OS.
 @available(iOS 16.0, *)
 struct AuraAppShortcuts: AppShortcutsProvider {
+    @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
-        var shortcuts: [AppShortcut] = [
-            AppShortcut(
-                intent: SiriFavouriteIntent(),
-                phrases: [
-                    "Favourite this in \(.applicationName)",
-                    "Favorite this song in \(.applicationName)",
-                    "Like this in \(.applicationName)"
-                ],
-                shortTitle: "Favourite",
-                systemImageName: "heart.fill"
-            )
-        ]
-
-        shortcuts.append(contentsOf: [
-            AppShortcut(
-                intent: SiriPlayIntent(),
-                phrases: [
-                    "Play \(.applicationName)",
-                    "Play music on \(.applicationName)",
-                    "Start \(.applicationName)"
-                ],
-                shortTitle: "Play",
-                systemImageName: "play.fill"
-            ),
-            // A spoken phrase resolves its parameter only against the values supplied
-            // beforehand, which is why playlists and recent albums work by voice while
-            // the library at large does not.
-            AppShortcut(
-                intent: PlayPlaylistIntent(),
-                phrases: [
-                    "Play \(\.$playlist) in \(.applicationName)",
-                    "Play the \(\.$playlist) playlist in \(.applicationName)"
-                ],
-                shortTitle: "Play Playlist",
-                systemImageName: "music.note.list"
-            ),
-            AppShortcut(
-                intent: PlayAlbumIntent(),
-                phrases: [
-                    "Play the album \(\.$album) in \(.applicationName)",
-                    "Play \(\.$album) album in \(.applicationName)"
-                ],
-                shortTitle: "Play Album",
-                systemImageName: "square.stack"
-            ),
-            AppShortcut(
-                intent: SiriPlayFavouritesIntent(),
-                phrases: [
-                    "Play my favourites in \(.applicationName)",
-                    "Play my favorites in \(.applicationName)",
-                    "Shuffle my favourites in \(.applicationName)",
-                    "Shuffle my favorites in \(.applicationName)"
-                ],
-                shortTitle: "Favourites",
-                systemImageName: "heart.circle.fill"
-            )
-        ])
-
-        if #available(iOS 17.0, *) {
-            shortcuts.append(contentsOf: [
-                AppShortcut(
-                    intent: SiriPlayPauseIntent(),
-                    phrases: [
-                        "Play or pause \(.applicationName)",
-                        "Pause \(.applicationName)",
-                        "Resume \(.applicationName)"
-                    ],
-                    shortTitle: "Play / Pause",
-                    systemImageName: "playpause.fill"
-                ),
-                AppShortcut(
-                    intent: SiriNextTrackIntent(),
-                    phrases: [
-                        "Skip in \(.applicationName)",
-                        "Next track in \(.applicationName)",
-                        "Play the next song in \(.applicationName)"
-                    ],
-                    shortTitle: "Next Track",
-                    systemImageName: "forward.fill"
-                ),
-                AppShortcut(
-                    intent: SiriPreviousTrackIntent(),
-                    phrases: [
-                        "Previous track in \(.applicationName)",
-                        "Go back a track in \(.applicationName)"
-                    ],
-                    shortTitle: "Previous Track",
-                    systemImageName: "backward.fill"
-                ),
-                AppShortcut(
-                    intent: SiriShuffleIntent(),
-                    phrases: [
-                        "Shuffle \(.applicationName)",
-                        "Toggle shuffle in \(.applicationName)"
-                    ],
-                    shortTitle: "Shuffle",
-                    systemImageName: "shuffle"
-                ),
-                AppShortcut(
-                    intent: SiriRepeatIntent(),
-                    phrases: [
-                        "Repeat in \(.applicationName)",
-                        "Change repeat in \(.applicationName)"
-                    ],
-                    shortTitle: "Repeat",
-                    systemImageName: "repeat"
-                )
-            ])
-        }
-        return shortcuts
+        AppShortcut(
+            intent: SiriFavouriteIntent(),
+            phrases: [
+                "Favourite this in \(.applicationName)",
+                "Favorite this song in \(.applicationName)",
+                "Like this in \(.applicationName)"
+            ],
+            shortTitle: "Favourite",
+            systemImageName: "heart.fill"
+        )
+        AppShortcut(
+            intent: SiriPlayIntent(),
+            phrases: [
+                "Play \(.applicationName)",
+                "Play music on \(.applicationName)",
+                "Start \(.applicationName)"
+            ],
+            shortTitle: "Play",
+            systemImageName: "play.fill"
+        )
+        // A spoken phrase resolves its parameter only against the values supplied
+        // beforehand, which is why playlists and recent albums work by voice while
+        // the library at large does not.
+        AppShortcut(
+            intent: PlayPlaylistIntent(),
+            phrases: [
+                "Play \(\.$playlist) in \(.applicationName)",
+                "Play the \(\.$playlist) playlist in \(.applicationName)"
+            ],
+            shortTitle: "Play Playlist",
+            systemImageName: "music.note.list"
+        )
+        AppShortcut(
+            intent: PlayAlbumIntent(),
+            phrases: [
+                "Play the album \(\.$album) in \(.applicationName)",
+                "Play \(\.$album) album in \(.applicationName)"
+            ],
+            shortTitle: "Play Album",
+            systemImageName: "square.stack"
+        )
+        AppShortcut(
+            intent: SiriPlayFavouritesIntent(),
+            phrases: [
+                "Play my favourites in \(.applicationName)",
+                "Play my favorites in \(.applicationName)",
+                "Shuffle my favourites in \(.applicationName)",
+                "Shuffle my favorites in \(.applicationName)"
+            ],
+            shortTitle: "Favourites",
+            systemImageName: "heart.circle.fill"
+        )
+        AppShortcut(
+            intent: SiriPlayPauseIntent(),
+            phrases: [
+                "Play or pause \(.applicationName)",
+                "Pause \(.applicationName)",
+                "Resume \(.applicationName)"
+            ],
+            shortTitle: "Play / Pause",
+            systemImageName: "playpause.fill"
+        )
+        AppShortcut(
+            intent: SiriNextTrackIntent(),
+            phrases: [
+                "Skip in \(.applicationName)",
+                "Next track in \(.applicationName)",
+                "Play the next song in \(.applicationName)"
+            ],
+            shortTitle: "Next Track",
+            systemImageName: "forward.fill"
+        )
+        AppShortcut(
+            intent: SiriPreviousTrackIntent(),
+            phrases: [
+                "Previous track in \(.applicationName)",
+                "Go back a track in \(.applicationName)"
+            ],
+            shortTitle: "Previous Track",
+            systemImageName: "backward.fill"
+        )
+        AppShortcut(
+            intent: SiriShuffleIntent(),
+            phrases: [
+                "Shuffle \(.applicationName)",
+                "Toggle shuffle in \(.applicationName)"
+            ],
+            shortTitle: "Shuffle",
+            systemImageName: "shuffle"
+        )
+        AppShortcut(
+            intent: SiriRepeatIntent(),
+            phrases: [
+                "Repeat in \(.applicationName)",
+                "Change repeat in \(.applicationName)"
+            ],
+            shortTitle: "Repeat",
+            systemImageName: "repeat"
+        )
     }
 }
 
