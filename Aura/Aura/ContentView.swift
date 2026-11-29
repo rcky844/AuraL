@@ -1,5 +1,34 @@
 import SwiftUI
 
+/// iOS 16+ can report the tab bar's real height; iOS 15 must not install another geometry
+/// reader here because the measured inset would feed straight back into the mini player's
+/// layout. Both readers are no-ops there, leaving the old 49 + 8 fallback gap in place.
+private extension View {
+    @ViewBuilder
+    func readTabBottomInset(_ inset: Binding<CGFloat?>) -> some View {
+        if #available(iOS 16.0, *) {
+            self.onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { value in
+                guard inset.wrappedValue.map({ abs($0 - value) > 0.5 }) ?? true else { return }
+                inset.wrappedValue = value
+            }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func readWindowBottomInset(_ inset: Binding<CGFloat?>) -> some View {
+        if #available(iOS 16.0, *) {
+            self.onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { value in
+                guard inset.wrappedValue.map({ abs($0 - value) > 0.5 }) ?? true else { return }
+                inset.wrappedValue = value
+            }
+        } else {
+            self
+        }
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject private var serverManager: ServerManager
     @EnvironmentObject private var audioPlayer: AudioPlayer
@@ -68,14 +97,29 @@ struct ContentView: View {
         // assumption put the mini player on top of it; only newer systems keep the
         // revised chrome where the foot of the screen holds just the player.
         if #available(iOS 16.0, *) {
-            return BottomChrome.isPad ? 0 : tabBarBeside ? -10 : 57
+            // A fixed 57 sat on the toolbar's top edge on short phones. Read the tab's
+            // inset and subtract the window's own inset to get the real bar height.
+            return BottomChrome.isPad ? 0 : tabBarBeside ? -10 : measuredTabBarHeight + 8
         } else {
+            // iOS 15 must not install another geometry reader here: the measured inset
+            // feeds straight back into the mini player's layout. 49 + 8 is the same
+            // gap the reader falls back to before it has a measurement.
             return tabBarBeside ? -10 : 57
         }
     }
+    /// The tab's bottom inset includes the home indicator; the window's one is just the
+    /// indicator, so their difference is the tab bar itself.
+    private var measuredTabBarHeight: CGFloat {
+        guard let tab = tabBottomInset, let window = windowBottomInset else { return 49 }
+        let bar = tab - window
+        return bar > 0 ? bar : 49
+    }
+
     /// Read from the layout, not the window: at launch the window has no insets yet, and a
     /// value read once then kept the phone's gap until something else redrew the bars.
     @State private var tabBarBeside = false
+    @State private var tabBottomInset: CGFloat?
+    @State private var windowBottomInset: CGFloat?
 
     /// A tap on the tab already open sets it again: on Search that empties the field, as
     /// the other tabs go back to their first page.
@@ -98,14 +142,14 @@ struct ContentView: View {
                     TabView(selection: tabSelection) {
                         ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
                             Tab(tab.title, systemImage: tab.icon, value: index, role: tab.role?.native) {
-                                tabContent(for: tab)
+                                tabContent(for: tab).readTabBottomInset($tabBottomInset)
                             }
                         }
                     }
                 } else {
                     TabView(selection: tabSelection) {
                         ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
-                            tabContent(for: tab)
+                            tabContent(for: tab).readTabBottomInset($tabBottomInset)
                                 .tabItem { Label(tab.title, systemImage: tab.icon) }
                                 .tag(index)
                         }
@@ -165,6 +209,7 @@ struct ContentView: View {
 
             ToastOverlay()
         }
+        .readWindowBottomInset($windowBottomInset)
         // Floats, and tab roots reserve its height via TabChrome.contentTop — they ignore
         // the top safe area, so an inset here would do nothing.
         .overlay(alignment: .top) {
@@ -250,14 +295,14 @@ struct ContentView: View {
                     TabView(selection: tabSelection) {
                         ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
                             Tab(tab.title, systemImage: tab.icon, value: index, role: tab.role?.native) {
-                                offlineTabContent(for: tab)
+                                offlineTabContent(for: tab).readTabBottomInset($tabBottomInset)
                             }
                         }
                     }
                 } else {
                     TabView(selection: tabSelection) {
                         ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
-                            offlineTabContent(for: tab)
+                            offlineTabContent(for: tab).readTabBottomInset($tabBottomInset)
                                 .tabItem { Label(tab.title, systemImage: tab.icon) }
                                 .tag(index)
                         }
@@ -279,6 +324,7 @@ struct ContentView: View {
 
             ToastOverlay()
         }
+        .readWindowBottomInset($windowBottomInset)
         // Now Playing's links open in the tab that holds them, as online.
         .auraOnChange(of: audioPlayer.pendingArtistId) { _, newId in
             if newId != nil { switchToLibraryTab() }
