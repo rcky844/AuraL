@@ -77,12 +77,12 @@ struct Marquee<Content: View>: View {
         content()
             .lineLimit(1)
             .hidden()
-            .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+            .auraMarqueeGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
             .overlay(alignment: shouldScroll ? .leading : alignment) {
                 content()
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
-                    .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { textWidth = $0 }
+                    .auraMarqueeGeometryChange(for: CGFloat.self) { $0.size.width } action: { textWidth = $0 }
                     .offset(x: offset)
                     .id(run)
             }
@@ -112,15 +112,15 @@ struct Marquee<Content: View>: View {
         startOver()
         let travel = Double(overflow / speed)
         while !Task.isCancelled {
-            try? await Task.auraSleep(seconds: startPause)
+            try? await Task.auraMarqueeSleep(seconds: startPause)
             guard !Task.isCancelled else { return }
             withAnimation(.linear(duration: travel)) { offset = -overflow }
 
-            try? await Task.auraSleep(seconds: travel + endPause)
+            try? await Task.auraMarqueeSleep(seconds: travel + endPause)
             guard !Task.isCancelled else { return }
             withAnimation(.linear(duration: travel)) { offset = 0 }
 
-            try? await Task.auraSleep(seconds: travel)
+            try? await Task.auraMarqueeSleep(seconds: travel)
         }
     }
 
@@ -137,5 +137,54 @@ struct Marquee<Content: View>: View {
             offset = 0
             run &+= 1
         }
+    }
+}
+
+// MARK: - Widget-safe fallbacks
+
+/// MarqueeText is compiled into the widget target too, which does not include LegacyGlass.
+/// Keep the iOS 15 fallbacks here so both targets use the same measurement and sleep code.
+private extension View {
+    func auraMarqueeGeometryChange<Value: Equatable>(
+        for type: Value.Type,
+        of transform: @escaping (GeometryProxy) -> Value,
+        action: @escaping (Value) -> Void
+    ) -> some View {
+        MarqueeGeometryChange(content: self, transform: transform, action: { _, new in action(new) })
+    }
+}
+
+private struct MarqueeGeometryChange<Value: Equatable, Content: View>: View {
+    let content: Content
+    let transform: (GeometryProxy) -> Value
+    let action: (Value, Value) -> Void
+    @State private var last: Value?
+
+    var body: some View {
+        content
+            .background {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: MarqueeGeometryPreference<Value>.self,
+                                           value: transform(geometry))
+                }
+            }
+            .onPreferenceChange(MarqueeGeometryPreference<Value>.self) { newValue in
+                guard newValue != last else { return }
+                action(last ?? newValue, newValue)
+                last = newValue
+            }
+    }
+}
+
+private struct MarqueeGeometryPreference<Value: Equatable>: PreferenceKey {
+    static var defaultValue: Value? { nil }
+    static func reduce(value: inout Value?, nextValue: () -> Value?) {
+        if let next = nextValue() { value = next }
+    }
+}
+
+private extension Task where Success == Never, Failure == Never {
+    static func auraMarqueeSleep(seconds: Double) async throws {
+        try await sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
     }
 }
