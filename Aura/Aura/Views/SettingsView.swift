@@ -397,18 +397,23 @@ struct SettingsView: View {
 
     private var playbackSection: some View {
         Section {
-            Picker("Transcode Quality", selection: $appSettings.streamingQuality) {
-                ForEach(StreamingQuality.allCases, id: \.self) { q in
-                    Text(LocalizedStringKey(q.rawValue)).tag(q)
-                }
-            }
+            AuraSettingPicker(
+                title: "Transcode Quality",
+                options: StreamingQuality.allCases.map {
+                    AuraSettingOption(value: $0, title: LocalizedStringKey($0.rawValue))
+                },
+                selection: $appSettings.streamingQuality
+            )
 
-            Picker("On Cellular", selection: $appSettings.cellularQuality) {
-                Text("Same as Wi-Fi").tag(StreamingQuality?.none)
-                ForEach(StreamingQuality.allCases, id: \.self) { q in
-                    Text(LocalizedStringKey(q.rawValue)).tag(StreamingQuality?.some(q))
-                }
-            }
+            AuraSettingPicker(
+                title: "On Cellular",
+                options: [AuraSettingOption(value: StreamingQuality?.none, title: "Same as Wi-Fi")]
+                    + StreamingQuality.allCases.map {
+                        AuraSettingOption(value: StreamingQuality?.some($0),
+                                          title: LocalizedStringKey($0.rawValue))
+                    },
+                selection: $appSettings.cellularQuality
+            )
 
             Toggle("Scrobble", isOn: $appSettings.scrobbleEnabled)
 
@@ -417,11 +422,15 @@ struct SettingsView: View {
                 // but could not be changed, and songs were scrobbled after 30 seconds
                 // whatever it said. It is measured on the playback position now, so a
                 // pause does not count as listening.
-                Picker("Scrobble After", selection: $appSettings.scrobbleThreshold) {
-                    Text("50%").tag(0.5)
-                    Text("75%").tag(0.75)
-                    Text("90%").tag(0.9)
-                }
+                AuraSettingPicker(
+                    title: "Scrobble After",
+                    options: [
+                        AuraSettingOption(value: 0.5, title: "50%"),
+                        AuraSettingOption(value: 0.75, title: "75%"),
+                        AuraSettingOption(value: 0.9, title: "90%"),
+                    ],
+                    selection: $appSettings.scrobbleThreshold
+                )
             }
 
             Toggle("ReplayGain", isOn: $appSettings.replayGain)
@@ -736,11 +745,13 @@ struct SettingsView: View {
             Text("Downloads")
         }
         Section {
-            Picker("Download Quality", selection: $appSettings.downloadQuality) {
-                ForEach(DownloadQuality.allCases, id: \.self) { q in
-                    Text(LocalizedStringKey(q.rawValue)).tag(q)
-                }
-            }
+            AuraSettingPicker(
+                title: "Download Quality",
+                options: DownloadQuality.allCases.map {
+                    AuraSettingOption(value: $0, title: LocalizedStringKey($0.rawValue))
+                },
+                selection: $appSettings.downloadQuality
+            )
 
             HStack {
                 Text("Downloaded Songs")
@@ -846,15 +857,15 @@ struct SettingsView: View {
 
     private var customiseSection: some View {
         Section("Appearance") {
-            Picker(selection: $appSettings.appearanceMode) {
-                // Text, not Label: a Label renders its icon in the collapsed row too,
-                // which crowds the value and squeezes the rows below.
-                ForEach(AppearanceMode.allCases, id: \.self) { mode in
-                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
-                }
-            } label: {
-                Text("Theme")
-            }
+            // Text, not Label: a Label renders its icon in the collapsed row too,
+            // which crowds the value and squeezes the rows below.
+            AuraSettingPicker(
+                title: "Theme",
+                options: AppearanceMode.allCases.map {
+                    AuraSettingOption(value: $0, title: LocalizedStringKey($0.rawValue))
+                },
+                selection: $appSettings.appearanceMode
+            )
 
             // iOS owns the per-app language: its page switches every string at once,
             // where a locale forced from inside reached SwiftUI text and nothing else.
@@ -918,11 +929,13 @@ struct SettingsView: View {
 
     private var homeCustomiseSection: some View {
         Section("Home Screen") {
-            Picker("Title", selection: $appSettings.homeTitleStyle) {
-                ForEach(HomeTitleStyle.allCases, id: \.self) { style in
-                    Text(LocalizedStringKey(style.rawValue)).tag(style)
-                }
-            }
+            AuraSettingPicker(
+                title: "Title",
+                options: HomeTitleStyle.allCases.map {
+                    AuraSettingOption(value: $0, title: LocalizedStringKey($0.rawValue))
+                },
+                selection: $appSettings.homeTitleStyle
+            )
             if appSettings.homeTitleStyle == .custom {
                 TextField("Your title", text: $appSettings.homeCustomTitle)
                     .autocorrectionDisabled()
@@ -1411,6 +1424,88 @@ private struct SealLabelStyle: LabelStyle {
             configuration.title
             configuration.icon.foregroundStyle(.green)
         }
+    }
+}
+
+/// One choice of a settings picker. `LocalizedStringKey` keeps every option translated
+/// without adding new catalog entries.
+private struct AuraSettingOption<Value: Hashable>: Identifiable {
+    let value: Value
+    let title: LocalizedStringKey
+    var id: Value { value }
+}
+
+/// A settings choice. Newer systems keep the native picker. iOS 15's picker pushes its
+/// options as a bare list with no title and rows that only take their padding into account
+/// after a tap, so it gets an explicit page instead: same tap, same value, real chrome.
+private struct AuraSettingPicker<Value: Hashable>: View {
+    let title: LocalizedStringKey
+    let options: [AuraSettingOption<Value>]
+    @Binding var selection: Value
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            Picker(title, selection: $selection) {
+                ForEach(options) { option in
+                    Text(option.title).tag(option.value)
+                }
+            }
+        } else {
+            auraNavigationLink {
+                AuraSettingOptionList(title: title, options: options, selection: $selection)
+            } label: {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    Text(options.first { $0.value == selection }?.title ?? "")
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
+/// The iOS 15 side of `AuraSettingPicker`. Each row measures its own height with the
+/// padding already inside it, so the list is right on the first layout rather than after
+/// the first tap. The minimum is the same 56 pt iPhone / 64 pt iPad as the main list.
+private struct AuraSettingOptionList<Value: Hashable>: View {
+    let title: LocalizedStringKey
+    let options: [AuraSettingOption<Value>]
+    @Binding var selection: Value
+    @Environment(\.appAccentColor) private var accentColor
+
+    private static var rowHeight: CGFloat { BottomChrome.isPad ? 64 : 56 }
+
+    var body: some View {
+        List {
+            ForEach(options) { option in
+                Button {
+                    selection = option.value
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(option.title)
+                        Spacer(minLength: 8)
+                        if option.value == selection {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(accentColor)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: Self.rowHeight, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                .listRowBackground(Color.themeGroupedBg)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .auraSettingsRowHeight()
+        .auraScrollContentBackgroundHidden()
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
