@@ -59,11 +59,19 @@ struct ReleaseFetchLiveActivity: Widget {
                         .font(.caption.weight(.medium))
                         .lineLimit(1)
                     // Frozen figures once the app sleeps; the countdown beside them runs on.
-                    if context.isStale {
-                        Text("Open Aura for the latest")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                    // `isStale` only exists from iOS 16.2; 16.1 keeps the live detail text.
+                    if #available(iOS 16.2, *) {
+                        if context.isStale {
+                            Text("Open Aura for the latest")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        } else if !context.state.detail.isEmpty {
+                            Text(context.state.detail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     } else if !context.state.detail.isEmpty {
                         Text(context.state.detail)
                             .font(.caption)

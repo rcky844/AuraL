@@ -1,6 +1,7 @@
 import ActivityKit
 import Foundation
 import SwiftUI
+import UIKit
 
 @available(iOS 16.1, *)
 struct MusicPlaybackAttributes: ActivityAttributes {
@@ -49,8 +50,12 @@ struct NowPlayingSnapshot: Codable, Equatable {
     }
 
     static func saveAccent(_ color: Color) {
-        let r = auraRGB(color)
-        defaults?.set([Double(r.red), Double(r.green), Double(r.blue)], forKey: "accentRGB")
+        // This file is shared with the widget target, which does not compile the app's
+        // LegacyGlass helpers.
+        let ui = UIColor(color)
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+        ui.getRed(&red, green: &green, blue: &blue, alpha: nil)
+        defaults?.set([Double(red), Double(green), Double(blue)], forKey: "accentRGB")
     }
 
     static func load() -> NowPlayingSnapshot? {
