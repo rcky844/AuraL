@@ -10,7 +10,7 @@ struct ImageCropView: View {
     @Environment(\.appAccentColor) private var accentColor
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
 
@@ -49,8 +49,7 @@ struct ImageCropView: View {
                         .foregroundStyle(accentColor)
                 }
             }
-            .toolbarBackground(.black, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .modifier(AuraToolbarBackground(style: .black, visibility: .visible))
         }
         // Photos-style dark crop editor: pin so the status bar stays legible in light mode.
         .preferredColorScheme(.dark)

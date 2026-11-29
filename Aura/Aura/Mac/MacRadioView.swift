@@ -5,7 +5,7 @@ import SwiftUI
 struct MacRadioRoute: Hashable {}
 
 struct MacRadioView: View {
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var isSaved = false
     @State private var isSaving = false
     @Environment(\.appAccentColor) private var accentColor
@@ -108,7 +108,7 @@ struct MacRadioView: View {
 private struct MacSourceNavigation: ViewModifier {
     @Binding var path: NavigationPath
     @Binding var section: MacSection?
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
 
     func body(content: Content) -> some View {
         content

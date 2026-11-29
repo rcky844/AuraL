@@ -3,9 +3,9 @@ import SwiftUI
 // MARK: - Recently Played Songs (Full List)
 
 struct RecentlyPlayedSongsView: View {
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
-    @State private var appSettings = AppSettings.shared
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
+    @StateObject private var appSettings = AppSettings.shared
     @State private var songs: [Song] = []
     @State private var isLoading = true
 
@@ -27,7 +27,7 @@ struct RecentlyPlayedSongsView: View {
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationTitle("Recently Played")
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
@@ -41,7 +41,7 @@ struct RecentlyPlayedSongsView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             }
         }
         .task { await loadSongs() }

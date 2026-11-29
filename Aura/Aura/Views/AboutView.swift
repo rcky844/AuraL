@@ -35,7 +35,7 @@ struct AboutView: View {
             // into view and be read — otherwise the last line sits under the now-playing bar.
             .padding(.bottom, 150 + BottomChrome.shared.cardInset)
         }
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
         .navigationTitle("about")
@@ -312,11 +312,15 @@ struct AboutView: View {
 /// to an outside payment only on the US storefront, so the App Store build asks there alone
 /// and everywhere else keeps to the About page's link. Builds outside the App Store ask
 /// everyone, as the Mac app does.
-@MainActor @Observable final class SupportPrompt {
+@MainActor final class SupportPrompt: ObservableObject {
     static let shared = SupportPrompt()
-    var isShown = false
+    @Published var isShown = false
     /// One ask per launch at most, the rating prompt included.
-    var askedThisLaunch = false
+    @Published var askedThisLaunch = false
+
+    var isShownBinding: Binding<Bool> {
+        Binding(get: { self.isShown }, set: { self.isShown = $0 })
+    }
 
     private static let nextKey = "supportPromptNext"
 
@@ -385,10 +389,10 @@ struct SupportCard: View {
         .padding(.top, 28)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .presentationDetents([.height(height)])
-        .presentationSizing(.fitted)
-        .presentationBackground(Color.themeBg)
+        .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .auraPresentationDetents([.height(height)])
+        .modifier(AuraPresentationSizingFitted())
+        .auraPresentationBackground(Color.themeBg)
         // Counted from when it shows: a sheet that could not open does not cost two months.
         .onAppear { SupportPrompt.shared.postpone(days: 60) }
     }

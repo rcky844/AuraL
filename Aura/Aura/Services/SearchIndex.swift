@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 /// The result of a library search, independent of any view state.
 struct SearchResults: Equatable {
@@ -20,18 +21,19 @@ struct SearchResults: Equatable {
 /// playlist→song maps) built once, and performs ranked fuzzy search. Used by every
 /// search entry point (Search tab, Home) so behaviour is identical everywhere.
 @MainActor
-@Observable
-final class SearchIndex {
+
+
+final class SearchIndex: ObservableObject {
     static let shared = SearchIndex()
 
-    private var cachedAllPlaylists: [Playlist]?
-    private var cachedAllArtists: [Artist]?
+    @Published private var cachedAllPlaylists: [Playlist]?
+    @Published private var cachedAllArtists: [Artist]?
     /// lowercase song title → playlist ids containing it
-    private var playlistSongIndex: [String: Set<String>] = [:]
+    @Published private var playlistSongIndex: [String: Set<String>] = [:]
     /// song id → playlist ids containing it
-    private var playlistSongIdIndex: [String: Set<String>] = [:]
-    private var didPrefetch = false
-    private var prefetchTask: Task<Void, Never>?
+    @Published private var playlistSongIdIndex: [String: Set<String>] = [:]
+    @Published private var didPrefetch = false
+    @Published private var prefetchTask: Task<Void, Never>?
 
     private init() {}
 

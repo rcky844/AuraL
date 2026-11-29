@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DevLogsView: View {
-    @State private var logger = AppLogger.shared
+    @StateObject private var logger = AppLogger.shared
     @State private var showShareSheet = false
     @State private var exportURL: URL?
     @State private var filterLevel: AppLogger.LogLevel?
@@ -37,7 +37,7 @@ struct DevLogsView: View {
             }
         }
         .endsAboveBottomChrome()
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
         .navigationTitle("dev logs (\(filteredEntries.count))")
         .navigationBarTitleDisplayMode(.inline)

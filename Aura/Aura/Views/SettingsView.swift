@@ -2,11 +2,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @State private var showAddServer = false
     @AppStorage(ServerManager.autoSwitchKey) private var autoSwitch = false
-    @State private var appSettings = AppSettings.shared
-    @State private var downloadManager = DownloadManager.shared
+    @StateObject private var appSettings = AppSettings.shared
+    @StateObject private var downloadManager = DownloadManager.shared
     @State private var scanStatus: ScanStatus?
     @State private var isScanning = false
     @State private var serverStats: ServerStats?
@@ -57,13 +57,13 @@ struct SettingsView: View {
     private var accentColor: Color { appSettings.activeTheme.accentColor }
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             settingsList
                 // Grouped-list page: grey in light so the white section cards stand out.
                 .tabRootGlass(scrollY: $scrollY, page: .themeGroupedPageBg)
                 .sheet(isPresented: $showAddServer) { AddServerView() }
                 .sheet(isPresented: $showDownloadManager) {
-                    NavigationStack { DownloadManagerView() }
+                    AuraPlainNavigationStack { DownloadManagerView() }
                 }
                 .task {
                     await loadServerStats()
@@ -211,8 +211,8 @@ struct SettingsView: View {
             .listRowBackground(Color.themeGroupedBg)
             versionFooter
         }
-        .listSectionSpacing(.compact)
-        .scrollIndicators(.hidden)
+        .auraListSectionSpacing(.compact)
+        .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
         .auraScrollContentBackgroundHidden()
         // A grouped list keeps its own side margin: on an iPad the cards and title stand
@@ -228,7 +228,7 @@ struct SettingsView: View {
         .id(appSettings.activeTheme.rawValue)
         .sheet(isPresented: $showEqualizer) {
             EqualizerView()
-                .presentationDetents([.large])
+                .auraPresentationDetents([.large])
         }
         .confirmsCacheClear($pendingCacheClear, isClearing: $isClearingCache)
     }

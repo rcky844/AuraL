@@ -7,7 +7,7 @@ struct SongInfoSheet: View {
     let song: Song
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             List {
                 Section("Track Info") {
                     infoRow("Title", song.title)
@@ -23,7 +23,7 @@ struct SongInfoSheet: View {
                 SongRatingSection(song: song)
                 SongFileSections(song: song)
             }
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .auraSheet()
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -171,7 +171,7 @@ struct SongRatingSection: View {
                 }
                 .frame(maxWidth: .infinity)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                .sensoryFeedback(.selection, trigger: rating)
+                .auraSensoryFeedback(.selection, trigger: rating)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Rating")
                 .accessibilityValue("\(rating) of 5")

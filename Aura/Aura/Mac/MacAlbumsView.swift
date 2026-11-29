@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// Every album, as a grid of covers. The one place the Mac's extra width pays off most
 /// obviously: where the phone shows two columns, a window shows eight.
 struct MacAlbumsView: View {
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var serverManager = ServerManager.shared
     @State private var albums: [Album] = []
     @State private var isLoading = false
     @State private var order = "alphabeticalByName"
@@ -54,8 +54,8 @@ struct MacAlbumsView: View {
 
 struct MacAlbumDetailView: View {
     let album: Album
-    @State private var serverManager = ServerManager.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var songs: [Song] = []
     @State private var full: AlbumWithSongs?
     /// The artist's other albums, under the songs.

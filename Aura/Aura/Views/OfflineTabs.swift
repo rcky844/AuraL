@@ -6,11 +6,11 @@ import SwiftUI
 /// with what's on this iPhone: the mixes that can still play, what arrived last, the
 /// playlists, the favourites and the artists.
 struct OfflineHomeView: View {
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @State private var library = OfflineLibrary.shared
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var library = OfflineLibrary.shared
+    @StateObject private var appSettings = AppSettings.shared
     @State private var navPath: [OfflineRoute] = []
 
     /// Section titles, as online: they name a row, they don't shout over it.
@@ -32,7 +32,7 @@ struct OfflineHomeView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $navPath) {
+        AuraNavigationStack(path: $navPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 15) {
@@ -64,9 +64,9 @@ struct OfflineHomeView: View {
                 }
                 .padding(.top, 2)
             }
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .ignoresSafeArea(.container, edges: .top)
-            .contentMargins(.top, TabChrome.contentTop, for: .scrollContent)
+            .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
             .tabRootCanvas(grid: true)
             .auraToolbarHidden()
             .offlineDestinations()
@@ -94,7 +94,7 @@ struct OfflineHomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 14) {
                         ForEach(mixes) { mix in
-                            NavigationLink(value: OfflineRoute.mix(mix.id)) {
+                            auraNavigationLink(value: OfflineRoute.mix(mix.id)) {
                                 EditorialMixCover(mix: mix, size: 150, cornerRadius: 12)
                             }
                             .buttonStyle(.plain)
@@ -109,7 +109,7 @@ struct OfflineHomeView: View {
         let albums = Array(library.recentAlbums.prefix(20))
         if !albums.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                NavigationLink(value: OfflineRoute.albums) { sectionHeader("Recently Downloaded") }
+                auraNavigationLink(value: OfflineRoute.albums) { sectionHeader("Recently Downloaded") }
                     .buttonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
@@ -129,7 +129,7 @@ struct OfflineHomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(playlists, id: \.snapshot.id) { item in
-                            NavigationLink(value: OfflineRoute.playlist(item.snapshot.id)) {
+                            auraNavigationLink(value: OfflineRoute.playlist(item.snapshot.id)) {
                                 VStack(alignment: .leading, spacing: 4) {
                                     PlaylistCoverView(playlistId: item.snapshot.id, coverArt: item.snapshot.coverArt,
                                                       size: 150, cornerRadius: 10, placeholderName: item.snapshot.name)
@@ -155,7 +155,7 @@ struct OfflineHomeView: View {
         let favourites = library.favourites
         if !favourites.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                NavigationLink(value: OfflineRoute.songs(.favourites)) { sectionHeader("Favorite Songs") }
+                auraNavigationLink(value: OfflineRoute.songs(.favourites)) { sectionHeader("Favorite Songs") }
                     .buttonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 0) {
@@ -171,12 +171,12 @@ struct OfflineHomeView: View {
         let artists = Array(library.artists.sorted { $0.songs.count > $1.songs.count }.prefix(25))
         if !artists.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                NavigationLink(value: OfflineRoute.artists) { sectionHeader("Artists") }
+                auraNavigationLink(value: OfflineRoute.artists) { sectionHeader("Artists") }
                     .buttonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 16) {
                         ForEach(artists) { artist in
-                            NavigationLink(value: OfflineRoute.artist(artist.id)) {
+                            auraNavigationLink(value: OfflineRoute.artist(artist.id)) {
                                 VStack(spacing: 8) {
                                     CoverArtImage(coverArt: artist.coverArt, size: Self.artistCircle,
                                                   cornerRadius: Self.artistCircle / 2,
@@ -231,8 +231,8 @@ struct OfflineHomeView: View {
 
 /// Search as online — the title, the field, results by kind — over the songs on this iPhone.
 struct OfflineSearchView: View {
-    @Environment(AudioPlayer.self) private var player
-    @State private var library = OfflineLibrary.shared
+    @EnvironmentObject private var player: AudioPlayer
+    @StateObject private var library = OfflineLibrary.shared
     @State private var query = ""
     @State private var scrollY: CGFloat = 0
 
@@ -247,7 +247,7 @@ struct OfflineSearchView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             List {
                 TabTitleRow("search").clearRow()
                 SearchFieldBar(text: $query, prompt: "Songs, Artists, Albums on This iPhone")
@@ -263,8 +263,8 @@ struct OfflineSearchView: View {
             }
             .listStyle(.plain)
             .auraScrollContentBackgroundHidden()
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.immediately)
+            .auraScrollIndicatorsHidden()
+            .auraScrollDismissesKeyboard(.immediately)
             .tabRootGlass(scrollY: $scrollY)
             .offlineDestinations()
         }
@@ -278,7 +278,7 @@ struct OfflineSearchView: View {
         if !genres.isEmpty {
             sectionTitle("Genres")
             ForEach(genres, id: \.name) { genre in
-                NavigationLink(value: OfflineRoute.songs(.genre(genre.name))) {
+                auraNavigationLink(value: OfflineRoute.songs(.genre(genre.name))) {
                     OfflineRow(title: genre.name, detail: OfflineLibraryView.count(genre.songs.count, "song")) {
                         Image(systemName: "guitars.fill")
                             .font(.title3)
@@ -310,7 +310,7 @@ struct OfflineSearchView: View {
         if !artists.isEmpty {
             sectionTitle("Artists")
             ForEach(artists.prefix(Self.sectionLimit)) { artist in
-                NavigationLink(value: OfflineRoute.artist(artist.id)) {
+                auraNavigationLink(value: OfflineRoute.artist(artist.id)) {
                     OfflineRow(title: artist.name, detail: OfflineLibraryView.count(artist.songs.count, "song")) {
                         CoverArtImage(coverArt: artist.coverArt, size: 56, cornerRadius: 28,
                                       placeholderName: artist.name, placeholderKind: .artist)
@@ -322,7 +322,7 @@ struct OfflineSearchView: View {
         if !albums.isEmpty {
             sectionTitle("Albums")
             ForEach(albums.prefix(Self.sectionLimit)) { album in
-                NavigationLink(value: OfflineRoute.album(album.id)) {
+                auraNavigationLink(value: OfflineRoute.album(album.id)) {
                     OfflineRow(title: album.name, detail: album.artist) {
                         CoverArtImage(coverArt: album.coverArt, size: 56, cornerRadius: 8,
                                       placeholderName: album.name, placeholderKind: .album)

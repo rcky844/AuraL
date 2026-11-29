@@ -70,11 +70,11 @@ private extension View {
 }
 
 struct MacPlaylistsView: View {
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var serverManager = ServerManager.shared
     @State private var allPlaylists: [Playlist] = []
     @State private var edits = MacPlaylistEdits.shared
     @State private var isLoading = false
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
     /// The phone's key, so the sort is chosen the same way on both.
     @AppStorage("playlists_sort") private var sortOrder: PlaylistSortOrder = .recentlyChanged
     /// The folder being browsed, as a name prefix ending in "/" ("" is the top).
@@ -388,9 +388,9 @@ struct MacPlaylistsView: View {
 
 struct MacPlaylistDetailView: View {
     let playlist: Playlist
-    @State private var serverManager = ServerManager.shared
-    @State private var player = AudioPlayer.shared
-    @State private var downloads = DownloadManager.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
+    @StateObject private var downloads = DownloadManager.shared
     @State private var songs: [Song] = []
     @State private var name: String?
     @State private var comment: String?
@@ -655,7 +655,7 @@ private struct MacPlaylistSongTable: View {
     }
 
     @State private var selection = Set<Int>()
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
 
     private var rows: [Row] { songs.enumerated().map { Row(id: $0.offset, song: $0.element) } }
 

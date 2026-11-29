@@ -52,7 +52,7 @@ struct NowPlayingWidgetView: View {
                 small
             }
         }
-        .containerBackground(for: .widget) {
+        .auraWidgetBackground {
             ZStack {
                 Color.black
                 if let cover = entry.cover {
@@ -107,34 +107,55 @@ struct NowPlayingWidgetView: View {
         .foregroundStyle(.white)
     }
 
+    @ViewBuilder
     private var transport: some View {
-        HStack(spacing: 22) {
-            Button(intent: PreviousTrackIntent()) {
-                Image(systemName: "backward.fill").font(.title3)
+        if #available(iOS 17.0, *) {
+            HStack(spacing: 22) {
+                Button(intent: PreviousTrackIntent()) {
+                    Image(systemName: "backward.fill").font(.title3)
+                }
+                Button(intent: PlayPauseIntent()) {
+                    Image(systemName: entry.snapshot?.isPlaying == true ? "pause.fill" : "play.fill")
+                        .font(.title)
+                }
+                Button(intent: NextTrackIntent()) {
+                    Image(systemName: "forward.fill").font(.title3)
+                }
+                heart.font(.title3)
             }
-            Button(intent: PlayPauseIntent()) {
+            .buttonStyle(.plain)
+            .foregroundStyle(.white)
+            .disabled(entry.snapshot == nil)
+        } else {
+            HStack(spacing: 22) {
+                Image(systemName: "backward.fill").font(.title3)
                 Image(systemName: entry.snapshot?.isPlaying == true ? "pause.fill" : "play.fill")
                     .font(.title)
-            }
-            Button(intent: NextTrackIntent()) {
                 Image(systemName: "forward.fill").font(.title3)
+                heart.font(.title3)
             }
-            heart.font(.title3)
+            .foregroundStyle(.white)
+            .opacity(entry.snapshot == nil ? 0.5 : 1)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white)
-        .disabled(entry.snapshot == nil)
     }
 
+    @ViewBuilder
     private var heart: some View {
         let on = entry.snapshot?.isFavorite == true
-        return Button(intent: FavoriteIntent()) {
+        if #available(iOS 17.0, *) {
+            Button(intent: FavoriteIntent()) {
+                Image(systemName: on ? "heart.fill" : "heart")
+                    .foregroundStyle(on ? NowPlayingSnapshot.accent : .white)
+            }
+            .buttonStyle(.plain)
+            .disabled(entry.snapshot == nil)
+            .accessibilityLabel("Favourite")
+        } else {
             Image(systemName: on ? "heart.fill" : "heart")
                 .foregroundStyle(on ? NowPlayingSnapshot.accent : .white)
+                .opacity(entry.snapshot == nil ? 0.5 : 1)
+                .accessibilityLabel("Favourite")
         }
-        .buttonStyle(.plain)
-        .disabled(entry.snapshot == nil)
-        .accessibilityLabel("Favourite")
     }
 
     @ViewBuilder
@@ -153,5 +174,21 @@ struct NowPlayingWidgetView: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size > 80 ? 12 : 8))
+    }
+}
+
+
+extension View {
+    /// Widget container backgrounds start on iOS 17. Older widgets keep the same picture
+    /// as an ordinary background.
+    @ViewBuilder
+    func auraWidgetBackground<Background: View>(
+        @ViewBuilder content: () -> Background
+    ) -> some View {
+        if #available(iOS 17.0, *) {
+            containerBackground(for: .widget, content: content)
+        } else {
+            background(content())
+        }
     }
 }

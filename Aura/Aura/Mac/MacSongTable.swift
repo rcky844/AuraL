@@ -13,7 +13,7 @@ struct MacSongTable: View {
     var queue: [Song]? = nil
 
     @State private var selection = Set<Song.ID>()
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
 
     var body: some View {
         Table(songs, selection: $selection) {

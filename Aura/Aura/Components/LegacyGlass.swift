@@ -1,6 +1,10 @@
+import Foundation
 import SwiftUI
-#if os(iOS)
+#if os(iOS) || os(tvOS)
 import UIKit
+#endif
+#if os(macOS)
+import AppKit
 #endif
 
 /// Liquid Glass has no exact pre-26 counterpart. These helpers keep the call sites in one
@@ -112,24 +116,6 @@ extension View {
 
     /// Every pushed page gets the same immediate top-bar nudge, whether it is registered
     /// by value, by item, or with a direct `NavigationLink`.
-    func auraSettledNavigationDestination<D: Hashable, C: View>(
-        for data: D.Type,
-        @ViewBuilder destination: @escaping (D) -> C
-    ) -> some View {
-        navigationDestination(for: data) { value in
-            destination(value).auraSettleTopBar()
-        }
-    }
-
-    func auraSettledNavigationDestination<D: Hashable, C: View>(
-        item: Binding<D?>,
-        @ViewBuilder destination: @escaping (D) -> C
-    ) -> some View {
-        navigationDestination(item: item) { value in
-            destination(value).auraSettleTopBar()
-        }
-    }
-
     func auraNavigationLink<Destination: View, Label: View>(
         @ViewBuilder destination: () -> Destination,
         @ViewBuilder label: () -> Label
@@ -245,6 +231,20 @@ extension View {
             onChange(of: value, initial: initial, perform: perform)
         } else {
             AuraLegacyOnChange(value: value, initial: initial, perform: perform, content: self)
+        }
+    }
+
+    /// The one-value closure was also reintroduced in iOS 17; keep the old spelling usable.
+    @ViewBuilder
+    func auraOnChange<Value: Equatable>(
+        of value: Value,
+        perform: @escaping (Value) -> Void
+    ) -> some View {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *) {
+            onChange(of: value) { newValue in perform(newValue) }
+        } else {
+            AuraLegacyOnChange(value: value, initial: false,
+                               perform: { _, newValue in perform(newValue) }, content: self)
         }
     }
 
@@ -429,11 +429,988 @@ extension View {
             AuraLabeledRow(label: label(), content: content())
         }
     }
+
+    /// `onGeometryChange` arrived in iOS 16. Older systems get the same value through a
+    /// zero-sized geometry reader behind the content, reported as a preference.
+    func auraOnGeometryChange<Value: Equatable>(
+        for type: Value.Type,
+        of transform: @escaping (GeometryProxy) -> Value,
+        action: @escaping (Value, Value) -> Void
+    ) -> some View {
+        AuraGeometryChange(content: self, transform: transform, action: action)
+    }
+
+    /// Some call sites only care about the new value, as the iOS 16 API's single-parameter
+    /// closure did.
+    func auraOnGeometryChange<Value: Equatable>(
+        for type: Value.Type,
+        of transform: @escaping (GeometryProxy) -> Value,
+        action: @escaping (Value) -> Void
+    ) -> some View {
+        auraOnGeometryChange(for: type, of: transform) { _, new in action(new) }
+    }
+
+    #if os(iOS)
+    /// Scroll geometry drives the top glow and the list fades on iOS 18. Older systems keep
+    /// their static treatment rather than installing a scroll delegate behind every list.
+    @ViewBuilder
+    func auraOnScrollGeometryChange<Value: Equatable>(
+        for type: Value.Type,
+        transform: @escaping (AuraScrollGeometry) -> Value,
+        action: @escaping (Value, Value) -> Void
+    ) -> some View {
+        if #available(iOS 18.0, *) {
+            onScrollGeometryChange(for: type) { proxy in
+                transform(AuraScrollGeometry(contentOffset: proxy.contentOffset,
+                                             contentInsets: proxy.contentInsets))
+            } action: { old, new in
+                action(old, new)
+            }
+        } else {
+            self
+        }
+    }
+    #endif
 }
+
+#if os(iOS)
+extension View {
+    /// Keeping a menu open after an action starts on iOS 16.4.
+    @ViewBuilder
+    func auraMenuActionDismissDisabled() -> some View {
+        if #available(iOS 16.4, *) {
+            menuActionDismissBehavior(.disabled)
+        } else {
+            self
+        }
+    }
+}
+
+/// `PasteButton` with a typed payload starts on iOS 16. The old button reads the
+/// general pasteboard and turns the first string into the same key.
+struct AuraPasteButton: View {
+    let onPaste: (String) -> Void
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            PasteButton(payloadType: String.self) { strings in
+                guard let pasted = strings.first else { return }
+                onPaste(pasted)
+            }
+            .labelStyle(.iconOnly)
+            .buttonBorderShape(.capsule)
+        } else {
+            Button {
+                guard let pasted = UIPasteboard.general.string else { return }
+                onPaste(pasted)
+            } label: {
+                Label("Paste", systemImage: "doc.on.clipboard")
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.bordered)
+        }
+    }
+}
+
+/// Toolbar backgrounds start on iOS 16. On older systems the classic bar uses UIKit's
+/// appearance instead, so a dark editor still gets its black bar.
+struct AuraToolbarBackground: ViewModifier {
+    let style: AuraToolbarStyle
+    let visibility: AuraVisibility
+
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            switch visibility {
+            case .hidden:
+                content.toolbarBackground(.hidden, for: .navigationBar)
+            case .visible:
+                switch style {
+                case .black: content.toolbarBackground(.black, for: .navigationBar)
+                case .clear: content.toolbarBackground(.clear, for: .navigationBar)
+                }
+            }
+        } else {
+            content
+                .onAppear { AuraLegacyToolbar.apply(style: style, visible: visibility == .visible) }
+        }
+    }
+}
+
+enum AuraToolbarStyle { case black, clear }
+
+private enum AuraLegacyToolbar {
+    static func apply(style: AuraToolbarStyle, visible: Bool) {
+        let appearance = UINavigationBarAppearance()
+        if visible {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = style == .black ? .black : .clear
+        } else {
+            appearance.configureWithDefaultBackground()
+            appearance.backgroundColor = .clear
+        }
+        UINavigationBar.appearance().standardAppearance = appearance
+        UINavigationBar.appearance().scrollEdgeAppearance = appearance
+    }
+}
+
+extension View {
+    /// `.presentationSizing` starts on iOS 18; a fitted sheet keeps its natural size below.
+    @ViewBuilder
+    func auraPresentationSizingFitted() -> some View {
+        if #available(iOS 18.0, *) {
+            presentationSizing(.fitted)
+        } else {
+            self
+        }
+    }
+
+    /// Hiding the classic list's disclosure chevron starts on iOS 17.
+    @ViewBuilder
+    func auraNavigationLinkIndicatorHidden() -> some View {
+        if #available(iOS 17.0, *) {
+            navigationLinkIndicatorVisibility(.hidden)
+        } else {
+            self
+        }
+    }
+
+    /// Corner radius for sheets starts on iOS 16.4; let the system choose below that.
+    @ViewBuilder
+    func auraPresentationCornerRadius(_ radius: CGFloat) -> some View {
+        if #available(iOS 16.4, *) {
+            presentationCornerRadius(radius)
+        } else {
+            self
+        }
+    }
+
+    /// Disabling a scroll view starts on iOS 16; below that, block hit testing instead.
+    @ViewBuilder
+    func auraScrollDisabled(_ disabled: Bool) -> some View {
+        if #available(iOS 16.0, *) {
+            scrollDisabled(disabled)
+        } else {
+            allowsHitTesting(!disabled)
+        }
+    }
+
+    /// Repeatedly firing a pressed button starts on iOS 17.
+    @ViewBuilder
+    func auraButtonRepeatBehavior() -> some View {
+        if #available(iOS 17.0, *) {
+            buttonRepeatBehavior(.enabled)
+        } else {
+            self
+        }
+    }
+}
+    #endif
+
+extension View {
+    @ViewBuilder
+    func auraContentMargins(
+        _ edges: Edge.Set,
+        _ length: CGFloat?,
+        for placement: AuraContentMarginPlacement = .scrollContent
+    ) -> some View {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+            contentMargins(edges, length, for: .scrollContent)
+        } else {
+            padding(edges, length ?? 0)
+        }
+    }
+
+    @ViewBuilder
+    func auraListSectionSpacing(_ spacing: AuraListSectionSpacing) -> some View {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+            listSectionSpacing(spacing == .compact ? .compact : .default)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraScrollDismissesKeyboard(_ behaviour: AuraKeyboardDismissBehaviour) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            scrollDismissesKeyboard(behaviour == .immediately ? .immediately : .interactively)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraPresentationDetents(
+        _ detents: [AuraDetent],
+        selection: Binding<AuraDetent>? = nil
+    ) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            if let selection {
+                presentationDetents(Set(detents.map(\.native)), selection: Binding(
+                    get: { selection.wrappedValue.native },
+                    set: { native in selection.wrappedValue = AuraDetent(native: native) }
+                ))
+            } else {
+                presentationDetents(Set(detents.map(\.native)))
+            }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraPresentationDragIndicator(_ visibility: AuraVisibility) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            presentationDragIndicator(visibility == .hidden ? .hidden : .visible)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraPresentationBackground<S: ShapeStyle>(_ style: S) -> some View {
+        if #available(iOS 16.4, macOS 13.3, tvOS 16.4, *) {
+            presentationBackground(style)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraPresentationContentInteraction(_ interaction: AuraContentInteraction) -> some View {
+        if #available(iOS 16.4, macOS 13.3, tvOS 16.4, *) {
+            presentationContentInteraction(interaction == .resizes ? .resizes : .scrolls)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraContentTransition(_ transition: AuraContentTransition) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            switch transition {
+            case .opacity:
+                contentTransition(.opacity)
+            case .numericText:
+                contentTransition(.numericText())
+            case .numericTextValue(let value):
+                if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+                    contentTransition(.numericText(value: value))
+                } else {
+                    contentTransition(.numericText())
+                }
+            case .symbolEffectReplace:
+                if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+                    contentTransition(.symbolEffect(.replace))
+                } else {
+                    contentTransition(.opacity)
+                }
+            }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraSymbolEffect(
+        _ effect: AuraSymbolEffect,
+        options: AuraSymbolEffectOptions = [],
+        isActive: Bool? = nil
+    ) -> some View {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+            switch effect {
+            case .pulse:
+                if let isActive {
+                    if options.contains(.repeating) {
+                        symbolEffect(.pulse, options: .repeating, isActive: isActive)
+                    } else {
+                        symbolEffect(.pulse, isActive: isActive)
+                    }
+                } else if options.contains(.repeating) {
+                    symbolEffect(.pulse, options: .repeating)
+                } else {
+                    symbolEffect(.pulse)
+                }
+            case .variableColorIterative:
+                if let isActive {
+                    if options.contains(.repeating) {
+                        symbolEffect(.variableColor.iterative, options: .repeating, isActive: isActive)
+                    } else {
+                        symbolEffect(.variableColor.iterative, isActive: isActive)
+                    }
+                } else if options.contains(.repeating) {
+                    symbolEffect(.variableColor.iterative, options: .repeating)
+                } else {
+                    symbolEffect(.variableColor.iterative)
+                }
+            }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraSensoryFeedback<T: Equatable>(
+        _ feedback: AuraSensoryFeedback,
+        trigger: T
+    ) -> some View {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+            switch feedback {
+            case .selection: sensoryFeedback(.selection, trigger: trigger)
+            case .success: sensoryFeedback(.success, trigger: trigger)
+            case .impactLight: sensoryFeedback(.impact(weight: .light), trigger: trigger)
+            }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraSensoryFeedback<T: Equatable>(
+        _ feedback: AuraSensoryFeedback,
+        trigger: T,
+        condition: @escaping (T, T) -> Bool
+    ) -> some View {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+            switch feedback {
+            case .selection: sensoryFeedback(.selection, trigger: trigger, condition: condition)
+            case .success: sensoryFeedback(.success, trigger: trigger, condition: condition)
+            case .impactLight: sensoryFeedback(.impact(weight: .light), trigger: trigger, condition: condition)
+            }
+        } else {
+            self
+        }
+    }
+}
+
+private struct AuraGeometryChange<Value: Equatable, Content: View>: View {
+    let content: Content
+    let transform: (GeometryProxy) -> Value
+    let action: (Value, Value) -> Void
+    @State private var last: Value?
+
+    var body: some View {
+        content
+            .background {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: AuraGeometryPreference<Value>.self,
+                                           value: transform(geometry))
+                }
+            }
+            .onPreferenceChange(AuraGeometryPreference<Value>.self) { newValue in
+                guard newValue != last else { return }
+                action(last ?? newValue, newValue)
+                last = newValue
+            }
+    }
+}
+
+private struct AuraGeometryPreference<Value: Equatable>: PreferenceKey {
+    static var defaultValue: Value? { nil }
+    static func reduce(value: inout Value?, nextValue: () -> Value?) {
+        if let next = nextValue() { value = next }
+    }
+}
+
+#if os(iOS)
+struct AuraScrollGeometry {
+    var contentOffset: CGPoint
+    var contentInsets: EdgeInsets
+}
+#endif
+
+enum AuraContentMarginPlacement {
+    case scrollContent
+}
+
+enum AuraListSectionSpacing {
+    case compact, `default`
+}
+
+enum AuraKeyboardDismissBehaviour {
+    case immediately, interactively
+}
+
+enum AuraDetent: Equatable {
+    case medium, large
+    case height(CGFloat)
+
+    #if os(iOS) || os(macOS) || os(tvOS)
+    @available(iOS 16.0, macOS 13.0, tvOS 16.0, *)
+    var native: PresentationDetent {
+        switch self {
+        case .medium: return .medium
+        case .large: return .large
+        case .height(let height): return .height(height)
+        }
+    }
+
+    @available(iOS 16.0, macOS 13.0, tvOS 16.0, *)
+    init(native: PresentationDetent) {
+        if native == .medium { self = .medium }
+        else if native == .large { self = .large }
+        else { self = .height(320) }
+    }
+    #endif
+}
+
+enum AuraVisibility {
+    case visible, hidden
+}
+
+enum AuraContentInteraction {
+    case scrolls, resizes
+}
+
+enum AuraContentTransition {
+    case opacity
+    case numericText
+    case numericTextValue(Double)
+    case symbolEffectReplace
+}
+
+struct AuraSymbolEffectOptions: OptionSet {
+    let rawValue: Int
+    static let repeating = AuraSymbolEffectOptions(rawValue: 1)
+}
+
+enum AuraSymbolEffect {
+    case pulse, variableColorIterative
+}
+
+enum AuraSensoryFeedback {
+    case selection, success, impactLight
+}
+
+#if os(iOS)
+// MARK: - iOS 15 navigation
+
+/// A path that works with `NavigationStack` on iOS 16+ and with a chain of classic
+/// `NavigationLink`s below that. Call sites keep one API on every system.
+struct AuraNavPath {
+    private var values: [AnyHashable] = []
+    private var appenders: [any AuraNavAppender] = []
+
+    var isEmpty: Bool { values.isEmpty }
+    var count: Int { values.count }
+
+    var first: AnyHashable? { values.first }
+
+    var tail: AuraNavPath {
+        var result = self
+        if !result.values.isEmpty {
+            result.values.removeFirst()
+            result.appenders.removeFirst()
+        }
+        return result
+    }
+
+    mutating func append<Value: Hashable>(_ value: Value) {
+        values.append(AnyHashable(value))
+        appenders.append(AuraNavAppenderValue(value: value))
+    }
+
+    mutating func trim(to count: Int) {
+        let remove = max(0, values.count - count)
+        values.removeLast(remove)
+        appenders.removeLast(remove)
+    }
+
+    mutating func withTail(_ tail: AuraNavPath) {
+        guard let head = values.first, let headAppender = appenders.first else {
+            self = tail
+            return
+        }
+        values = [head] + tail.values
+        appenders = [headAppender] + tail.appenders
+    }
+
+    func all<Route: Hashable>(as type: Route.Type) -> [Route] {
+        values.compactMap { $0.base as? Route }
+    }
+
+    @available(iOS 16.0, *)
+    var native: NavigationPath {
+        var path = NavigationPath()
+        for appender in appenders { appender.auraAppend(to: &path) }
+        return path
+    }
+}
+
+private protocol AuraNavAppender {
+    @available(iOS 16.0, *)
+    func auraAppend(to path: inout NavigationPath)
+}
+
+private struct AuraNavAppenderValue<Value: Hashable>: AuraNavAppender {
+    let value: Value
+
+    @available(iOS 16.0, *)
+    func auraAppend(to path: inout NavigationPath) { path.append(value) }
+}
+
+private final class AuraNavRegistry {
+    private var builders: [ObjectIdentifier: (AnyHashable) -> AnyView] = [:]
+
+    func register<D: Hashable, C: View>(_ type: D.Type, destination: @escaping (D) -> C) {
+        builders[ObjectIdentifier(type)] = { value in
+            guard let base = value.base as? D else { return AnyView(EmptyView()) }
+            return AnyView(destination(base).auraSettleTopBar())
+        }
+    }
+
+    func view(for value: AnyHashable) -> AnyView? {
+        builders[ObjectIdentifier(type(of: value.base))](value)
+    }
+}
+
+private final class AuraNavContext: ObservableObject {
+    let registry = AuraNavRegistry()
+    let path: Binding<AuraNavPath>
+
+    init(path: Binding<AuraNavPath>) { self.path = path }
+}
+
+/// The iOS 15 stand-in for `NavigationStack(path:)`. The same context and registry serve both
+/// paths, so destinations registered once work with either system.
+struct AuraNavigationStack<Content: View>: View {
+    @Binding private var path: AuraNavPath
+    @StateObject private var context: AuraNavContext
+    private let content: Content
+
+    init(path: Binding<AuraNavPath>, @ViewBuilder content: () -> Content) {
+        _path = path
+        _context = StateObject(wrappedValue: AuraNavContext(path: path))
+        self.content = content()
+    }
+
+    init<Route: Hashable>(path: Binding<[Route]>, @ViewBuilder content: @escaping () -> Content) {
+        let converted = Binding<AuraNavPath>(
+            get: {
+                var result = AuraNavPath()
+                for route in path.wrappedValue { result.append(route) }
+                return result
+            },
+            set: { path.wrappedValue = $0.all(as: Route.self) }
+        )
+        _path = converted
+        _context = StateObject(wrappedValue: AuraNavContext(path: converted))
+        self.content = content()
+    }
+
+    var body: some View {
+        Group {
+            if #available(iOS 16.0, *) {
+                NavigationStack(path: Binding(get: { path.native },
+                                              set: { path.trim(to: $0.count) })) {
+                    content.environmentObject(context)
+                }
+            } else {
+                NavigationView {
+                    content
+                        .environmentObject(context)
+                        .background { AuraNavChain(path: $path) }
+                }
+                .navigationViewStyle(.stack)
+            }
+        }
+    }
+}
+
+struct AuraPlainNavigationStack<Content: View>: View {
+    @State private var path = AuraNavPath()
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        AuraNavigationStack(path: $path) { content }
+    }
+}
+
+private struct AuraNavChain: View {
+    @EnvironmentObject private var context: AuraNavContext
+    @Binding var path: AuraNavPath
+
+    var body: some View {
+        if let first = path.first, let destination = context.registry.view(for: first) {
+            NavigationLink(destination:
+                destination.background {
+                    AuraNavChain(path: Binding(get: { path.tail },
+                                              set: { path.withTail($0) }))
+                },
+                isActive: Binding(get: { true },
+                                  set: { if !$0 { path = AuraNavPath() } })
+            ) {
+                EmptyView()
+            }
+        }
+    }
+}
+
+private struct AuraNavDestinationRegistrar<D: Hashable, C: View>: ViewModifier {
+    @EnvironmentObject private var context: AuraNavContext
+    let type: D.Type
+    let destination: (D) -> C
+
+    func body(content: Content) -> some View {
+        context.registry.register(type, destination: destination)
+        return content
+    }
+}
+
+private struct AuraItemNavDestination<D: Hashable, C: View>: ViewModifier {
+    @Binding var item: D?
+    let destination: (D) -> C
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.navigationDestination(item: $item) { value in
+                destination(value).auraSettleTopBar()
+            }
+        } else {
+            content.background {
+                NavigationLink(destination: Group {
+                    if let item { destination(item).auraSettleTopBar() }
+                }, isActive: Binding(get: { item != nil },
+                                     set: { if !$0 { item = nil } })) {
+                    EmptyView()
+                }
+            }
+        }
+    }
+}
+
+private struct AuraValueLink<D: Hashable, Label: View>: View {
+    @EnvironmentObject private var context: AuraNavContext
+    let value: D
+    let label: Label
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            Button { context.path.wrappedValue.append(value) } label: { label }
+        } else {
+            if let destination = context.registry.view(for: AnyHashable(value)) {
+                NavigationLink(destination: destination) { label }
+            } else {
+                label
+            }
+        }
+    }
+}
+#endif
 
 #if !os(iOS)
 extension View {
     /// Only iPadOS 18 needs the navigation bar nudge; other platforms keep their own layout.
     func auraSettleTopBar() -> some View { self }
+}
+#endif
+
+extension View {
+    #if os(iOS)
+    /// Registers a value destination for both native and legacy navigation.
+    func auraSettledNavigationDestination<D: Hashable, C: View>(
+        for data: D.Type,
+        @ViewBuilder destination: @escaping (D) -> C
+    ) -> some View {
+        Group {
+            if #available(iOS 16.0, *) {
+                navigationDestination(for: data) { value in
+                    destination(value).auraSettleTopBar()
+                }
+            } else {
+                self
+            }
+        }
+        .modifier(AuraNavDestinationRegistrar(for: data, destination: destination))
+    }
+
+    /// Value links push through the path on iOS 16+ and through a registered destination
+    /// below that, keeping one call site on every system.
+    func auraNavigationLink<D: Hashable, Label: View>(
+        value: D,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        AuraValueLink(value: value, label: label())
+    }
+    #endif
+
+    #if os(iOS)
+    /// Item destinations use the native modifier where it exists and a hidden classic link
+    /// otherwise.
+    func auraSettledNavigationDestination<D: Hashable, C: View>(
+        item: Binding<D?>,
+        @ViewBuilder destination: @escaping (D) -> C
+    ) -> some View {
+        modifier(AuraItemNavDestination(item: item, destination: destination))
+    }
+    #endif
+}
+
+// MARK: - iOS 15 regex
+
+/// Swift's `Regex` and its `/…/` literals start on iOS 16. `NSRegularExpression` covers the
+/// same patterns on iOS 15, so the small set of parsers here keep one implementation.
+struct AuraRegexMatch {
+    let range: Range<String.Index>
+    private let captures: [Substring]
+
+    subscript(index: Int) -> Substring {
+        captures[index]
+    }
+}
+
+struct AuraRegex {
+    private let pattern: NSRegularExpression
+
+    init(_ pattern: String, options: NSRegularExpression.Options = []) {
+        self.pattern = try! NSRegularExpression(pattern: pattern, options: options)
+    }
+
+    func firstMatch(in string: String) -> AuraRegexMatch? {
+        match(pattern.firstMatch(in: string, range: NSRange(string.startIndex..., in: string)), in: string)
+    }
+
+    func prefixMatch(in string: String) -> AuraRegexMatch? {
+        guard let found = firstMatch(in: string), found.range.lowerBound == string.startIndex else { return nil }
+        return found
+    }
+
+    func matches(in string: String) -> [AuraRegexMatch] {
+        pattern.matches(in: string, range: NSRange(string.startIndex..., in: string))
+            .compactMap { match($0, in: string) }
+    }
+
+    private func match(_ result: NSTextCheckingResult?, in string: String) -> AuraRegexMatch? {
+        guard let result, let range = Range(result.range, in: string) else { return nil }
+        var captures: [Substring] = []
+        for index in 1..<result.numberOfRanges {
+            guard let capture = Range(result.range(at: index), in: string) else {
+                captures.append("")
+                continue
+            }
+            captures.append(string[capture])
+        }
+        return AuraRegexMatch(range: range, captures: captures)
+    }
+}
+
+/// `Duration`'s formatted values need iOS 16. These are the two shapes the app uses.
+func auraDurationText(seconds: Int) -> String {
+    let seconds = max(0, seconds)
+    return String(format: "%d:%02d", seconds / 60, seconds % 60)
+}
+
+func auraDurationUnits(seconds: Int) -> String {
+    let minutes = max(1, Int((Double(max(0, seconds)) / 60).rounded()))
+    if minutes < 60 { return "\(minutes) min" }
+    let hours = minutes / 60
+    let rest = minutes % 60
+    return rest == 0 ? "\(hours) hr" : "\(hours) hr \(rest) min"
+}
+
+/// `Color.resolve(in:)` starts on iOS 17. Converting through the platform colour keeps the
+/// same device-RGB components available everywhere.
+struct AuraRGB {
+    var red: Double
+    var green: Double
+    var blue: Double
+}
+
+func auraRGB(_ color: Color) -> AuraRGB {
+    #if os(iOS) || os(tvOS)
+    let ui = UIColor(color)
+    var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+    ui.getRed(&red, green: &green, blue: &blue, alpha: nil)
+    return AuraRGB(red: Double(red), green: Double(green), blue: Double(blue))
+    #elseif os(macOS)
+    let ns = (NSColor(color).usingColorSpace(.deviceRGB) ?? NSColor.black)
+    return AuraRGB(red: Double(ns.redComponent),
+                   green: Double(ns.greenComponent),
+                   blue: Double(ns.blueComponent))
+    #else
+    return AuraRGB(red: 0, green: 0, blue: 0)
+    #endif
+}
+
+// MARK: - iOS 15 view fallback
+
+extension View {
+    /// Scroll indicators are hidden app-wide before iOS 16 by the scroll view appearance
+    /// set at launch; this keeps the call sites honest on newer systems.
+    @ViewBuilder
+    func auraScrollIndicatorsHidden() -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            scrollIndicators(.hidden)
+        } else {
+            self
+        }
+    }
+
+    /// `containerRelativeFrame` starts on iOS 17. Older systems measure the enclosing
+    /// geometry instead; newer ones keep the exact original layout.
+    @ViewBuilder
+    func auraViewportHeight() -> some View {
+        #if os(iOS)
+        if #available(iOS 17.0, *) {
+            containerRelativeFrame(.vertical) { height, _ in height }
+        } else {
+            GeometryReader { proxy in
+                self.frame(width: proxy.size.width).frame(minHeight: proxy.size.height)
+            }
+        }
+        #else
+        self
+        #endif
+    }
+}
+
+extension View {
+    /// Drag-preview shapes need SwiftUI's `.dragPreview` content shape, which starts on
+    /// iOS 16. Older systems simply keep the plain content shape.
+    @ViewBuilder
+    func auraDragPreviewContentShape<S: Shape>(_ shape: S) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            contentShape(.dragPreview, shape)
+        } else {
+            contentShape(shape)
+        }
+    }
+}
+
+/// The parts of a scroll phase the lyrics need, in a form that also works before iOS 18.
+enum AuraScrollPhase {
+    case interacting
+    case idle
+}
+
+private struct AuraScrollPhaseModifier: ViewModifier {
+    let perform: (AuraScrollPhase) -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, macOS 15.0, tvOS 18.0, *) {
+            content.onScrollPhaseChange { _, phase in
+                perform(phase == .interacting || phase == .decelerating ? .interacting : .idle)
+            }
+        } else {
+            content.simultaneousGesture(
+                DragGesture()
+                    .onChanged { _ in perform(.interacting) }
+                    .onEnded { _ in perform(.idle) }
+            )
+        }
+    }
+}
+
+extension View {
+    func auraScrollPhaseChange(_ perform: @escaping (AuraScrollPhase) -> Void) -> some View {
+        modifier(AuraScrollPhaseModifier(perform: perform))
+    }
+
+    /// Spring animations introduced in iOS 17: older systems get the closest spring that
+    /// has been available since iOS 13.
+    @ViewBuilder
+    func auraSettleAnimation(duration: Double) -> some View {
+        if #available(iOS 17.0, *) {
+            animation(.smooth(duration: duration), value: duration)
+        } else {
+            animation(.easeOut(duration: duration), value: duration)
+        }
+    }
+}
+
+/// Springs for `withAnimation` and stored properties, where a view modifier cannot be used.
+@available(iOS 17.0, *)
+func auraSmoothSpring(duration: Double) -> Animation { .smooth(duration: duration) }
+
+@available(iOS 17.0, *)
+func auraSnappySpring(duration: Double) -> Animation { .snappy(duration: duration) }
+
+/// `withAnimation` cannot take a view modifier, so spring call sites take this closure on
+/// older systems and keep the same spring where it exists.
+func auraAnimateSpring(duration: Double, _ body: @escaping () -> Void) {
+    if #available(iOS 17.0, *) {
+        withAnimation(.smooth(duration: duration), body)
+    } else {
+        withAnimation(.easeOut(duration: duration), body)
+    }
+}
+
+// MARK: - Main actor from callbacks
+
+/// `MainActor.assumeIsolated` starts on iOS 17. Callbacks that are documented to arrive on
+/// the main queue need the same synchronous hop on older systems; Swift 5 permits the direct
+/// main-actor call inside that hop, which is what the fallback does.
+func auraAssumeIsolated<T>(_ body: @escaping @MainActor () -> T) -> T {
+    if #available(iOS 17.0, *) {
+        return MainActor.assumeIsolated(body)
+    }
+    if Thread.isMainThread {
+        return body()
+    }
+    var result: T!
+    DispatchQueue.main.sync { result = body() }
+    return result
+}
+
+// MARK: - iOS 15 image rendering
+
+#if os(iOS)
+/// `ImageRenderer` starts on iOS 16. Older systems host the same SwiftUI view and draw its
+/// layer, so covers and shared pictures still exist rather than disappearing on iOS 15.
+func auraRenderUIImage<Content: View>(
+    _ content: Content,
+    scale: CGFloat = UIScreen.main.scale,
+    opaque: Bool = false,
+    size: CGSize? = nil
+) -> UIImage? {
+    AuraMainRender(content: content, scale: scale, opaque: opaque, size: size).render()
+}
+
+/// Rendering must happen on the main actor. `assumeIsolated` starts on iOS 17 before which
+/// a synchronous main-queue hop is the only way to get a result back to the caller.
+private struct AuraMainRender<Content: View> {
+    let content: Content
+    let scale: CGFloat
+    let opaque: Bool
+    let size: CGSize?
+
+    func render() -> UIImage? {
+        auraAssumeIsolated {
+            auraRenderUIImageOnMain(content, scale: scale, opaque: opaque, size: size)
+        }
+    }
+}
+
+@MainActor
+private func auraRenderUIImageOnMain<Content: View>(
+    _ content: Content,
+    scale: CGFloat,
+    opaque: Bool,
+    size: CGSize?
+) -> UIImage? {
+    if #available(iOS 16.0, *) {
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = scale
+        renderer.isOpaque = opaque
+        return renderer.uiImage
+    }
+
+    let hosting = UIHostingController(rootView: content)
+    let target = size ?? hosting.view.sizeThatFits(CGSize(width: 4096, height: 4096))
+    guard target.width > 0, target.height > 0 else { return nil }
+    hosting.view.bounds = CGRect(origin: .zero, size: target)
+    hosting.view.backgroundColor = opaque ? .black : .clear
+    hosting.view.setNeedsLayout()
+    hosting.view.layoutIfNeeded()
+
+    let format = UIGraphicsImageRendererFormat.default()
+    format.scale = scale
+    format.opaque = opaque
+    return UIGraphicsImageRenderer(size: target, format: format).image { _ in
+        hosting.view.drawHierarchy(in: hosting.view.bounds, afterScreenUpdates: true)
+    }
 }
 #endif

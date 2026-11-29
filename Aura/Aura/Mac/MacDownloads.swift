@@ -4,7 +4,7 @@ import SwiftUI
 /// The same `DownloadManager` as the phone: a downloaded song plays from the Mac's disk.
 struct MacDownloadMenuItem: View {
     let songs: [Song]
-    @State private var downloads = DownloadManager.shared
+    @StateObject private var downloads = DownloadManager.shared
 
     var body: some View {
         if !songs.isEmpty, songs.allSatisfy({ downloads.isDownloaded($0.id) }) {
@@ -22,8 +22,8 @@ struct MacDownloadMenuItem: View {
 
 /// The songs kept on this Mac, played from its disk whether the server answers or not.
 struct MacDownloadsView: View {
-    @State private var downloads = DownloadManager.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var downloads = DownloadManager.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var showDownloadAllConfirmation = false
     /// The line of a whole-library download or export while it runs.
     @State private var libraryProgress: String?
@@ -121,7 +121,7 @@ struct MacDownloadsView: View {
 /// The songs still coming, paused or failed, as the phone lists them above its downloads:
 /// each with its own pause, resume, cancel or retry.
 private struct MacDownloadQueue: View {
-    @State private var downloads = DownloadManager.shared
+    @StateObject private var downloads = DownloadManager.shared
 
     private var items: [DownloadQueueItem] {
         downloads.queueItems.filter { $0.state != .completed && $0.state != .cancelled }
@@ -197,7 +197,7 @@ private struct MacDownloadQueue: View {
 /// Keeping songs on this Mac, shown as Get It is: a glass card top-right while they come
 /// in, which says so once they're all here and then goes.
 struct MacDownloadNotice: View {
-    @State private var downloads = DownloadManager.shared
+    @StateObject private var downloads = DownloadManager.shared
     @State private var justFinished = false
     @Environment(\.appAccentColor) private var accentColor
 

@@ -18,11 +18,12 @@ struct AirPlayButton: UIViewRepresentable {
 
 // MARK: - Audio Route Monitor
 
-@Observable
-final class AudioRouteMonitor {
+
+
+final class AudioRouteMonitor: ObservableObject {
     static let shared = AudioRouteMonitor()
-    var routeIcon: String = "airplayaudio"
-    var isExternalRoute: Bool = false
+    @Published var routeIcon: String = "airplayaudio"
+    @Published var isExternalRoute: Bool = false
 
     private init() {
         updateRoute()
@@ -170,7 +171,7 @@ struct AudioOutputButton: UIViewRepresentable {
 
 struct AudioOutputButtonWrapper: View {
     var accentColor: Color
-    @State private var routeMonitor = AudioRouteMonitor.shared
+    @StateObject private var routeMonitor = AudioRouteMonitor.shared
     private var link: RemoteLink { RemoteLink.shared }
 
     var body: some View {

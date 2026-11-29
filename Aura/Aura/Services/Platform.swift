@@ -142,7 +142,7 @@ private struct ScrollEnter: ViewModifier {
             .opacity(applied ? 1 : shown)
             .offset(y: applied ? 0 : (1 - shown) * 12)
             .environment(\.scrollEnterApplied, true)
-            .onGeometryChange(for: CGFloat.self) { proxy in
+            .auraOnGeometryChange(for: CGFloat.self) { proxy in
                 let frame = proxy.frame(in: .global)
                 let screen = UIScreen.main.bounds.height
                 guard frame.height > 0 else { return 1 }

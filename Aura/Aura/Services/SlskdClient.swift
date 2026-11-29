@@ -1,14 +1,16 @@
 import Foundation
+import Combine
 
 #if !APPSTORE_BUILD
 
 /// Native client for the slskd REST API (Soulseek daemon)
-@Observable
-final class SlskdClient {
+
+
+final class SlskdClient: ObservableObject {
     static let shared = SlskdClient()
 
-    private var token: String?
-    private var tokenExpiry: Date?
+    @Published private var token: String?
+    @Published private var tokenExpiry: Date?
 
     // MARK: - Auth
 

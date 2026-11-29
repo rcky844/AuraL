@@ -62,16 +62,16 @@ enum LyricsOverrides {
     /// Reads back what `lrc(_:)` writes.
     static func parse(_ lrc: String) -> [LyricsLine] {
         lrc.components(separatedBy: .newlines).compactMap { row -> LyricsLine? in
-            guard let tag = row.firstMatch(of: lineTag), let time = seconds(tag.1, tag.2) else { return nil }
+            guard let tag = lineTag.firstMatch(in: row), let time = seconds(tag[1], tag[2]) else { return nil }
             let body = row[tag.range.upperBound...]
-            let marks = body.matches(of: wordTag)
+            let marks = wordTag.matches(in: body)
             guard !marks.isEmpty else {
                 let text = body.trimmingCharacters(in: .whitespaces)
                 return text.isEmpty ? nil : LyricsLine(time: time, text: text)
             }
             let words = marks.enumerated().compactMap { index, mark -> LyricWord? in
                 let end = index + 1 < marks.count ? marks[index + 1].range.lowerBound : body.endIndex
-                guard let start = seconds(mark.1, mark.2) else { return nil }
+                guard let start = seconds(mark[1], mark[2]) else { return nil }
                 return LyricWord(id: index, text: String(body[mark.range.upperBound..<end]), start: start)
             }
             let text = words.map(\.text).joined().trimmingCharacters(in: .whitespaces)
@@ -79,8 +79,8 @@ enum LyricsOverrides {
         }
     }
 
-    private nonisolated(unsafe) static let lineTag = /^\[(\d+):(\d+(?:\.\d+)?)\]/
-    private nonisolated(unsafe) static let wordTag = /<(\d+):(\d+(?:\.\d+)?)>/
+    private static let lineTag = AuraRegex(#"^\[(\d+):(\d+(?:\.\d+)?)\]"#)
+    private static let wordTag = AuraRegex(#"<(\d+):(\d+(?:\.\d+)?)>"#)
 
     private static func seconds(_ minutes: Substring, _ seconds: Substring) -> TimeInterval? {
         guard let minutes = Double(minutes), let seconds = Double(seconds) else { return nil }

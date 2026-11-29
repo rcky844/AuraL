@@ -9,9 +9,9 @@ struct SongRowView: View {
     var disableSwipeActions: Bool = false
     var onTap: (() -> Void)?
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @State private var downloadManager = DownloadManager.shared
+    @StateObject private var downloadManager = DownloadManager.shared
     @State private var showFileInfo = false
     @State private var showAddToPlaylist = false
     @State private var showShareSheet = false

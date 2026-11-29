@@ -4,7 +4,7 @@ struct AlbumCardView: View {
     let album: Album
     var size: CGFloat = 160
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @State private var cachedSongs: [Song]?
 
     /// Fetches the album's songs once (cached across context-menu actions) and
@@ -22,7 +22,7 @@ struct AlbumCardView: View {
     }
 
     var body: some View {
-        NavigationLink(value: album) {
+        auraNavigationLink(value: album) {
             VStack(alignment: .leading, spacing: 4) {
                 CoverArtImage(coverArt: album.coverArt, size: size, cornerRadius: 12,
                               placeholderName: album.name, placeholderKind: .album)
@@ -104,7 +104,7 @@ struct ArtistCardView: View {
     var size: CGFloat = 140
 
     var body: some View {
-        NavigationLink(value: artist) {
+        auraNavigationLink(value: artist) {
             VStack(spacing: 8) {
                 CoverArtImage(coverArt: artist.coverArt, size: size, cornerRadius: size / 2,
                               placeholderName: artist.name, placeholderKind: .artist)

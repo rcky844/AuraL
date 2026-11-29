@@ -123,9 +123,7 @@ enum CoverArtSaver {
 
     /// A cover Aura draws itself, rendered at print size.
     static func save<Cover: View>(rendering cover: Cover) {
-        let renderer = ImageRenderer(content: cover)
-        renderer.scale = 3
-        guard let image = renderer.uiImage else {
+        guard let image = auraRenderUIImage(cover, scale: 3) else {
             ToastManager.shared.show(String(localized: "Couldn’t save the cover"), icon: "exclamationmark.triangle.fill")
             return
         }

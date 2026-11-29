@@ -72,7 +72,7 @@ struct AccentColourPicker: View {
         Binding {
             Color(.sRGB, red: customRGB[0], green: customRGB[1], blue: customRGB[2])
         } set: { colour in
-            let resolved = colour.resolve(in: EnvironmentValues())
+            let resolved = auraRGB(colour)
             customRGB = [Double(resolved.red), Double(resolved.green), Double(resolved.blue)]
                 .map { min(max($0, 0), 1) }
             if accent != .custom { accent = .custom }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct QueueView: View {
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
     @State private var undoQueue: [Song]?
@@ -18,7 +18,7 @@ struct QueueView: View {
         if embedded {
             embeddedQueue
         } else {
-            NavigationStack {
+            AuraPlainNavigationStack {
                 queueList
                     .background(Color.themeBg)
                     .navigationTitle("")
@@ -64,7 +64,7 @@ struct QueueView: View {
                             if player.isPlaying {
                                 Image(systemName: "waveform")
                                     .foregroundStyle(accentColor)
-                                    .symbolEffect(.variableColor.iterative)
+                                    .auraSymbolEffect(.variableColorIterative)
                             }
                         }
                     }
@@ -212,9 +212,9 @@ struct QueueView: View {
         }
         // A song played leaves the top and the rest slide up; a new album's songs fade
         // in over the old — rather than every row rewritten where it stands.
-        .animation(.smooth(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
-        .animation(.smooth(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
-        .scrollIndicators(.hidden)
+        .animation(.easeInOut(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
+        .animation(.easeInOut(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
+        .auraScrollIndicatorsHidden()
         .auraScrollContentBackgroundHidden()
         .onDisappear { undoTimer?.invalidate() }
         .overlay(alignment: .bottom) {
@@ -325,20 +325,20 @@ extension QueueView {
                 }
             }
             .listStyle(.plain)
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .auraScrollContentBackgroundHidden()
             // Rows fade out under the head as they scroll up and at the foot (Now Playing's
             // mask); a margin as tall as each fade lets the first and last rows rest clear of it.
-            .contentMargins(.top, 12, for: .scrollContent)
-            .contentMargins(.bottom, 48, for: .scrollContent)
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+            .auraContentMargins(.top, 12, for: .scrollContent)
+            .auraContentMargins(.bottom, 48, for: .scrollContent)
+            .auraOnScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 if new - old > 4, new >= 24 { onScrollDown?(true) }
             }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 2 } action: { _, under in
+            .auraOnScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 2 } action: { _, under in
                 withAnimation(.easeOut(duration: 0.2)) { scrolledUnder = under }
             }
             // The controls come back the moment the list reaches its top, not on any scroll up.
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 24 } action: { _, top in
+            .auraOnScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 24 } action: { _, top in
                 if top { onScrollDown?(false) }
             }
             .mask {
@@ -348,8 +348,8 @@ extension QueueView {
                     Color.white
                 }
             }
-            .animation(.smooth(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
-            .animation(.smooth(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
+            .animation(.easeInOut(duration: 0.35), value: Self.keyed(player.userQueue).map(\.id))
+            .animation(.easeInOut(duration: 0.35), value: Self.keyed(autoNextSongs).map(\.id))
             // Warm every row's cover up front — loading them as they scroll in shows placeholders.
             .task(id: upcomingCovers) {
                 ArtworkCache.shared.prefetch(coverArtIds: upcomingCovers, pointSize: 52)
@@ -439,7 +439,7 @@ extension QueueView {
         }
         .contentShape(Rectangle())
         // A held row lifts as a rounded tile; with the clear row background it lifted on black.
-        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .auraDragPreviewContentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .embeddedRowStyle()
     }
 

@@ -12,8 +12,8 @@ struct MacArtistLinks: View {
     var size: CGFloat = 11
     var colour: Color = .secondary
 
-    @State private var player = AudioPlayer.shared
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
 
     var body: some View {
         let credits = song?.creditedArtists ?? []

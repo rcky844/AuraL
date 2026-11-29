@@ -58,9 +58,9 @@ struct DeezerFinds: Equatable {
 /// others found; a release opens its page, to preview and get its songs.
 struct DeezerSearchRows: View {
     let finds: DeezerFinds
-    @Binding var navPath: NavigationPath
+    @Binding var navPath: AuraNavPath
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @State private var showsAllSongs = false
     @State private var showsAllReleases = false
 
@@ -109,7 +109,7 @@ private struct DeezerSongRow: View {
     let openAlbum: () -> Void
     let play: () -> Void
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
 
     private var isCurrent: Bool { player.currentSong?.id == "deezer-\(find.hit.id)" }

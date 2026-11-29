@@ -8,7 +8,7 @@ struct MissingSongsSection: View {
     let album: AlbumWithSongs
     let edition: AlbumCompletion.Edition
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
 
     private var release: RadarRelease { edition.release }
@@ -80,13 +80,13 @@ private struct MissingSongRow: View {
     let release: RadarRelease
     let play: () -> Void
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
 
     private var isCurrent: Bool { player.currentSong?.id == "deezer-\(track.id)" }
     private var length: String {
         guard let seconds = track.duration, seconds > 0 else { return "" }
-        return Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+        return auraDurationText(seconds: seconds)
     }
 
     var body: some View {

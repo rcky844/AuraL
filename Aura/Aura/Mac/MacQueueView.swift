@@ -13,7 +13,7 @@ import SwiftUI
 /// under a right-click in the accent, a frame that doesn't belong in this pane. Every edit
 /// here goes through the player's queue, which sends it on when this Mac plays elsewhere.
 struct MacQueueView: View {
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var hovered: Int?
     /// The row a dragged one would land in front of.
     @State private var dropTarget: Int?

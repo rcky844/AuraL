@@ -6,9 +6,9 @@ import SwiftUI
 /// the lyrics because there is only one column, a window has room for both at once — which
 /// is the whole reason to want this on a desktop.
 struct MacNowPlayingView: View {
-    @State private var player = AudioPlayer.shared
-    @State private var translator = LyricsTranslator.shared
-    @State private var settings = AppSettings.shared
+    @StateObject private var player = AudioPlayer.shared
+    @StateObject private var translator = LyricsTranslator.shared
+    @StateObject private var settings = AppSettings.shared
     @Environment(\.openSettings) private var openSettings
     let close: () -> Void
 
@@ -174,9 +174,9 @@ struct MacNowPlayingView: View {
 /// (OpenSubsonic `songLyrics` v2), and `LyricWordTiming`'s interpolation when it doesn't —
 /// but laid out for a wide pane rather than a phone's column.
 struct MacLyricsSheet: View {
-    @State private var player = AudioPlayer.shared
-    @State private var translator = LyricsTranslator.shared
-    @State private var settings = AppSettings.shared
+    @StateObject private var player = AudioPlayer.shared
+    @StateObject private var translator = LyricsTranslator.shared
+    @StateObject private var settings = AppSettings.shared
     @State private var currentIndex: Int?
     /// Half the pane, so line one can sit in the middle like every other line.
     @State private var paneHeight: CGFloat = 600

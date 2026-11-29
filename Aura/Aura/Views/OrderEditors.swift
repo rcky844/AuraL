@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Tab Order
 
 struct TabOrderView: View {
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     private var accentColor: Color { appSettings.activeTheme.accentColor }
 
     var body: some View {
@@ -22,7 +22,7 @@ struct TabOrderView: View {
             }
         }
         .endsAboveBottomChrome()
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
         .navigationTitle("tab bar order")
         .navigationBarTitleDisplayMode(.inline)
@@ -33,7 +33,7 @@ struct TabOrderView: View {
 // MARK: - Home Section Order
 
 struct HomeSectionOrderView: View {
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     private var accentColor: Color { appSettings.activeTheme.accentColor }
 
     var body: some View {
@@ -59,7 +59,7 @@ struct HomeSectionOrderView: View {
             }
         }
         .endsAboveBottomChrome()
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
         .navigationTitle("section order")
         .navigationBarTitleDisplayMode(.inline)
@@ -120,7 +120,7 @@ enum PlayerButton: String, CaseIterable, Identifiable {
 
 struct PlayerButtonsView: View {
     @AppStorage(PlayerButton.key) private var raw = ""
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     private var accentColor: Color { appSettings.activeTheme.accentColor }
 
     var body: some View {
@@ -156,7 +156,7 @@ struct PlayerButtonsView: View {
             }
         }
         .endsAboveBottomChrome()
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
         .navigationTitle("player buttons")
         .navigationBarTitleDisplayMode(.inline)

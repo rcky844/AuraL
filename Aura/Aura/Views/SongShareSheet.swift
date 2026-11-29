@@ -7,7 +7,7 @@ import UIKit
 
 struct SongShareSheet: View {
     let song: Song
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
     @Environment(\.openURL) private var openURL
@@ -22,9 +22,9 @@ struct SongShareSheet: View {
 
     var body: some View {
         #if os(iOS)
-        NavigationStack {
+        AuraPlainNavigationStack {
             links
-            .onGeometryChange(for: CGFloat.self) { proxy in
+            .auraOnGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
             } action: { contentHeight = $0 }
             .navigationTitle("")
@@ -53,9 +53,9 @@ struct SongShareSheet: View {
         }
         // Chrome around the measured content: inline nav bar, drag indicator, and
         // the home-indicator inset the sheet reserves at the bottom.
-        .presentationDetents([.height(max(320, contentHeight + 94))])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(.ultraThinMaterial)
+        .auraPresentationDetents([.height(max(320, contentHeight + 94))])
+        .auraPresentationDragIndicator(.visible)
+        .auraPresentationBackground(.ultraThinMaterial)
         #else
         // The Mac's sheet: the same rows, with the title above and Done below.
         VStack(spacing: 0) {
@@ -266,6 +266,12 @@ struct SongShareSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .opacity(link == nil ? 0.4 : 1.0)
     }
+}
+
+/// Items for the iOS 15 share sheet, which takes UIKit objects rather than `Transferable`.
+struct AuraShareItems: Identifiable {
+    let id = UUID()
+    let items: [Any]
 }
 
 #if os(iOS)

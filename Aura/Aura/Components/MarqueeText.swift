@@ -77,12 +77,12 @@ struct Marquee<Content: View>: View {
         content()
             .lineLimit(1)
             .hidden()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+            .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
             .overlay(alignment: shouldScroll ? .leading : alignment) {
                 content()
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { textWidth = $0 }
+                    .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { textWidth = $0 }
                     .offset(x: offset)
                     .id(run)
             }

@@ -8,8 +8,8 @@ struct DownloadManagerView: View {
     private static let inScreenshot = false
     #endif
 
-    @State private var dm = DownloadManager.shared
-    @Environment(AudioPlayer.self) private var player
+    @StateObject private var dm = DownloadManager.shared
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var searchText = ""
     @State private var addingToPlaylist: Song?
@@ -461,7 +461,7 @@ struct DownloadManagerView: View {
                 Text("Storage Used").font(.subheadline).foregroundStyle(.secondary)
                 Text(verbatim: dm.totalDownloadSize)
                     .font(.system(size: 44, weight: .bold).monospacedDigit())
-                    .contentTransition(.numericText())
+                    .auraContentTransition(.numericText)
                 Text("\(dm.downloadedSongs.count) songs")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -522,7 +522,7 @@ struct DownloadManagerView: View {
             }
             .padding(.horizontal, 20)
         }
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
     }
 
     private func songRows(_ songs: [DownloadedSong], cover: CGFloat) -> some View {
@@ -571,6 +571,6 @@ private extension View {
         endsAboveBottomChrome()
             .listStyle(.plain)
             .auraScrollContentBackgroundHidden()
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
     }
 }

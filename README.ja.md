@@ -22,10 +22,10 @@
 </picture>
 <br><br>
 
-[![iOS / iPadOS 18+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-18%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#aura-を入手)
+[![iOS / iPadOS 15+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-15%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#aura-を入手)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B%20%E3%83%97%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#aura-を入手)
 [![watchOS 11+](https://img.shields.io/badge/watchOS-11%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#aura-を入手)
-[![tvOS 18+](https://img.shields.io/badge/tvOS-18%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#aura-を入手)
+[![tvOS 18+](https://img.shields.io/badge/tvOS-15%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#aura-を入手)
 [![Navidrome / Subsonic](https://img.shields.io/badge/%E3%82%B5%E3%83%BC%E3%83%90-Navidrome%20%2F%20Subsonic-EB534D?style=flat-square&labelColor=121212)](#aura-を入手)
 [![navidrome.org に掲載](https://img.shields.io/badge/%E6%8E%B2%E8%BC%89-navidrome.org-EB534D?style=flat-square&labelColor=121212)](https://www.navidrome.org/apps/)
 [![トラッキングなし](https://img.shields.io/badge/%E3%83%88%E3%83%A9%E3%83%83%E3%82%AD%E3%83%B3%E3%82%B0-%E3%81%AA%E3%81%97-EB534D?style=flat-square&labelColor=121212)](#プライバシー)
@@ -144,7 +144,7 @@ Radar、Wrapped、ダウンロード、イコライザ、メニューバーの�
 | | App Store | IPA（サイドロード） | Mac（プレビュー） |
 |---|---|---|---|
 | 対応デバイス | iPhone、iPad、Apple Watch、CarPlay、Apple TV | iPhone、iPad、Apple Watch | Mac |
-| 必要なもの | iOS 18、iPadOS 18、watchOS 11、tvOS 18 | iOS 18、iPadOS 18、watchOS 11、サイドロードツール | macOS 15、Apple シリコンまたは Intel |
+| 必要なもの | iOS 15、iPadOS 15、watchOS 11、tvOS 18 | iOS 15、iPadOS 15、watchOS 11、サイドロードツール | macOS 15、Apple シリコンまたは Intel |
 | CarPlay | あり | なし：再署名すると Apple の CarPlay エンタイトルメントが外れます | – |
 | Get It（ご自身の [slskd](https://github.com/slskd/slskd) 経由の Soulseek） | なし | オプトイン、設定 → Developer Options | オプトイン、設定 → Developer |
 | NetEase による歌詞タイミングの確認 | なし | あり | あり |

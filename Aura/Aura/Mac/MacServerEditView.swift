@@ -6,7 +6,7 @@ struct MacServerEditView: View {
     let server: ServerConfig
     var onDone: () -> Void
 
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var serverManager = ServerManager.shared
     @State private var name = ""
     @State private var localURL = ""
     @State private var headers = ""

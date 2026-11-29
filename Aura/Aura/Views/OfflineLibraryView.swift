@@ -73,11 +73,11 @@ struct OfflineArtist: Identifiable {
 /// keeping the categories that can be answered from this iPhone. Recently and Frequently
 /// Played and the Radar need the server, so they wait for it.
 struct OfflineLibraryView: View {
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @Environment(\.scenePhase) private var scenePhase
-    @State private var appSettings = AppSettings.shared
-    @State private var library = OfflineLibrary.shared
+    @StateObject private var appSettings = AppSettings.shared
+    @StateObject private var library = OfflineLibrary.shared
     @State private var navPath: [OfflineRoute] = []
     @State private var scrollY: CGFloat = 0
 
@@ -95,7 +95,7 @@ struct OfflineLibraryView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $navPath) {
+        AuraNavigationStack(path: $navPath) {
             List {
                 TabTitleRow("library").clearRow()
                 OfflineStatusLine()
@@ -103,7 +103,7 @@ struct OfflineLibraryView: View {
                     .clearRow()
                 ForEach(categories) { category in
                     if let route = Self.route(for: category) {
-                        NavigationLink(value: route) {
+                        auraNavigationLink(value: route) {
                             Label {
                                 Text(LocalizedStringKey(category.rawValue)).foregroundStyle(.primary)
                             } icon: {
@@ -125,7 +125,7 @@ struct OfflineLibraryView: View {
             }
             .listStyle(.plain)
             .auraScrollContentBackgroundHidden()
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .tabRootGlass(scrollY: $scrollY)
             .offlineDestinations()
         }
@@ -186,7 +186,7 @@ struct OfflineLibraryView: View {
 /// Songs, Favorite Songs, Random or a genre: Shuffle and Play, then the songs.
 struct OfflineSongsPage: View {
     let list: OfflineSongList
-    @State private var library = OfflineLibrary.shared
+    @StateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         let songs = library.songs(of: list)
@@ -214,7 +214,7 @@ struct OfflineSongsPage: View {
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationTitle(list.title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { library.refresh() }
@@ -230,7 +230,7 @@ struct OfflineSongsPage: View {
 
 /// Every album with songs here, in the online Albums grid.
 struct OfflineAlbumsPage: View {
-    @State private var library = OfflineLibrary.shared
+    @StateObject private var library = OfflineLibrary.shared
     /// Name or artist: the other online orders need the server's play counts and dates.
     @AppStorage("offline_albums_by_artist") private var byArtist = false
     private let columns = [GridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)]
@@ -255,7 +255,7 @@ struct OfflineAlbumsPage: View {
             .padding()
             ListEndSpacer()
         }
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .background(Color.themeBg)
         .navigationTitle("albums")
         .navigationBarTitleDisplayMode(.inline)
@@ -277,12 +277,12 @@ struct OfflineAlbumsPage: View {
 
 /// Every artist with songs here.
 struct OfflineArtistsPage: View {
-    @State private var library = OfflineLibrary.shared
+    @StateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         List {
             ForEach(library.artists) { artist in
-                NavigationLink(value: OfflineRoute.artist(artist.id)) {
+                auraNavigationLink(value: OfflineRoute.artist(artist.id)) {
                     OfflineRow(title: artist.name,
                                detail: OfflineLibraryView.count(artist.albumCount, "album") + " · "
                                    + OfflineLibraryView.count(artist.songs.count, "song")) {
@@ -297,7 +297,7 @@ struct OfflineArtistsPage: View {
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationTitle("Artists")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { library.refresh() }
@@ -306,12 +306,12 @@ struct OfflineArtistsPage: View {
 
 /// The genres of the songs here, as the online list shows them.
 struct OfflineGenresPage: View {
-    @State private var library = OfflineLibrary.shared
+    @StateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         List {
             ForEach(library.genres, id: \.name) { genre in
-                NavigationLink(value: OfflineRoute.songs(.genre(genre.name))) {
+                auraNavigationLink(value: OfflineRoute.songs(.genre(genre.name))) {
                     HStack {
                         Text(genre.name)
                         Spacer()
@@ -327,7 +327,7 @@ struct OfflineGenresPage: View {
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationTitle("Genres")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { library.refresh() }
@@ -351,7 +351,7 @@ struct OfflineMixDetailView: View {
         }
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .background(Color.themeBg)
         .navigationTitle(mix.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -364,7 +364,7 @@ struct OfflineMixDetailView: View {
 struct OfflinePlayButtons: View {
     let songs: [Song]
     var source: PlaybackSource = .unknown
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
 
     var body: some View {
@@ -400,7 +400,7 @@ struct OfflinePlayButtons: View {
 struct QueueAllMenu: ViewModifier {
     let songs: [Song]
     let name: String
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
 
     func body(content: Content) -> some View {
         content.toolbar {
@@ -461,10 +461,10 @@ extension View {
 struct OfflineAlbumCard: View {
     let album: OfflineAlbum
     var size: CGFloat = 160
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
 
     var body: some View {
-        NavigationLink(value: OfflineRoute.album(album.id)) {
+        auraNavigationLink(value: OfflineRoute.album(album.id)) {
             VStack(alignment: .leading, spacing: 4) {
                 CoverArtImage(coverArt: album.coverArt, size: size, cornerRadius: 10,
                               placeholderName: album.name, placeholderKind: .album)
@@ -554,7 +554,7 @@ private struct OfflineSongRows: View {
     var showArt = true
     var showTrackNumber = false
     var source: PlaybackSource = .unknown
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
 
     var body: some View {
         ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
@@ -577,7 +577,7 @@ private extension View {
     func offlinePage(title: String, coverArt: String?) -> some View {
         listStyle(.plain)
             .auraScrollContentBackgroundHidden()
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .background(ArtworkCanvas(coverArt: coverArt))
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -637,7 +637,7 @@ struct OfflinePlaylistDetailView: View {
 
 struct OfflineArtistDetailView: View {
     let artist: OfflineArtist
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var layoutWidth: CGFloat = 0
     @State private var heroScroll = ArtistHeroScroll()
@@ -749,12 +749,12 @@ struct OfflineArtistDetailView: View {
             }
             // A List row holding links gets the list's disclosure arrow, which sat beside
             // the right-hand cover.
-            .navigationLinkIndicatorVisibility(.hidden)
+            .auraNavigationLinkIndicatorHidden()
             .padding(.horizontal, 16)
             .clearRow()
             ListEndSpacer().clearRow()
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { layoutWidth = $0 }
+        .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { layoutWidth = $0 }
         .artistHeroPage($heroScroll, title: artist.name)
     }
 }

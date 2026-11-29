@@ -3,16 +3,21 @@ import SwiftUI
 struct AlbumDetailView: View {
     let albumId: String
 
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var album: AlbumWithSongs?
     @State private var isLoading = true
     @State private var isStarred = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var wide: Bool { horizontalSizeClass == .regular }
-    private var headerLayout: AnyLayout {
-        wide ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 24)) : AnyLayout(VStackLayout(spacing: 12))
+    @ViewBuilder
+    private func headerLayout<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if wide {
+            HStack(alignment: .bottom, spacing: 24, content: content)
+        } else {
+            VStack(spacing: 12, content: content)
+        }
     }
     #if !APPSTORE_BUILD
     /// The release the album is a copy of, when the sideload build can get what it's missing.
@@ -209,7 +214,7 @@ struct AlbumDetailView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(ArtworkCanvas(coverArt: album.coverArt))
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else if isLoading {
                 List {
                     SkeletonAlbumHeader()
@@ -225,7 +230,7 @@ struct AlbumDetailView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else {
                 loadFailedView
             }

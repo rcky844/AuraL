@@ -15,6 +15,7 @@ struct FullScreenImageViewer: View {
     @State private var dragOffset: CGSize = .zero
     @State private var backgroundOpacity: Double = 1.0
     @State private var isZoomed = false
+    @State private var shareItems: AuraShareItems?
 
     private var displayImage: UIImage { hiResImage ?? initialImage }
 
@@ -72,7 +73,10 @@ struct FullScreenImageViewer: View {
         }
         .statusBarHidden()
         .preferredColorScheme(.dark)   // full-bleed black photo viewer
-        .sensoryFeedback(.impact(weight: .light), trigger: isZoomed)
+        .auraSensoryFeedback(.impactLight, trigger: isZoomed)
+        .sheet(item: $shareItems) { items in
+            ShareSheet(activityItems: items.items)
+        }
         .task { await loadHiRes() }
     }
 
@@ -93,10 +97,19 @@ struct FullScreenImageViewer: View {
             }
             Spacer()
             HStack(spacing: 12) {
-                ShareLink(item: Image(uiImage: displayImage),
-                          preview: SharePreview("Image", image: Image(uiImage: displayImage))) {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                        .frame(minHeight: 34)
+                if #available(iOS 16.0, *) {
+                    ShareLink(item: Image(uiImage: displayImage),
+                              preview: SharePreview("Image", image: Image(uiImage: displayImage))) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                            .frame(minHeight: 34)
+                    }
+                } else {
+                    Button {
+                        shareItems = AuraShareItems(items: [displayImage])
+                    } label: {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                            .frame(minHeight: 34)
+                    }
                 }
                 Button {
                     // The sharpest copy we have: the 1500 px one once it's in, else the thumbnail.

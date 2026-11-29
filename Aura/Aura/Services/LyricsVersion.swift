@@ -48,8 +48,8 @@ enum LyricsVersion {
         var names = Array(SongQuery.artistNames(artist ?? "").dropFirst())
         var tags: [String] = []
         for tag in brackets(in: title) + dashTag(in: title) {
-            if let featured = tag.firstMatch(of: #/(?i)^\s*(feat\.?|ft\.?|featuring|with)\s+(.+)$/#) {
-                names += SongQuery.artistNames(String(featured.2))
+            if let featured = AuraRegex(#"^\s*(feat\.?|ft\.?|featuring|with)\s+(.+)$"#, options: .caseInsensitive).firstMatch(in: tag) {
+                names += SongQuery.artistNames(String(featured[2]))
             } else {
                 tags.append(tag)
             }
@@ -68,7 +68,7 @@ enum LyricsVersion {
     }
 
     private static func brackets(in title: String) -> [String] {
-        title.matches(of: #/[\(\[]([^\)\]]+)[\)\]]/#).map { String($0.1) }
+        AuraRegex(#"[\(\[]([^\)\]]+)[\)\]]"#).matches(in: title).map { String($0[1]) }
     }
 
     private static func dashTag(in title: String) -> [String] {
@@ -241,12 +241,12 @@ enum LyricsVersion {
         guard !lrc.contains("纯音乐") else { return nil }
         var lines: [(time: TimeInterval, text: String)] = []
         for row in lrc.components(separatedBy: .newlines) {
-            let stamps = row.matches(of: #/\[(\d+):(\d+(?:\.\d+)?)\]/#)
+            let stamps = AuraRegex(#"\[(\d+):(\d+(?:\.\d+)?)\]"#).matches(in: row)
             guard let last = stamps.last else { continue }
             let text = row[last.range.upperBound...].trimmingCharacters(in: .whitespaces)
             guard !text.isEmpty, !isCredit(text) else { continue }
             for stamp in stamps {
-                guard let minutes = Double(stamp.1), let seconds = Double(stamp.2) else { continue }
+                guard let minutes = Double(stamp[1]), let seconds = Double(stamp[2]) else { continue }
                 lines.append((minutes * 60 + seconds, text))
             }
         }
@@ -270,8 +270,8 @@ enum LyricsVersion {
     static func agrees(_ sheet: String, with current: [LyricsLine]) -> Bool {
         let found = current.compactMap { line in line.time.map { (time: $0, words: opening(line.text)) } }
         let theirs = sheet.components(separatedBy: "\n").compactMap { row -> (time: TimeInterval, words: [Substring])? in
-            guard let stamp = row.firstMatch(of: #/^\[(\d+):(\d+(?:\.\d+)?)\]/#),
-                  let minutes = Double(stamp.1), let seconds = Double(stamp.2) else { return nil }
+            guard let stamp = AuraRegex(#"^\[(\d+):(\d+(?:\.\d+)?)\]"#).firstMatch(in: row),
+                  let minutes = Double(stamp[1]), let seconds = Double(stamp[2]) else { return nil }
             return (minutes * 60 + seconds, opening(String(row[stamp.range.upperBound...])))
         }
         guard !found.isEmpty, !theirs.isEmpty else { return false }

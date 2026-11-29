@@ -3,12 +3,12 @@ import AVKit
 import AVFoundation
 
 struct NowPlayingView: View {
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.dismiss) private var dismiss
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     @AppStorage(PlayerButton.key) private var playerButtons = ""
-    @State private var serverManager = ServerManager.shared
-    @State private var translator = LyricsTranslator.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var translator = LyricsTranslator.shared
     /// `-queueInline YES` opens on the queue under the artwork header, for checking the layout.
     @State private var showLyrics = UserDefaults.standard.bool(forKey: "queueInline")
     /// With `showLyrics`, the queue takes the lyrics' place under the small artwork header,
@@ -130,7 +130,7 @@ struct NowPlayingView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             GeometryReader { geo in
                 if let song = player.currentSong {
                     ZStack {
@@ -156,7 +156,7 @@ struct NowPlayingView: View {
                         }
                     }
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
-                    .onGeometryChange(for: CGSize.self) { $0.size } action: { screenWidth = $0.width; screenHeight = $0.height }
+                    .auraOnGeometryChange(for: CGSize.self) { $0.size } action: { screenWidth = $0.width; screenHeight = $0.height }
                     // Under the action row, in the room it leaves above the home indicator.
                     .overlay(alignment: .bottom) {
                         if let band = RemoteLink.shared.bandText {
@@ -164,7 +164,7 @@ struct NowPlayingView: View {
                                 .transition(.move(edge: .bottom))
                         }
                     }
-                    .animation(.smooth(duration: 0.35), value: RemoteLink.shared.bandText?.text)
+                    .animation(.easeInOut(duration: 0.35), value: RemoteLink.shared.bandText?.text)
                     .cornerRadius(dragOffset > 0 ? min(dragOffset / 3, 30) : 0)
                     .offset(y: dragOffset)
                     // Immersive artwork canvas: always dark, whatever the app appearance.
@@ -175,7 +175,7 @@ struct NowPlayingView: View {
             }
             .ignoresSafeArea()
             .auraToolbarHidden()
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .modifier(AuraToolbarBackground(style: .clear, visibility: .hidden))
             .gesture(
                 DragGesture(minimumDistance: 30, coordinateSpace: .global)
                     .onChanged { value in
@@ -211,7 +211,7 @@ struct NowPlayingView: View {
                 dismissTask?.cancel()
             }
         }
-        .presentationBackground(.clear)
+        .auraPresentationBackground(.clear)
         // Every sheet that arrives is looked at for its language, so the translate button is
         // ready, and a song translated before shows its translation — but a song is only sent
         // to Gemini when the reader taps the button for it. Each translation is a request on
@@ -229,7 +229,7 @@ struct NowPlayingView: View {
             appSettings.save()
             translator.translateMissing()
         }) {
-            NavigationStack {
+            AuraPlainNavigationStack {
                 LyricsTranslationSettingsView()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
@@ -290,9 +290,9 @@ struct NowPlayingView: View {
         }
         .sheet(isPresented: $showSleepTimerSheet) {
             sleepTimerPickerSheet
-                .presentationDetents([.height(320)])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(.ultraThinMaterial)
+                .auraPresentationDetents([.height(320)])
+                .auraPresentationDragIndicator(.visible)
+                .auraPresentationBackground(.ultraThinMaterial)
         }
         .confirmationDialog("A radio already exists", isPresented: $showRadioExistsDialog) {
             if let savedId = existingRadioPlaylistId {
@@ -326,8 +326,8 @@ struct NowPlayingView: View {
                 clockDismissed = UIDevice.current.orientation.isLandscape
                 Self.withoutAnimation { showClockMode = false }
             }
-            .environment(player)
-            .presentationBackground(.clear)
+            .environmentObject(player)
+            .auraPresentationBackground(.clear)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
             // Physical-rotation notifications fire though the interface is held in portrait.
@@ -411,7 +411,7 @@ struct NowPlayingView: View {
     private var inlineQueueList: some View {
         QueueView(embedded: true) { down in
             guard down != queueScrolled else { return }
-            withAnimation(.smooth(duration: 0.3)) { queueScrolled = down }
+            auraAnimateSpring(duration: 0.3) { queueScrolled = down }
         }
             .frame(maxHeight: .infinity)
             .mask(queueFootFade)
@@ -489,7 +489,7 @@ struct NowPlayingView: View {
                 // As much room above the playback source as under it — and as much with the
                 // lyrics or queue open as with the artwork, which otherwise take the gaps.
                 Spacer(minLength: showLyrics ? max(duoInsets.top, duoSourceGap) : duoInsets.top)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                         if !showLyrics, height > 0 { duoSourceGap = height }
                     }
             } else {
@@ -638,7 +638,7 @@ struct NowPlayingView: View {
             .offset(x: showLyrics ? 0 : coverDragOffset)
             // Measured before the collapsing frame below, and only while open, so the frame
             // has a real number to animate to and from rather than `nil`.
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 if !showLyrics, height > 0 { songInfoHeight = height }
             }
             .frame(height: showLyrics ? 0 : songInfoHeight, alignment: .top)
@@ -678,7 +678,7 @@ struct NowPlayingView: View {
             // Recorded only in the normal state — that layout is the reference the lyrics
             // state has to match — which is now also the only state where nothing is
             // constraining it, so this reads the true natural height.
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 if !showLyrics, height > 0 { mediaRegionHeight = height }
             }
 
@@ -715,18 +715,18 @@ struct NowPlayingView: View {
             }
             .padding(.horizontal, horizontalPadding)
             .padding(.top, 2)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !hideControls { yearRowHeight = $0 } }
+            .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !hideControls { yearRowHeight = $0 } }
             .modifier(FoldAway(hidden: hideControls))
 
             progressAndControls
                 .padding(.horizontal, horizontalPadding)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !hideControls { transportHeight = $0 } }
+                .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !hideControls { transportHeight = $0 } }
                 .modifier(FoldAway(hidden: hideControls))
 
             // Held at its artwork-mode height with lyrics open, which otherwise take it and
             // drop the timeline and transport towards the toolbar.
             Spacer(minLength: duo ? (showLyrics ? max(Self.duoGaps.toolbar, duoToolbarGap) : Self.duoGaps.toolbar) : nil)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                     if duo, !showLyrics, height > 0 { duoToolbarGap = height }
                 }
 
@@ -789,7 +789,7 @@ struct NowPlayingView: View {
     /// The queue beside the player when there is room for it, in its sheet otherwise.
     private func showQueue() {
         if lyricsBeside {
-            withAnimation(.smooth(duration: 0.3)) { besideQueue.toggle() }
+            auraAnimateSpring(duration: 0.3) { besideQueue.toggle() }
         } else {
             let open = !(showLyrics && queueInline)
             // Closing goes back to what the queue covered: the lyrics if they were up.
@@ -827,7 +827,7 @@ struct NowPlayingView: View {
         case .lyrics:
             Button {
                 if lyricsBeside {
-                    withAnimation(.smooth(duration: 0.3)) { besideQueue = false; wordlessQueue = false }
+                    auraAnimateSpring(duration: 0.3) { besideQueue = false; wordlessQueue = false }
                 } else {
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
                         showLyrics = !lyricsUp
@@ -1040,7 +1040,7 @@ struct NowPlayingView: View {
                 .font(.system(size: 14, weight: .regular))
                 .foregroundStyle(.white.opacity(on ? 0.7 : 0.32))
                 .frame(width: 34, height: 34)
-                .symbolEffect(.pulse, isActive: on && translator.isWorking)
+                .auraSymbolEffect(.pulse, isActive: on && translator.isWorking)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1286,7 +1286,7 @@ struct NowPlayingView: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    .containerRelativeFrame(.vertical) { h, _ in h }
+                    .auraViewportHeight()
                     .padding(.horizontal, 16)
                 } else if player.lyricsAreInstrumental {
                     // Not words to sing: a lyric line's size and place, greyed so it doesn't read as one.
@@ -1294,7 +1294,7 @@ struct NowPlayingView: View {
                         .font(lyricFont(isCurrent: true))
                         .foregroundStyle(.white.opacity(0.35))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .containerRelativeFrame(.vertical) { h, _ in h }
+                        .auraViewportHeight()
                         .padding(.horizontal, 10)
                         .task(id: player.currentSong?.id) { await leaveWordless() }
                 } else if player.lyrics.isEmpty {
@@ -1316,7 +1316,7 @@ struct NowPlayingView: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    .containerRelativeFrame(.vertical) { h, _ in h }
+                    .auraViewportHeight()
                     .padding(.horizontal, 16)
                     .task(id: player.currentSong?.id) { await leaveWordless() }
                 } else {
@@ -1378,12 +1378,14 @@ struct NowPlayingView: View {
                     .padding(.horizontal, 10)
                 }
             }
-            .scrollIndicators(.hidden)
-            .onScrollPhaseChange { _, newPhase in
-                if newPhase == .interacting || newPhase == .decelerating {
+            .auraScrollIndicatorsHidden()
+            .auraScrollPhaseChange { phase in
+                switch phase {
+                case .interacting:
                     isUserScrolling = true
                     scrollReturnTask?.cancel()
-                } else if newPhase == .idle && isUserScrolling {
+                case .idle:
+                    guard isUserScrolling else { return }
                     scrollReturnTask?.cancel()
                     scrollReturnTask = Task {
                         try? await Task.auraSleep(seconds: 1)
@@ -1439,7 +1441,10 @@ struct NowPlayingView: View {
     }
 
     /// How lines grow and shrink as translations come and go — and how the list follows.
-    private static let translationMotion = Animation.smooth(duration: 0.45)
+    private static var translationMotion: Animation {
+        if #available(iOS 17.0, *) { return .smooth(duration: 0.45) }
+        return .easeOut(duration: 0.45)
+    }
 
     /// Keeps the line being sung centred while the lines change height, in the same motion
     /// as they do: one glide, rather than the list jumping and then scrolling back.
@@ -1936,10 +1941,11 @@ struct SongActionsRow: View, Equatable {
     @Binding var showCredits: Bool
     @Binding var showEqualizer: Bool
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @State private var heartPop = false
     @State private var showSync = false
     @State private var syncByEar = false
+    @State private var shareItems: AuraShareItems?
 
     private var isStarred: Bool { player.currentSong?.isStarred ?? false }
 
@@ -1955,7 +1961,7 @@ struct SongActionsRow: View, Equatable {
                 Image(systemName: "heart.fill")
                     .font(.title3)
                     .foregroundStyle(.white.opacity(0.75))
-                    .symbolEffect(.pulse, options: .repeating)
+                    .auraSymbolEffect(.pulse, options: .repeating)
             } else {
                 Image(systemName: isStarred ? "heart.fill" : "heart")
                     .font(.title3)
@@ -1992,6 +1998,24 @@ struct SongActionsRow: View, Equatable {
         }
     }
 
+    @ViewBuilder
+    private var sharePlayButton: some View {
+        if #available(iOS 16.0, *) {
+            ShareLink(item: ListenTogetherInvite(),
+                      preview: SharePreview("Listen Together on Aura")) {
+                Label("SharePlay", systemImage: "shareplay")
+            }
+        } else {
+            Button {
+                shareItems = AuraShareItems(items: [
+                    ListenTogether(serverHost: SharePlay.currentHost ?? "")
+                ])
+            } label: {
+                Label("SharePlay", systemImage: "shareplay")
+            }
+        }
+    }
+
     var body: some View {
         if song.isPreview {
             HStack(spacing: 6) {
@@ -2015,7 +2039,7 @@ struct SongActionsRow: View, Equatable {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(.white.opacity(0.15), in: Capsule())
-            .contentTransition(.numericText())
+            .auraContentTransition(.numericText)
             .animation(.easeInOut, value: badgeText)
             .accessibilityLabel(badgeText == String(localized: "Preview") ? String(localized: "Thirty-second preview") : badgeText)
     }
@@ -2049,7 +2073,7 @@ struct SongActionsRow: View, Equatable {
         return Image(systemName: isOn ? "heart.fill" : "heart")
             .font(.title3)
             .foregroundStyle(isOn ? accentColor : .white.opacity(0.7))
-            .symbolEffect(.pulse, options: .repeating, isActive: fetch?.isActive == true)
+            .auraSymbolEffect(.pulse, options: .repeating, isActive: fetch?.isActive == true)
             .scaleEffect(heartPop ? 1.35 : 1)
             .frame(width: 36, height: 36)
             .contentShape(Rectangle())
@@ -2138,16 +2162,13 @@ struct SongActionsRow: View, Equatable {
                     }
                     .disabled(player.pitchSemitones >= 6)
                 }
-                .menuActionDismissBehavior(.disabled)
+                .auraMenuActionDismissDisabled()
                 if SharePlay.shared.isActive {
                     Button { SharePlay.shared.leave() } label: {
                         Label("Leave SharePlay", systemImage: "shareplay.slash")
                     }
                 } else {
-                    ShareLink(item: ListenTogetherInvite(),
-                              preview: SharePreview("Listen Together on Aura")) {
-                        Label("SharePlay", systemImage: "shareplay")
-                    }
+                    sharePlayButton
                 }
                 // Kept once downloaded, as a statement rather than an action.
                 if DownloadManager.shared.isDownloaded(song.id) {
@@ -2172,6 +2193,9 @@ struct SongActionsRow: View, Equatable {
         }
         .fullScreenCover(isPresented: $showSync) {
             LyricsSyncView(song: song, lines: player.lyrics, listensOnOpen: syncByEar)
+        }
+        .sheet(item: $shareItems) { items in
+            ShareSheet(activityItems: items.items)
         }
     }
 }

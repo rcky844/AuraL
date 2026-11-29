@@ -12,7 +12,7 @@ struct SongCreditsSheet: View {
     @State private var isLoadingCredits = true
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
@@ -30,7 +30,7 @@ struct SongCreditsSheet: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .background(Color.themeBg)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -47,10 +47,10 @@ struct SongCreditsSheet: View {
                 isLoadingCredits = false
             }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationContentInteraction(.scrolls)
-        .presentationBackground(Color.themeBg)
+        .auraPresentationDetents([.medium, .large])
+        .auraPresentationDragIndicator(.visible)
+        .auraPresentationContentInteraction(.scrolls)
+        .auraPresentationBackground(Color.themeBg)
     }
 
     // MARK: - Pieces
@@ -98,7 +98,7 @@ struct SongCreditsSheet: View {
         }
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.08)))
-        .sensoryFeedback(.selection, trigger: rating)
+        .auraSensoryFeedback(.selection, trigger: rating)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Rating")
         .accessibilityValue("\(rating) of 5")
@@ -158,7 +158,7 @@ struct SongCreditsSheet: View {
             if !release.isEmpty { card("Release Info", rows: release) }
             if !c.tags.isEmpty {
                 section("Tags") {
-                    FlowLayout(spacing: 6) {
+                    AuraFlowTags(spacing: 6) {
                         ForEach(c.tags, id: \.self) { tag in
                             Text(tag)
                                 .font(.caption.weight(.medium))
@@ -233,18 +233,46 @@ struct SongCreditsSheet: View {
 
 // MARK: - Flow Layout for Tags
 
-struct FlowLayout: Layout {
+/// `Layout` starts on iOS 16. Older systems put the tags in a horizontal strip; newer ones
+/// keep the wrapping layout that measures every tag before placing it.
+struct AuraFlowTags<Content: View>: View {
+    let spacing: CGFloat
+    let content: Content
+
+    init(spacing: CGFloat = 6, @ViewBuilder content: () -> Content) {
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    var body: some View {
+        Group {
+            if #available(iOS 16.0, *) {
+                FlowLayout(spacing: spacing) { content }
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: spacing) { content }
+                }
+                .auraScrollIndicatorsHidden()
+            }
+        }
+    }
+}
+
+@available(iOS 16.0, *)
+private struct FlowLayout: Layout {
     var spacing: CGFloat = 6
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let result = arrange(proposal: proposal, subviews: subviews)
-        return result.size
+        arrange(proposal: proposal, subviews: subviews).size
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let result = arrange(proposal: proposal, subviews: subviews)
         for (index, position) in result.positions.enumerated() {
-            subviews[index].place(at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y), proposal: .unspecified)
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y),
+                proposal: .unspecified
+            )
         }
     }
 
@@ -257,7 +285,7 @@ struct FlowLayout: Layout {
 
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            if x + size.width > maxWidth && x > 0 {
+            if x + size.width > maxWidth, x > 0 {
                 x = 0
                 y += rowHeight + spacing
                 rowHeight = 0

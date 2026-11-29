@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 /// What the radar holds for one server: the releases Deezer lists, and which of them the
 /// server already has.
@@ -57,46 +58,47 @@ struct Radar: Codable {
 /// day. Matching against the server is a handful of calls and reruns every quarter hour, so
 /// a release fetched in the meantime moves from "missing" into the playlist.
 @MainActor
-@Observable
-final class RadarService {
+
+
+final class RadarService: ObservableObject {
     static let shared = RadarService()
 
-    private(set) var radar: Radar?
+    @Published private(set) var radar: Radar?
     /// Releases swiped away. They stay off the radar whatever the next pass finds — only
     /// that release: the artist is still followed, and their next one still shows.
-    private(set) var hidden = Set(UserDefaults.standard.stringArray(forKey: hiddenKey) ?? [])
+    @Published private(set) var hidden = Set(UserDefaults.standard.stringArray(forKey: hiddenKey) ?? [])
     private static let hiddenKey = "radar_hidden_v1"
     /// Artists no longer followed: none of their releases show, now or on later passes,
     /// however much they're played. Kept with their names, so Settings can list them.
-    private(set) var unfollowed: [ArtistRef] = {
+    @Published private(set) var unfollowed: [ArtistRef] = {
         guard let data = UserDefaults.standard.data(forKey: RadarService.unfollowedKey) else { return [] }
         return (try? JSONDecoder().decode([ArtistRef].self, from: data)) ?? []
     }()
     private static let unfollowedKey = "radar_unfollowed_v1"
     /// SoulSync's watchlist as it last answered, by artist: what it downloads by itself. Nil
     /// when it isn't there — the radar then follows the artists it picks alone.
-    private(set) var watched: [String: SoulSyncWatchlist.Artist]?
-    private var watchAsked = false
+    @Published private(set) var watched: [String: SoulSyncWatchlist.Artist]?
+    @Published private var watchAsked = false
     /// Which list the last daily pass followed: a first pass with SoulSync reachable doesn't
     /// wait a day to follow its list.
     private static let followingKey = "radar_following_v1"
     /// Owned here rather than by the screen that asked: a first run takes the best part of a
     /// minute, and leaving Home must not throw it away.
-    private var refreshTask: Task<Void, Never>?
+    @Published private var refreshTask: Task<Void, Never>?
 
     private static let catalogueAge: TimeInterval = 20 * 3600
     /// A cover still missing is asked for whenever the radar is opened, but not more than
     /// once a minute — Deezer may take hours to attach one.
     private static let coverRetry: TimeInterval = 60
-    private var coversAsked: Date?
+    @Published private var coversAsked: Date?
     /// Only the releases still missing are looked for again, so this can be short: a song
     /// fetched outside the app shows up a quarter of an hour after the server lists it.
     private static let libraryAge: TimeInterval = 15 * 60
 
     /// Deezer's track lists for the releases the server lacks, for their previews. Held for
     /// the session only: a preview's address stops working after a quarter of an hour.
-    private(set) var trackLists: [String: TrackList] = [:]
-    private var trackListTask: Task<Void, Never>?
+    @Published private(set) var trackLists: [String: TrackList] = [:]
+    @Published private var trackListTask: Task<Void, Never>?
     private static let previewAge: TimeInterval = 10 * 60
 
     struct TrackList {
@@ -214,7 +216,7 @@ final class RadarService {
 
     /// Releases met outside the radar, in Search, so their previews still know where they're
     /// from. Kept for the session.
-    @ObservationIgnored private var elsewhere: [String: RadarRelease] = [:]
+    private var elsewhere: [String: RadarRelease] = [:]
 
     func remember(_ releases: [RadarRelease]) {
         for release in releases { elsewhere[release.id] = release }

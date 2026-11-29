@@ -9,6 +9,7 @@ import Foundation
 /// `CustomLocalizedStringResourceConvertible` is what lets the reason be spoken instead. It
 /// matters more here than in most apps, because the usual failure is not a bug — it is a
 /// self-hosted server that happens to be unreachable, and that is worth saying plainly.
+@available(iOS 16.0, *)
 enum AuraIntentError: Error, CustomLocalizedStringResourceConvertible {
     case noServer
     case unreachable
@@ -26,6 +27,7 @@ enum AuraIntentError: Error, CustomLocalizedStringResourceConvertible {
 // MARK: - Playlists
 
 /// A playlist, as something Siri and the Shortcuts app can hold and pass around.
+@available(iOS 16.0, *)
 struct PlaylistEntity: AppEntity {
     let id: String
     let name: String
@@ -43,6 +45,7 @@ struct PlaylistEntity: AppEntity {
 /// `EntityStringQuery` rather than plain `EntityQuery` because that is what adds
 /// `entities(matching:)` — the hook the system uses to turn a name someone *said* into an
 /// entity. Without it a parameter can only be picked from a list by hand.
+@available(iOS 16.0, *)
 struct PlaylistQuery: EntityStringQuery {
     func entities(for identifiers: [String]) async throws -> [PlaylistEntity] {
         let wanted = Set(identifiers)
@@ -75,6 +78,7 @@ struct PlaylistQuery: EntityStringQuery {
     }
 }
 
+@available(iOS 16.0, *)
 struct PlayPlaylistIntent: AudioStartingIntent {
     static var title: LocalizedStringResource = "Play Playlist"
     static var description = IntentDescription("Plays one of your playlists in Aura.")
@@ -115,6 +119,7 @@ struct PlayPlaylistIntent: AudioStartingIntent {
 
 // MARK: - Albums
 
+@available(iOS 16.0, *)
 struct AlbumEntity: AppEntity {
     let id: String
     let name: String
@@ -129,6 +134,7 @@ struct AlbumEntity: AppEntity {
     }
 }
 
+@available(iOS 16.0, *)
 struct AlbumQuery: EntityStringQuery {
     func entities(for identifiers: [String]) async throws -> [AlbumEntity] {
         guard let server = ServerManager.shared.currentServer else { throw AuraIntentError.noServer }
@@ -161,6 +167,7 @@ struct AlbumQuery: EntityStringQuery {
     }
 }
 
+@available(iOS 16.0, *)
 struct PlayAlbumIntent: AudioStartingIntent {
     static var title: LocalizedStringResource = "Play Album"
     static var description = IntentDescription("Plays an album in Aura.")

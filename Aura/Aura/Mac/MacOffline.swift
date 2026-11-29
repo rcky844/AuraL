@@ -5,7 +5,7 @@ import SwiftUI
 /// Sections that need the server (Radar, Wrapped, Recently Played) show every song here.
 struct MacOfflineView: View {
     let section: MacSection
-    @State private var library = OfflineLibrary.shared
+    @StateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -121,7 +121,7 @@ private struct MacOfflineSongs: View {
     let source: PlaybackSource
     var coverArt: String?
     var mix: Mix?
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
 
     var body: some View {
         if songs.isEmpty {

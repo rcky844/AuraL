@@ -4,7 +4,7 @@ import SwiftUI
 /// with the presets under it. Changes are heard at once and saved as they land — this
 /// sheet also opens from Now Playing, where the settings page isn't there to save them.
 struct EqualizerView: View {
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
 
@@ -19,10 +19,15 @@ struct EqualizerView: View {
     var body: some View {
         // The curve takes whatever height the sheet has left; only when there is none to
         // spare — large text — does the page scroll instead.
-        ViewThatFits(in: .vertical) {
-            page(fillsHeight: true)
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: .vertical) {
+                page(fillsHeight: true)
+                ScrollView { page(fillsHeight: false) }
+                    .auraScrollIndicatorsHidden()
+            }
+        } else {
             ScrollView { page(fillsHeight: false) }
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
         }
         .background(alignment: .top) {
             // The accent washes in from the top, as on the app's pages, so the sheet
@@ -34,8 +39,8 @@ struct EqualizerView: View {
                 .allowsHitTesting(false)
         }
         .background(Color.themeBg)
-        .presentationBackground(Color.themeBg)
-        .presentationDragIndicator(.visible)
+        .auraPresentationBackground(Color.themeBg)
+        .auraPresentationDragIndicator(.visible)
     }
 
     private func page(fillsHeight: Bool) -> some View {
@@ -94,7 +99,7 @@ struct EqualizerView: View {
                     Text(Self.gain(bands[i]))
                         .font(.subheadline.weight(bands[i] == 0 ? .medium : .semibold).monospacedDigit())
                         .foregroundStyle(bands[i] == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
-                        .contentTransition(.numericText(value: Double(bands[i])))
+                        .auraContentTransition(.numericTextValue(Double(bands[i])))
                     Text(EQPreset.bandLabels[i] + " Hz")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -225,7 +230,7 @@ private struct EQCurveEditor: View {
             .contentShape(Rectangle())
             .gesture(drag(in: size))
         }
-        .sensoryFeedback(.selection, trigger: bands.map { $0 == 0 })
+        .auraSensoryFeedback(.selection, trigger: bands.map { $0 == 0 })
         .accessibilityElement(children: .contain)
     }
 

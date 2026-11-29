@@ -482,23 +482,23 @@ enum RadarCatalog {
 /// flat for minutes, and the lookups that ran into the quota never came back.
 actor DeezerPacer {
     /// The radar, the release pages and the catalogue search: 5 calls a second.
-    static let shared = DeezerPacer(spacing: .milliseconds(200))
+    static let shared = DeezerPacer(spacing: 0.2)
     /// The covers' artist photos, which someone is looking at: 4 a second. Both lanes
     /// together stay under Deezer's 10.
-    static let photos = DeezerPacer(spacing: .milliseconds(250))
+    static let photos = DeezerPacer(spacing: 0.25)
 
-    private let spacing: Duration
-    private var next = ContinuousClock.now
+    private let spacing: TimeInterval
+    private var next = Date.distantPast
 
-    init(spacing: Duration) {
+    init(spacing: TimeInterval) {
         self.spacing = spacing
     }
 
     /// Returns when the caller's slot comes. Slots are handed out in order of asking.
     func wait() async {
-        let now = ContinuousClock.now
+        let now = Date()
         let slot = max(now, next)
-        next = slot + spacing
-        if slot > now { try? await Task.sleep(until: slot, clock: .continuous) }
+        next = slot.addingTimeInterval(spacing)
+        if slot > now { try? await Task.auraSleep(seconds: slot.timeIntervalSince(now)) }
     }
 }

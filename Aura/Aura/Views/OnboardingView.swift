@@ -5,7 +5,7 @@ import Intents
 /// whenever no server is set up (`startAtConnect`), so there is one way in, not two.
 struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     var startAtConnect = false
     var onComplete: () -> Void = {}
 
@@ -366,8 +366,8 @@ struct OnboardingView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
-        .scrollDisabled(true)
+        .auraScrollIndicatorsHidden()
+        .auraScrollDisabled(true)
     }
 
     private var divider: some View {
@@ -435,10 +435,10 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 32)
-        .presentationDetents([.height(340)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Color(white: 0.1))
-        .presentationCornerRadius(32)
+        .auraPresentationDetents([.height(340)])
+        .auraPresentationDragIndicator(.visible)
+        .auraPresentationBackground(Color(white: 0.1))
+        .auraPresentationCornerRadius(32)
     }
 
     private func optionRow(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey, busy: Bool) -> some View {
@@ -486,7 +486,7 @@ struct OnboardingView: View {
                         ProgressView().tint(.black)
                     } else {
                         Text(currentPage == 0 ? "Get Started" : onConnect ? "Connect" : "Continue")
-                            .contentTransition(.opacity)
+                            .auraContentTransition(.opacity)
                     }
                 }
                 .font(.headline)

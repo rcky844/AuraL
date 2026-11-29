@@ -8,8 +8,8 @@ import SwiftUI
 /// a value the stack can actually push.
 struct MacPendingNavigation: ViewModifier {
     @Binding var path: NavigationPath
-    @State private var player = AudioPlayer.shared
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
 
     func body(content: Content) -> some View {
         content

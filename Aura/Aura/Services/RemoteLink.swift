@@ -15,8 +15,8 @@ import MediaPlayer
 /// in control mirrors the other in its own player (what plays, the queue, the moment) and
 /// sends it every play, pause, skip, seek, queue edit and volume change. A device only lets
 /// in one signed into the same server account as itself.
-@MainActor @Observable
-final class RemoteLink: NSObject {
+@MainActor
+final class RemoteLink: NSObject, ObservableObject {
     static let shared = RemoteLink()
     private static let service = "aura-remote"
 
@@ -75,15 +75,15 @@ final class RemoteLink: NSObject {
     }
 
     /// The other Auras in reach.
-    private(set) var devices: [Device] = []
+    @Published private(set) var devices: [Device] = []
     /// The one this device plays on.
-    private(set) var connected: Device?
+    @Published private(set) var connected: Device?
     /// The ones playing on this device.
-    private(set) var controllers: [MCPeerID] = []
+    @Published private(set) var controllers: [MCPeerID] = []
     /// The band's colour: the controller's accent, on both ends.
-    private(set) var accent: Color?
+    @Published private(set) var accent: Color?
     /// The connected Apple TV's lyrics switch, nil when no TV is played on.
-    private(set) var tvLyrics: Bool?
+    @Published private(set) var tvLyrics: Bool?
     static let tvLyricsKey = "tv_show_lyrics"
 
     #if os(macOS)
@@ -98,23 +98,23 @@ final class RemoteLink: NSObject {
     }
 
     /// Where this device plays on another.
-    @ObservationIgnored private lazy var outgoing = makeSession()
+    private lazy var outgoing = makeSession()
     /// Where others play on this device.
-    @ObservationIgnored private lazy var incoming = makeSession()
-    private var advertiser: MCNearbyServiceAdvertiser?
-    private var browser: MCNearbyServiceBrowser?
-    private var ticker: Timer?
-    private var volumeWatch: NSKeyValueObservation?
-    private var invited: MCPeerID?
+    private lazy var incoming = makeSession()
+    @Published private var advertiser: MCNearbyServiceAdvertiser?
+    @Published private var browser: MCNearbyServiceBrowser?
+    @Published private var ticker: Timer?
+    @Published private var volumeWatch: NSKeyValueObservation?
+    @Published private var invited: MCPeerID?
     /// What this device was on before it took control of another, given back after.
-    private var local = (song: Song?.none, queue: Queue(songs: [], upNext: [], index: 0), volume: 1.0,
+    @Published private var local = (song: Song?.none, queue: Queue(songs: [], upNext: [], index: 0), volume: 1.0,
                          source: PlaybackSource.unknown, radio: false, radioName: "")
     /// The queue as last sent, to send it again only once it changes.
-    private var sentQueue: [String]?
-    private var bringing = true
-    private var lastShown: (id: String?, playing: Bool, time: Double) = (nil, false, 0)
+    @Published private var sentQueue: [String]?
+    @Published private var bringing = true
+    @Published private var lastShown: (id: String?, playing: Bool, time: Double) = (nil, false, 0)
     /// What the announcement last said this device plays, to announce again once it changes.
-    private var announced: String?
+    @Published private var announced: String?
 
     private func makeSession() -> MCSession {
         let session = MCSession(peer: peer, securityIdentity: nil, encryptionPreference: .required)
@@ -164,7 +164,7 @@ final class RemoteLink: NSObject {
         #endif
     }
 
-    private var ticks = 0
+    @Published private var ticks = 0
 
     private func tick() {
         broadcast()
@@ -189,10 +189,10 @@ final class RemoteLink: NSObject {
         }
     }
 
-    private var lastFound: [String: Date] = [:]
+    @Published private var lastFound: [String: Date] = [:]
 
     /// Kept alive a few seconds after being stopped, for the network to finish with it.
-    private var retired: [NSObject] = []
+    @Published private var retired: [NSObject] = []
     private func retire(_ object: NSObject) {
         retired.append(object)
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
@@ -352,9 +352,9 @@ final class RemoteLink: NSObject {
         let wasNonstop = player.isNonstop
         let wasPlaying = player.isPlaying, time = player.currentTime
         player.pause()
-        player.remote = { command in MainActor.assumeIsolated { RemoteLink.shared.send(command) } }
+        player.remote = { command in auraAssumeIsolated { RemoteLink.shared.send(command) } }
         connected = device
-        let tone = Color.appAccent.resolve(in: EnvironmentValues())
+        let tone = auraRGB(Color.appAccent)
         accent = Color.appAccent
         send(.accent(red: Double(tone.red), green: Double(tone.green), blue: Double(tone.blue)))
         // What this device was playing moves over, from the same moment.
@@ -466,7 +466,7 @@ extension RemoteLink: MCSessionDelegate, MCNearbyServiceAdvertiserDelegate, MCNe
                 // Dropped rather than handed back: link up again, or the next Space plays here
                 // and pulls the AirPods away from the device that was playing.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                    MainActor.assumeIsolated {
+                    auraAssumeIsolated {
                         let link = RemoteLink.shared
                         guard link.connected == nil, link.invited == nil,
                               let device = link.devices.first(where: { $0.name == lost.name }) else { return }
@@ -548,7 +548,7 @@ struct RemoteBand: View {
 
     var body: some View {
         let colour = RemoteLink.shared.accent ?? .accentColor
-        let tone = colour.resolve(in: EnvironmentValues())
+        let tone = auraRGB(colour)
         // Dark text on a light accent (yellow, green), white on a deep one.
         let light = 0.2126 * tone.red + 0.7152 * tone.green + 0.0722 * tone.blue > 0.55
         Label(text, systemImage: systemImage)
@@ -619,7 +619,7 @@ struct PlayingElsewhereRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Control")
                 Button {
-                    withAnimation(.smooth(duration: 0.3)) { dismissed = device.name }
+                    withAnimation(.easeInOut(duration: 0.3)) { dismissed = device.name }
                 } label: {
                     Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary)
                         .frame(width: 26, height: 36)

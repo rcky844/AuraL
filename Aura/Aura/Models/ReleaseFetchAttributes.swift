@@ -3,6 +3,7 @@ import Foundation
 
 /// A release on its way from Soulseek into the library, on the Lock Screen and in the Dynamic
 /// Island. Shared by the app, which runs the fetch, and the widget, which draws it.
+@available(iOS 16.1, *)
 struct ReleaseFetchAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         /// 0 looking, 1 downloading, 2 joining the library, 3 in it; -1 when it failed.

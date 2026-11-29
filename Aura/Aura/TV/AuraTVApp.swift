@@ -4,14 +4,14 @@ import SwiftUI
 /// remote, three metres from the screen.
 @main
 struct AuraTVApp: App {
-    @State private var serverManager = ServerManager.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
 
     var body: some Scene {
         WindowGroup {
             TVRootView()
-                .environment(serverManager)
-                .environment(player)
+                .environmentObject(serverManager)
+                .environmentObject(player)
                 .preferredColorScheme(.dark)
                 .task {
                     #if DEBUG
@@ -65,8 +65,8 @@ final class TVPlayback {
 }
 
 struct TVRootView: View {
-    @State private var serverManager = ServerManager.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var playback = TVPlayback.shared
     @State private var tab = TVRootView.launchTab
 

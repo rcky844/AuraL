@@ -4,7 +4,7 @@ import SwiftUI
 
 struct ServerDetailView: View {
     let server: ServerConfig
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @State private var editedName: String = ""
     @State private var editedURL: String = ""
     @State private var editedLocalURL: String = ""
@@ -71,7 +71,7 @@ struct ServerDetailView: View {
             }
         }
         .endsAboveBottomChrome()
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
         .navigationTitle("server details")
         .navigationBarTitleDisplayMode(.inline)

@@ -51,8 +51,8 @@ enum MacSection: String, Hashable, CaseIterable, Identifiable {
 }
 
 struct MacRootView: View {
-    @State private var serverManager = ServerManager.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var section: MacSection? = .home
     @State private var path = NavigationPath()
     /// Bumped when a section showing at its root is clicked again, to rebuild it at its top.
@@ -135,7 +135,7 @@ struct MacRootView: View {
         .animation(.smooth(duration: 0.25), value: MacFetchPanel.shared.isShown)
         #endif
         // No scroll bars anywhere: trackpad and wheel scroll, and the bars only drew over covers.
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .preferredColorScheme(AppSettings.shared.appearanceMode.colorScheme)
     }
 
@@ -414,7 +414,7 @@ struct MacSearchBar: View {
     /// A recent artist, album, playlist or mix, to open.
     var open: (RecentSearchEntry) -> Void = { _ in }
     @FocusState private var searching: Bool
-    @State private var history = SearchHistory.shared
+    @StateObject private var history = SearchHistory.shared
 
     private var showsHistory: Bool {
         searching && query.isEmpty && (!history.entries.isEmpty || !LibraryIndex.shared.chips(for: "").isEmpty)

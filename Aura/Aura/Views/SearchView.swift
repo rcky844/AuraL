@@ -6,7 +6,7 @@ import SwiftUI
 /// so Home and the Search tab use the exact same search behaviour.
 struct SearchView: View {
     @State private var query = ""
-    @State private var path = NavigationPath()
+    @State private var path = AuraNavPath()
     @State private var scrollY: CGFloat = 0
 
     private let titleHeight: CGFloat = BottomChrome.isPad ? 84 : 52
@@ -21,11 +21,11 @@ struct SearchView: View {
     private var titleOpacity: Double { 1 - min(max(scrollY / (titleHeight * 0.7), 0), 1) }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        AuraNavigationStack(path: $path) {
             SearchResultsContainer(query: $query, navPath: $path)
                 // Results scroll UNDER the status bar; reserve room for title + search field.
                 .ignoresSafeArea(.container, edges: .top)
-                .contentMargins(.top, TabChrome.contentTop + titleRoom + titleHeight + Pad.titleBottom + searchBarHeight, for: .scrollContent)
+                .auraContentMargins(.top, TabChrome.contentTop + titleRoom + titleHeight + Pad.titleBottom + searchBarHeight, for: .scrollContent)
                 // Big-left title above the search field, both scrolling away with the rows.
                 .overlay(alignment: .top) {
                     VStack(spacing: Pad.titleBottom) {
@@ -55,7 +55,7 @@ struct SearchView: View {
                     .offset(y: headerOffset)
                     .ignoresSafeArea(.container, edges: .top)
                 }
-                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
+                .auraOnScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
                     scrollY = y
                 }
                 .tabRootCanvas()
@@ -64,7 +64,7 @@ struct SearchView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .searchTabReselected)) { _ in
             query = ""
-            path = NavigationPath()
+            path = AuraNavPath()
         }
     }
 }
@@ -98,11 +98,11 @@ struct SearchResultsContainer: View {
     @Binding var query: String
     /// The host's navigation path — taps push programmatically, which (unlike
     /// `NavigationLink`) works reliably while a `.searchable` field is active.
-    @Binding var navPath: NavigationPath
-    @Environment(AudioPlayer.self) private var player
+    @Binding var navPath: AuraNavPath
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
 
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     @State private var results = SearchResults()
     @State private var isSearching = false
     /// The query the current `results` actually belong to. The empty-state ("No results
@@ -115,7 +115,7 @@ struct SearchResultsContainer: View {
     /// The query `lyricMatches` answers: they are found on the phone, so they show before
     /// the server's answer instead of waiting for it.
     @State private var lyricsQuery = ""
-    @State private var history = SearchHistory.shared
+    @StateObject private var history = SearchHistory.shared
     /// What Deezer has for the query that the library doesn't.
     @State private var deezer = DeezerFinds()
     /// A link pasted from another service, read back to the song it plays; the search then
@@ -124,7 +124,6 @@ struct SearchResultsContainer: View {
     @State private var linkCopied = false
 
     private let collapsedLimit = 4
-    @State private var scrollPosition = ScrollPosition(edge: .top)
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
@@ -132,7 +131,9 @@ struct SearchResultsContainer: View {
         // separate List views on the first keystroke (empty → results); that teardown
         // dropped the search field's keyboard focus, closing the keyboard after one letter.
         // A single List keeps the scroll view (and the field's focus) alive.
+        ScrollViewReader { proxy in
         List {
+            Color.clear.frame(height: 0).id("search-top")
             operatorChips
             if trimmedQuery.isEmpty {
                 recentsRows
@@ -150,13 +151,14 @@ struct SearchResultsContainer: View {
         // more" — stood in tall empty boxes whatever their insets said.
         .environment(\.defaultMinListRowHeight, 0)
         .auraScrollContentBackgroundHidden()
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.immediately)
+        .auraScrollIndicatorsHidden()
+        .auraScrollDismissesKeyboard(.immediately)
         // A changed query goes back to the first results: the rows scrolled past were the old
         // query's. To the top edge, which keeps the room under the title and field; scrolling to
         // a row put that row at the screen's top, under the field, with the title pushed away.
-        .scrollPosition($scrollPosition)
-        .onChange(of: trimmedQuery) { scrollPosition.scrollTo(edge: .top) }
+        .auraOnChange(of: trimmedQuery) { _ in
+            withAnimation { proxy.scrollTo("search-top", anchor: .top) }
+        }
         // No page colour of its own: the host paints it, with the tab-root glow at its top
         // (`tabRootCanvas`), which an opaque background here would hide.
         .task { SearchIndex.shared.prefetchIfNeeded() }
@@ -171,6 +173,7 @@ struct SearchResultsContainer: View {
         // Back at the root without having played anything — the entry was just browsing.
         .auraOnChange(of: navPath.count) { _, depth in
             if depth == 0 { history.disarm() }
+        }
         }
     }
 
@@ -202,11 +205,11 @@ struct SearchResultsContainer: View {
                     linkCopied = true
                 } label: {
                     Image(systemName: linkCopied ? "checkmark" : "doc.on.doc")
-                        .contentTransition(.symbolEffect(.replace))
+                        .auraContentTransition(.symbolEffectReplace)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Copy All")
-                .sensoryFeedback(.success, trigger: linkCopied) { _, new in new }
+                .auraSensoryFeedback(.success, trigger: linkCopied) { _, new in new }
             }
             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
             .listRowSeparator(.hidden)
@@ -298,7 +301,7 @@ struct SearchResultsContainer: View {
                 }
                 .padding(.horizontal, 16)
             }
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)

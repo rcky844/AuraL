@@ -1,11 +1,11 @@
 import SwiftUI
 
 struct ContentView: View {
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var audioPlayer
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var audioPlayer: AudioPlayer
     @State private var selectedTab = 0
     @Environment(\.scenePhase) private var scenePhase
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     @Environment(\.appAccentColor) private var accentColor
     @State private var showDownloadManager = false
     @State private var keyboardVisible = false
@@ -26,7 +26,7 @@ struct ContentView: View {
             }
         }
         // Online and offline alike, and at launch as well as on coming back to the front.
-        .sheet(isPresented: Bindable(SupportPrompt.shared).isShown) { SupportCard() }
+        .sheet(isPresented: SupportPrompt.shared.isShownBinding) { SupportCard() }
         .auraOnChange(of: scenePhase, initial: true) { _, phase in
             // A rating prompt that came due while the app was in the background.
             guard phase == .active else { return }
@@ -68,10 +68,22 @@ struct ContentView: View {
 
     private var mainContent: some View {
         ZStack(alignment: .bottom) {
-            TabView(selection: tabSelection) {
-                ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
-                    Tab(tab.title, systemImage: tab.icon, value: index, role: tab.role) {
-                        tabContent(for: tab)
+            Group {
+                if #available(iOS 18.0, *) {
+                    TabView(selection: tabSelection) {
+                        ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
+                            Tab(tab.title, systemImage: tab.icon, value: index, role: tab.role?.native) {
+                                tabContent(for: tab)
+                            }
+                        }
+                    }
+                } else {
+                    TabView(selection: tabSelection) {
+                        ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
+                            tabContent(for: tab)
+                                .tabItem { Label(tab.title, systemImage: tab.icon) }
+                                .tag(index)
+                        }
                     }
                 }
             }
@@ -80,7 +92,7 @@ struct ContentView: View {
             .auraOnChange(of: fetchCardInset, initial: true) { _, inset in
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { BottomChrome.shared.cardInset = inset }
             }
-            .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.leading > 0 || $0.safeAreaInsets.trailing > 0 } action: {
+            .auraOnGeometryChange(for: Bool.self) { $0.safeAreaInsets.leading > 0 || $0.safeAreaInsets.trailing > 0 } action: {
                 tabBarBeside = $0
             }
 
@@ -102,9 +114,9 @@ struct ContentView: View {
 
                 // Measured in a stack, which is zero tall once the row has gone.
                 VStack(spacing: 0) { PlayingElsewhereRow() }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { elsewhereHeight = $0 }
+                    .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { elsewhereHeight = $0 }
                     .padding(.bottom, audioPlayer.hasQueue || RemoteLink.shared.connected != nil ? 0 : tabBarGap)
-                    .animation(.smooth(duration: 0.35), value: RemoteLink.shared.playingElsewhere?.playing)
+                    .animation(.easeInOut(duration: 0.35), value: RemoteLink.shared.playingElsewhere?.playing)
 
                 // Above the fetch card, which a stack otherwise draws on top while it leaves.
                 if audioPlayer.hasQueue || RemoteLink.shared.connected != nil {
@@ -136,7 +148,7 @@ struct ContentView: View {
                 .duoPreview()
         }
         .sheet(isPresented: $showDownloadManager) {
-            NavigationStack {
+            AuraPlainNavigationStack {
                 DownloadManagerView()
             }
         }
@@ -204,10 +216,22 @@ struct ContentView: View {
     /// iPhone holds, with the mini player and Now Playing where they always are.
     private var offlineContent: some View {
         ZStack(alignment: .bottom) {
-            TabView(selection: tabSelection) {
-                ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
-                    Tab(tab.title, systemImage: tab.icon, value: index, role: tab.role) {
-                        offlineTabContent(for: tab)
+            Group {
+                if #available(iOS 18.0, *) {
+                    TabView(selection: tabSelection) {
+                        ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
+                            Tab(tab.title, systemImage: tab.icon, value: index, role: tab.role?.native) {
+                                offlineTabContent(for: tab)
+                            }
+                        }
+                    }
+                } else {
+                    TabView(selection: tabSelection) {
+                        ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
+                            offlineTabContent(for: tab)
+                                .tabItem { Label(tab.title, systemImage: tab.icon) }
+                                .tag(index)
+                        }
                     }
                 }
             }
@@ -491,8 +515,8 @@ struct DownloadIndicatorView: View {
 /// visible outside Settings and offers a way out (retry, or switch to the offline
 /// library when downloads exist). Disappears on its own once the ping succeeds.
 struct ConnectionBanner: View {
-    @Environment(ServerManager.self) private var serverManager
-    @State private var appSettings = AppSettings.shared
+    @EnvironmentObject private var serverManager: ServerManager
+    @StateObject private var appSettings = AppSettings.shared
     @State private var isRetrying = false
 
     /// Only meaningful once a connection attempt has actually failed —
@@ -573,7 +597,7 @@ struct ConnectionBanner: View {
 struct LoadErrorView: View {
     let retry: () -> Void
 
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
 
     var body: some View {
         auraContentUnavailable {
@@ -605,7 +629,7 @@ enum DuoPreview {
 
 enum Shot {
     static let name = UserDefaults.standard.string(forKey: "shot")
-    static let ready = URL.documentsDirectory.appending(path: "shot-ready")
+    static let ready = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shot-ready")
     static func note(_ state: String) { try? Data(state.utf8).write(to: ready) }
 }
 #endif

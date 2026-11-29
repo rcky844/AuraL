@@ -100,7 +100,7 @@ struct TVSetupView: View {
 
 /// Settings: which server, adding another, removing one.
 struct TVSettingsView: View {
-    @State private var manager = ServerManager.shared
+    @StateObject private var manager = ServerManager.shared
     @State private var adding = false
     @AppStorage(TVHomeView.mixesPlacementKey) private var mixesPlacement = TVHomeView.MixesPlacement.first.rawValue
 

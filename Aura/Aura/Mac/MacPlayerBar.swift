@@ -7,7 +7,7 @@ import AVKit
 /// dead centre in the *window* whatever the title is called, and the only way to guarantee
 /// that is to give the flanks equal weight rather than letting the content decide.
 struct MacPlayerBar: View {
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var showEqualizer = false
     @State private var actions = MacSongActions.shared
     @State private var newPlaylistName = ""

@@ -6,10 +6,10 @@ import SwiftUI
 struct RadarReleaseView: View {
     let release: RadarRelease
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @Environment(\.openURL) private var openURL
-    @State private var radarService = RadarService.shared
+    @StateObject private var radarService = RadarService.shared
     @State private var tracks: [DeezerTrack]?
     @State private var unreachable = false
     @State private var tint: UIColor?
@@ -81,7 +81,7 @@ struct RadarReleaseView: View {
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint))
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -273,7 +273,7 @@ private struct RadarTrackRow: View {
     let canFetch: Bool
     let play: () -> Void
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var showAddToPlaylist = false
     @State private var showShare = false
@@ -290,7 +290,7 @@ private struct RadarTrackRow: View {
         var parts: [String] = []
         if let name = track.artist?.name, !release.isBy(name) { parts.append(name) }
         if let seconds = track.duration, seconds > 0 {
-            parts.append(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+            parts.append(auraDurationText(seconds: seconds))
         }
         return parts.joined(separator: " · ")
     }

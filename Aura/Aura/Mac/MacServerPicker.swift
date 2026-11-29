@@ -3,11 +3,11 @@ import SwiftUI
 /// The server, its state, and the way between servers — at the foot of the sidebar, where a
 /// Mac app puts the account it is signed into.
 struct MacServerPicker: View {
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var serverManager = ServerManager.shared
     @State private var isRenaming = false
     @State private var isAdding = false
     @State private var editing: ServerConfig?
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
     @State private var draftName = ""
 
     var body: some View {

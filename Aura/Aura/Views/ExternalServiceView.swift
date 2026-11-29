@@ -345,7 +345,7 @@ struct SlskdSearchView: View {
         #if os(iOS)
         .endsAboveBottomChrome()
         #endif
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .task {
             guard !initialQuery.isEmpty, searchQuery.isEmpty else { return }
             searchQuery = initialQuery
@@ -738,7 +738,7 @@ struct SlskdDownloadsView: View {
         #if os(iOS)
         .endsAboveBottomChrome()
         #endif
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .refreshable { await loadDownloads() }
         .auraOnChange(of: isVisible) { _, visible in
             if visible {

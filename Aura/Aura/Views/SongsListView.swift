@@ -24,12 +24,13 @@ enum SongSortOrder: String, CaseIterable {
 
 /// Per-fetch-type cache that survives navigation pushes.
 /// Eliminates the loading-skeleton flicker when re-entering a Songs list.
-@Observable
-final class SongsCache {
+
+
+final class SongsCache: ObservableObject {
     static let shared = SongsCache()
 
-    private var storage: [String: [Song]] = [:]
-    private var dates: [String: Date] = [:]
+    @Published private var storage: [String: [Song]] = [:]
+    @Published private var dates: [String: Date] = [:]
 
     /// Songs that don't auto-stale: full library and starred — rarely change in practice.
     /// Random songs are never cached (point of `.random` is freshness).
@@ -87,8 +88,8 @@ struct SongsListView: View {
     let title: LocalizedStringKey
     let fetchType: SongFetchType
 
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var songs: [Song] = [] { didSet { resort() } }
     /// `songs` filtered and sorted, kept rather than recomputed on every render: sorting a
@@ -302,7 +303,7 @@ struct SongsListView: View {
                 }
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else if songs.isEmpty, let loadError {
                 auraContentUnavailable {
                     Label(loadError, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
@@ -443,7 +444,7 @@ struct SongsListView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
                 .overlay(alignment: .trailing) {
                     if !indexTitles.isEmpty {
                         AlphabetIndexBar(titles: indexTitles, tint: accentColor) { letter in
@@ -721,12 +722,13 @@ struct SongsListView: View {
 /// The language each song is sung in, worked out on the phone since files carry no language
 /// tag, and kept on disk by song id: telling a whole library apart takes seconds. "" stands
 /// for a song that couldn't be told, so it isn't tried again on every visit.
-@Observable
-final class SongLanguages {
+
+
+final class SongLanguages: ObservableObject {
     static let shared = SongLanguages()
 
-    private(set) var codes: [String: String]
-    private var isRunning = false
+    @Published private(set) var codes: [String: String]
+    @Published private var isRunning = false
     private static let file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("SongLanguages.json")
 

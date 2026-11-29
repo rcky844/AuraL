@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 /// Resolves streaming-platform links for a song, with caching so the links are
 /// ready by the time the user opens the share sheet.
@@ -13,8 +14,9 @@ import Foundation
 ///
 /// Spotify, YouTube Music and Yandex have no key-less lookup, so they keep a
 /// search-URL fallback — a search that lands on the right song beats a dead link.
-@Observable
-final class SongLinkService {
+
+
+final class SongLinkService: ObservableObject {
     static let shared = SongLinkService()
 
     /// A resolved destination. `isSearch` marks the key-less fallbacks (Spotify,
@@ -57,9 +59,9 @@ final class SongLinkService {
     }
 
     /// Cache: songKey → SongLinks
-    private(set) var cache: [String: SongLinks] = [:]
-    private(set) var loadingKey: String?
-    private var currentTask: Task<Void, Never>?
+    @Published private(set) var cache: [String: SongLinks] = [:]
+    @Published private(set) var loadingKey: String?
+    @Published private var currentTask: Task<Void, Never>?
 
     // MARK: - API response shapes
 

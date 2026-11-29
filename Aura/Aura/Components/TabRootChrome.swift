@@ -55,10 +55,11 @@ enum TabChrome {
 /// inset set around the tabs just as they ignore a top one, so each list ends this much
 /// higher by itself, through `ListEndSpacer`.
 @MainActor
-@Observable
-final class BottomChrome {
+
+
+final class BottomChrome: ObservableObject {
     static let shared = BottomChrome()
-    var cardInset: CGFloat = 0
+    @Published var cardInset: CGFloat = 0
     /// An iPad keeps its tabs at the top: the bottom holds only the mini player, drawn larger.
     static let isPad = UIDevice.current.userInterfaceIdiom == .pad
 }
@@ -84,7 +85,7 @@ extension View {
     @ViewBuilder
     func padRoom() -> some View {
         if BottomChrome.isPad {
-            contentMargins(.horizontal, Pad.side, for: .scrollContent)
+            auraContentMargins(.horizontal, Pad.side)
                 .labelStyle(RoomyLabelStyle())
         } else {
             self
@@ -121,22 +122,29 @@ struct DetailHeader<Cover: View, Titles: View, Controls: View>: View {
 
     var body: some View {
         let wide = horizontalSizeClass == .regular
-        let layout = wide ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 24))
-                          : AnyLayout(VStackLayout(spacing: 16))
-        layout {
-            cover
-            VStack(alignment: wide ? .leading : .center, spacing: 16) {
-                VStack(alignment: wide ? .leading : .center, spacing: 4) { titles(wide) }
-                    .multilineTextAlignment(wide ? .leading : .center)
-                    .padding(.horizontal, wide ? 0 : 16)
-                controls
-                    .frame(maxWidth: wide ? 360 : nil)
-                    .padding(.horizontal, wide ? 0 : 16)
+        Group {
+            if wide {
+                HStack(alignment: .bottom, spacing: 24) { headerContent(wide: wide) }
+            } else {
+                VStack(spacing: 16) { headerContent(wide: wide) }
             }
-            .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
         }
         .padding(.horizontal, wide ? 16 : 0)
         .scrollEnter()
+    }
+
+    @ViewBuilder
+    private func headerContent(wide: Bool) -> some View {
+        cover
+        VStack(alignment: wide ? .leading : .center, spacing: 16) {
+            VStack(alignment: wide ? .leading : .center, spacing: 4) { titles(wide) }
+                .multilineTextAlignment(wide ? .leading : .center)
+                .padding(.horizontal, wide ? 0 : 16)
+            controls
+                .frame(maxWidth: wide ? 360 : nil)
+                .padding(.horizontal, wide ? 0 : 16)
+        }
+        .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
     }
 }
 
@@ -160,8 +168,7 @@ struct ListSummaryRow: View {
         return [
             year.map(String.init),
             songs.count == 1 ? String(localized: "1 song") : String(localized: "\(songs.count) songs"),
-            length > 0 ? Duration.seconds(max(length, 60))
-                .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)) : nil,
+            length > 0 ? auraDurationUnits(seconds: max(length, 60)) : nil,
         ].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -291,7 +298,7 @@ struct TabRootCanvas: ViewModifier {
         content
             // Offset plus inset, as the artist hero reads it, so rest is zero whatever top
             // margin the page keeps for the status bar, the banner or a pinned search field.
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            .auraOnScrollGeometryChange(for: CGFloat.self) { geometry in
                 min(max(geometry.contentOffset.y + geometry.contentInsets.top, 0), TabRootGlow.height)
             } action: { _, distance in
                 scrolled = distance
@@ -315,8 +322,8 @@ struct TabRootGlass: ViewModifier {
     func body(content: Content) -> some View {
         content
             .ignoresSafeArea(.container, edges: .top)
-            .contentMargins(.top, TabChrome.contentTop, for: .scrollContent)
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
+            .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
+            .auraOnScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
                 scrollY = y
             }
             .tabRootCanvas(page)
@@ -424,7 +431,7 @@ struct SearchFieldBar: View {
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.2), value: isFocused || !text.isEmpty)
+        .animation(.easeInOut(duration: 0.2), value: isFocused || !text.isEmpty)
         .padding(.horizontal, 16)
     }
 }
@@ -448,9 +455,9 @@ extension View {
     /// A sheet in the app's look: the page's canvas under the list instead of the system's
     /// grey, so grouped rows read as the same cards as in Settings. Goes on the list.
     func auraSheet() -> some View {
-        scrollContentBackground(.hidden)
+        auraScrollContentBackgroundHidden()
             .background(Color.themeBg)
-            .presentationBackground(Color.themeBg)
+            .auraPresentationBackground(Color.themeBg)
             .auraSettleTopBar()
     }
 }

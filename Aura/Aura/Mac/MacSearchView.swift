@@ -10,7 +10,7 @@ struct MacSearchView: View {
     /// What Deezer has for the query that the library doesn't.
     @State private var finds = MacDeezerFinds()
     @Environment(\.macOpenRelease) private var openRelease
-    @State private var history = SearchHistory.shared
+    @StateObject private var history = SearchHistory.shared
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespaces) }
     private var findsShown: Bool { finds.query == trimmed && !finds.isEmpty }
@@ -342,7 +342,7 @@ private struct MacDeezerSongRow: View {
     let find: MacDeezerFind
     let play: () -> Void
 
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var hovering = false
     @Environment(\.appAccentColor) private var accentColor
 

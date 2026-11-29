@@ -61,7 +61,7 @@ struct TVSongRow: View {
     var number: Int?
     var showsArtwork = false
     let action: () -> Void
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
 
     var body: some View {
         Button(action: action) {

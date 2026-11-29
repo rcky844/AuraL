@@ -1,11 +1,12 @@
 import SwiftUI
 
-@Observable
-final class ToastManager {
+
+
+final class ToastManager: ObservableObject {
     static let shared = ToastManager()
 
-    var currentToast: ToastMessage?
-    private var dismissTask: Task<Void, Never>?
+    @Published var currentToast: ToastMessage?
+    @Published private var dismissTask: Task<Void, Never>?
 
     struct ToastMessage: Equatable {
         let text: String
@@ -41,7 +42,7 @@ final class ToastManager {
 }
 
 struct ToastOverlay: View {
-    @State private var toast = ToastManager.shared
+    @StateObject private var toast = ToastManager.shared
 
     var body: some View {
         if let message = toast.currentToast {

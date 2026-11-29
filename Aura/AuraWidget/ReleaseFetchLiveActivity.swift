@@ -4,6 +4,7 @@ import WidgetKit
 
 /// A release being fetched: which step it's at, and how far along — on the Lock Screen and in
 /// the Dynamic Island.
+@available(iOS 16.1, *)
 struct ReleaseFetchLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReleaseFetchAttributes.self) { context in

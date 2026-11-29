@@ -47,9 +47,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct AuraApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @State private var serverManager = ServerManager.shared
-    @State private var audioPlayer = AudioPlayer.shared
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var audioPlayer = AudioPlayer.shared
+    @StateObject private var appSettings = AppSettings.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var wasInBackground = false
     @State private var showSplash = true
@@ -72,8 +72,8 @@ struct AuraApp: App {
                     // An iPad is read from further away: text starts a size up, and a larger
                     // size picked in Settings still wins.
                     .dynamicTypeSize(BottomChrome.isPad ? .xLarge ... .accessibility5 : .xSmall ... .accessibility5)
-                    .environment(serverManager)
-                    .environment(audioPlayer)
+                    .environmentObject(serverManager)
+                    .environmentObject(audioPlayer)
                     .preferredColorScheme(appSettings.appearanceMode.colorScheme)
                     .tint(appSettings.activeTheme.accentColor)
                     .environment(\.appAccentColor, appSettings.activeTheme.accentColor)
@@ -155,8 +155,10 @@ struct AuraApp: App {
                 // Spoken shortcut phrases match a parameter only against values handed to
                 // the system in advance, so the vocabulary has to be refreshed whenever the
                 // library might have changed — a playlist made on the web will not be
-                // sayable until this runs.
-                AuraAppShortcuts.updateAppShortcutParameters()
+                // sayable until this runs. App Shortcuts start on iOS 16.
+                if #available(iOS 16.0, *) {
+                    AuraAppShortcuts.updateAppShortcutParameters()
+                }
                 SpokenRequestHandler.prepare(ask: !onboarding)
                 // Wordmark finishes its entrance at ~1.5s (0.3s delay + 1.2s ease); hold a
                 // beat past that, then fade. 2.5s felt draggy.
@@ -179,8 +181,8 @@ struct AuraApp: App {
                     RemoteLink.shared.start()
                     SpokenRequestHandler.prepare(ask: false)
                 }
-                .environment(serverManager)
-                .environment(audioPlayer)
+                .environmentObject(serverManager)
+                .environmentObject(audioPlayer)
                 .interactiveDismissDisabled() // Prevent swipe-to-dismiss
             }
         }
@@ -656,9 +658,13 @@ private struct OrientationRefresher: View {
     var body: some View {
         Color.clear
             .allowsHitTesting(false)
-            .onChange(of: sizeClass) {
-                for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-                    scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            .auraOnChange(of: sizeClass) { _ in
+                if #available(iOS 16.0, *) {
+                    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                        scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+                    }
+                } else {
+                    UIViewController.attemptRotationToDeviceOrientation()
                 }
             }
     }

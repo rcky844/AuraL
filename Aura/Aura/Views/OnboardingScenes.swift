@@ -144,11 +144,11 @@ struct CoverWall: View {
 /// The welcome wall's covers, fetched while the splash is still up and kept on disk, so
 /// the first screen never shows an empty wall. The disk copy shows at once on later
 /// launches and the chart is refreshed behind it.
-@MainActor @Observable
-final class CoverWallStore {
+@MainActor
+final class CoverWallStore: ObservableObject {
     static let shared = CoverWallStore()
-    private(set) var images: [UIImage] = []
-    private var task: Task<Void, Never>?
+    @Published private(set) var images: [UIImage] = []
+    @Published private var task: Task<Void, Never>?
 
     private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("WelcomeCovers", isDirectory: true)

@@ -1,8 +1,10 @@
 import Foundation
 import os
+import Combine
 
-@Observable
-final class AppLogger {
+
+
+final class AppLogger: ObservableObject {
     static let shared = AppLogger()
     private static let system = Logger(subsystem: "com.aura", category: "app")
     private static let timestampFormatter: ISO8601DateFormatter = {
@@ -25,7 +27,7 @@ final class AppLogger {
         let message: String
     }
 
-    private(set) var entries: [LogEntry] = []
+    @Published private(set) var entries: [LogEntry] = []
     private let maxEntries = 2000
 
     func log(_ message: String, level: LogLevel = .info) {

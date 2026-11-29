@@ -110,7 +110,7 @@ enum GeminiLyricsTranslator {
 
     /// Each line with its translation. Lines Gemini leaves out are simply missing.
     static func translate(_ lines: [String], song: LyricsSong,
-                          to target: Locale.Language) async throws -> [String: String] {
+                          to target: AuraLanguage) async throws -> [String: String] {
         guard let key = apiKey else { throw Failure.refusedKey }
         let numbered = lines.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
         let rules = instructions(to: target, song: song)
@@ -231,7 +231,7 @@ enum GeminiLyricsTranslator {
         return String(decoding: data.prefix(200), as: UTF8.self)
     }
 
-    private static func instructions(to target: Locale.Language, song: LyricsSong) -> String {
+    private static func instructions(to target: AuraLanguage, song: LyricsSong) -> String {
         let into = LyricsLines.englishName(of: target) ?? "the reader's language"
         let informal = target.languageCode.flatMap { LyricsLines.informalYou[$0.identifier] }
             .map { " Address the listener in the familiar form — \($0) — with each word in the form its place in the sentence calls for." } ?? ""

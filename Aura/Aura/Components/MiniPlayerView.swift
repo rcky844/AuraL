@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MiniPlayerView: View {
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     /// On an iPad it is the only bar at the foot of the screen, at the scale of the rest.
     private let pad = BottomChrome.isPad

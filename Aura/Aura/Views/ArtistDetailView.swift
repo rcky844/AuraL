@@ -6,8 +6,8 @@ struct ArtistDetailView: View {
     var artistName: String? = nil   // Optional pre-known name to show immediately
     var coverArt: String? = nil     // Optional pre-known coverArt
 
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var artist: ArtistWithAlbums?
     @State private var topSongs: [Song] = []
@@ -423,7 +423,7 @@ struct ArtistDetailView: View {
 struct ArtistAllSongsView: View {
     let artistName: String
     let songs: [Song]
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
 
     var body: some View {
         List {
@@ -443,7 +443,7 @@ struct ArtistAllSongsView: View {
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(Color.themeBg)
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationTitle("Songs by \(artistName)")
     }
 }
@@ -463,14 +463,14 @@ extension View {
     func artistHeroPage(_ scroll: Binding<ArtistHeroScroll>, title: String) -> some View {
         listStyle(.plain)
             .auraScrollContentBackgroundHidden()
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             // The hero runs up under the status bar and the floating buttons, so the list opts
             // out of the top safe area and starts at the very top of the screen — the move the
             // tab roots already make, with no margin put back because the photograph is meant
             // to be there.
             .ignoresSafeArea(.container, edges: .top)
-            .contentMargins(.top, 0, for: .scrollContent)
-            .onScrollGeometryChange(for: ArtistHeroScroll.self) { geo in
+            .auraContentMargins(.top, 0, for: .scrollContent)
+            .auraOnScrollGeometryChange(for: ArtistHeroScroll.self) { geo in
                 let y = geo.contentOffset.y + geo.contentInsets.top
                 return ArtistHeroScroll(stretch: max(0, -y), showsTitle: y > ArtistHero.height - 90)
             } action: { _, new in

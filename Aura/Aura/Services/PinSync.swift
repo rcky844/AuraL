@@ -34,7 +34,7 @@ final class PinSync {
             object: store,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pull() }
+            auraAssumeIsolated { self?.pull() }
         }
         store.synchronize()
         AppLogger.shared.log("📌 PinSync start — local pins: \(AppSettings.shared.pinnedPlaylistIds.count), remote: \((store.array(forKey: Self.idsKey) as? [String])?.count.description ?? "none")")

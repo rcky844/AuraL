@@ -179,8 +179,8 @@ extension FaceFraming {
               let html = String(data: await data(from: page), encoding: .utf8),
               // The page's preview image is the portrait cropped to 1200×630; the same path
               // ending in another size serves it whole.
-              let og = html.firstMatch(of: #/property="og:image" content="([^"]+)/[0-9]+x[0-9]+[a-z]*\.(?:png|jpg)"/#),
-              let picture = URL(string: "\(og.1)/1500x1500bb.jpg")
+              let og = AuraRegex(#"property="og:image" content="([^"]+)/[0-9]+x[0-9]+[a-z]*\.(?:png|jpg)""#).firstMatch(in: html),
+              let picture = URL(string: "\(og[1])/1500x1500bb.jpg")
         else { return nil }
         return UIImage(data: await data(from: picture))
     }

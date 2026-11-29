@@ -212,8 +212,8 @@ enum SoulseekPick {
 
     /// The track number a file name leads with: "03 - Title", "1-03 Title", "03. Title".
     static func leadingNumber(_ stem: String) -> Int? {
-        guard let match = stem.prefixMatch(of: #/\s*(?:\d{1,2}[-.])?(\d{1,3})(?!\d)/#) else { return nil }
-        return Int(match.1)
+        guard let match = AuraRegex(#"^\s*(?:\d{1,2}[-.])?(\d{1,3})(?!\d)"#).prefixMatch(in: stem) else { return nil }
+        return Int(match[1])
     }
 }
 

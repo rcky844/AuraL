@@ -2,52 +2,53 @@ import Foundation
 import SwiftUI
 import Network
 
-@Observable
-final class ServerManager {
+
+
+final class ServerManager: ObservableObject {
     static let shared = ServerManager()
 
-    var servers: [ServerConfig] = [] { didSet { refreshHeaders() } }
-    var currentServer: ServerConfig? { didSet { refreshHeaders() } }
-    var isConnected = false {
+    @Published var servers: [ServerConfig] = [] { didSet { refreshHeaders() } }
+    @Published var currentServer: ServerConfig? { didSet { refreshHeaders() } }
+    @Published var isConnected = false {
         didSet { if isConnected, let url = currentServer?.url { UserDefaults.standard.set(Date(), forKey: "lastSeen." + url) } }
     }
     /// The last time the current server answered, shown while it can't be reached.
     var lastSeen: Date? { currentServer.flatMap { UserDefaults.standard.object(forKey: "lastSeen." + $0.url) as? Date } }
-    var connectionError: String?
+    @Published var connectionError: String?
     /// True when the device has any network path available (WiFi/cellular/wired)
-    var hasNetwork = true
+    @Published var hasNetwork = true
     /// True when the app automatically switched to offline mode due to server being unreachable
     /// True when offline mode was switched on automatically (server unreachable) rather
     /// than chosen by the user. MUST persist: `offlineMode` itself survives relaunch, so a
     /// memory-only flag reset to false on launch and the "return online by itself" rule
     /// (`wasAutoOffline && offlineMode`) could never fire again — the app stayed stuck in
     /// offline mode forever even with the server plainly reachable.
-    var wasAutoOffline = UserDefaults.standard.bool(forKey: "musika_was_auto_offline") {
+    @Published var wasAutoOffline = UserDefaults.standard.bool(forKey: "musika_was_auto_offline") {
         didSet { UserDefaults.standard.set(wasAutoOffline, forKey: "musika_was_auto_offline") }
     }
     /// Counts consecutive connection failures before auto-offline kicks in
-    private var consecutiveFailures = 0
+    @Published private var consecutiveFailures = 0
     /// Number of failures required before auto-switching to offline
     private let autoOfflineThreshold = 3
     /// Timestamp when user manually went online — suppresses auto-offline for a grace period
-    private var manualOnlineDate: Date?
+    @Published private var manualOnlineDate: Date?
 
     private let serversKey = "musika_servers"
     private let currentServerKey = "musika_current_server"
-    private var connectivityTimer: Timer?
+    @Published private var connectivityTimer: Timer?
 
     /// Network path monitor — fires on WiFi/cellular/airplane changes (instant, no polling)
     private let pathMonitor = NWPathMonitor()
     private let pathMonitorQueue = DispatchQueue(label: "musika.pathmonitor")
-    private var lastPathStatus: NWPath.Status = .satisfied
+    @Published private var lastPathStatus: NWPath.Status = .satisfied
     /// Cellular data or a personal hotspot: streams at the cellular quality when one is set.
-    private(set) var isExpensiveNetwork = false
+    @Published private(set) var isExpensiveNetwork = false
     /// False until the monitor has reported the device's network once.
-    private var pathKnown = false
+    @Published private var pathKnown = false
     /// How long the network has to stay gone, while the app is in use, before offline mode
     /// takes over — long enough that a tunnel or a lift doesn't flip the whole app.
     private let lostNetworkGrace: TimeInterval = 10
-    private var lostNetworkTask: Task<Void, Never>?
+    @Published private var lostNetworkTask: Task<Void, Never>?
 
     /// Polling interval grows exponentially while server is unreachable: 30s → 60s → 120s → 300s (max)
     private let baseInterval: TimeInterval = 30
@@ -228,7 +229,7 @@ final class ServerManager {
     }
 
     static let autoSwitchKey = "server_auto_switch"
-    private var isSwitching = false
+    @Published private var isSwitching = false
 
     /// With "Switch When Unreachable" on, the first other server that answers takes over:
     /// the same library at a home and a remote address, kept as two servers (issue 10).
@@ -292,7 +293,7 @@ final class ServerManager {
 
     /// True while `settleModeOnOpen` runs, so reopening twice in quick succession can't
     /// start a second check racing the first.
-    private var isSettlingMode = false
+    @Published private var isSettlingMode = false
     /// How long each ping made on opening waits. Short, because the app is deciding which
     /// face to show; a server that takes longer than this to answer a ping isn't one to
     /// browse anyway.
@@ -723,12 +724,13 @@ final class PlaylistEditQueue {
 /// Ratings set in Aura. A song carries the server's rating; one set here shows at once,
 /// and waits in the pending list until the server has taken it — offline, until it is
 /// back.
-@Observable
-final class SongRatings {
+
+
+final class SongRatings: ObservableObject {
     static let shared = SongRatings()
     private let pendingKey = "aura_pending_ratings"
-    private var local: [String: Int] = [:]
-    @ObservationIgnored private var isFlushing = false
+    @Published private var local: [String: Int] = [:]
+    private var isFlushing = false
 
     func rating(for song: Song) -> Int { local[song.id] ?? song.userRating ?? 0 }
 

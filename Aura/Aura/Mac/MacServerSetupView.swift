@@ -64,7 +64,7 @@ struct MacServerSetupView: View {
     /// the root view swaps itself out instead.
     var onConnected: (() -> Void)?
 
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var serverManager = ServerManager.shared
     @State private var url = ""
     @State private var username = ""
     @State private var password = ""

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AddServerView: View {
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var url = ""
@@ -21,7 +21,7 @@ struct AddServerView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             Form {
                 Section {
                     TextField("http:// example.com:4533", text: $url)

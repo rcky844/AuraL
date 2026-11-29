@@ -1,4 +1,5 @@
 import CarPlay
+import Combine
 import UIKit
 
 /// The car's screen: the phone's library to browse (`CarPlayBrowser`) and the system's Now
@@ -30,7 +31,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     nonisolated func templateWillAppear(_ aTemplate: CPTemplate, animated: Bool) {
-        MainActor.assumeIsolated { browser?.refreshIfShown(aTemplate) }
+        auraAssumeIsolated { browser?.refreshIfShown(aTemplate) }
     }
 }
 
@@ -41,6 +42,7 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
     private let template = CPNowPlayingTemplate.shared
     private let browser: CarPlayBrowser
     private let player = AudioPlayer.shared
+    private var observation: AnyCancellable?
     private var isStopped = false
 
     init(browser: CarPlayBrowser) {
@@ -53,17 +55,21 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
 
     func stop() {
         isStopped = true
+        observation?.cancel()
+        observation = nil
         template.remove(self)
     }
 
     /// Follows the song, its heart and the queue, as long as the car is connected.
     private func observe() {
         guard !isStopped else { return }
-        withObservationTracking {
-            refresh()
-        } onChange: { [weak self] in
-            Task { @MainActor in self?.observe() }
-        }
+        // The publisher fires before a property changes; reading on the next turn keeps the
+        // template in step with the settled song, heart and queue.
+        observation = player.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.refresh() }
+            }
     }
 
     private func refresh() {
@@ -90,11 +96,11 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
 
     // CarPlay calls its observers on the main thread.
     nonisolated func nowPlayingTemplateUpNextButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
-        MainActor.assumeIsolated { browser.showUpNext() }
+        auraAssumeIsolated { browser.showUpNext() }
     }
 
     nonisolated func nowPlayingTemplateAlbumArtistButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
-        MainActor.assumeIsolated { openAlbum() }
+        auraAssumeIsolated { openAlbum() }
     }
 
     private func openAlbum() {

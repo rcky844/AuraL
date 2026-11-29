@@ -3,7 +3,7 @@ import SwiftUI
 /// Settings ▸ Made For You: which mixes the Home shelf makes, from which genres, and how
 /// long they run. Leaving the page rebuilds the shelf if anything changed.
 struct MadeForYouSettingsView: View {
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @AppStorage(MixPreferences.timeOfDayKey) private var timeOfDay = true
     @AppStorage(MixPreferences.genreMixesKey) private var genreMixes = true
     @AppStorage(MixPreferences.discoverKey) private var discover = true
@@ -17,7 +17,7 @@ struct MadeForYouSettingsView: View {
     @State private var serverGenres: [GenreEntry] = []
     @State private var allGenres: [String] = []
     @State private var signatureOnAppear = ""
-    @State private var generator = MixGenerator.shared
+    @StateObject private var generator = MixGenerator.shared
     private var accentColor: Color { AppSettings.shared.activeTheme.accentColor }
 
     private var pickedGenres: [String] {
@@ -110,7 +110,7 @@ struct MadeForYouSettingsView: View {
             }
         }
         .endsAboveBottomChrome()
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .auraSettingsRowHeight()
         .navigationTitle("made for you")
         .navigationBarTitleDisplayMode(.inline)

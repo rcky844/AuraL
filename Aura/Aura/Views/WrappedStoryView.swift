@@ -16,6 +16,8 @@ struct WrappedStoryView: View {
     @State private var dragY: CGFloat = 0
     @State private var images: [String: UIImage] = [:]
     @State private var shareImage: Image?
+    @State private var shareUIImage: UIImage?
+    @State private var shareItems: AuraShareItems?
 
     private static let slideSeconds = 6.0
     private let tick = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
@@ -115,11 +117,16 @@ struct WrappedStoryView: View {
     private var shareButton: some View {
         Group {
             if let shareImage {
-                ShareLink(item: shareImage, preview: SharePreview(stats.period.title, image: shareImage)) {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                        .font(.headline).foregroundStyle(.black)
-                        .frame(maxWidth: .infinity).padding()
-                        .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                if #available(iOS 16.0, *) {
+                    ShareLink(item: shareImage, preview: SharePreview(stats.period.title, image: shareImage)) {
+                        shareLabel
+                    }
+                } else if let shareUIImage {
+                    Button {
+                        shareItems = AuraShareItems(items: [shareUIImage])
+                    } label: {
+                        shareLabel
+                    }
                 }
             } else {
                 ProgressView().tint(.white).padding()
@@ -127,6 +134,16 @@ struct WrappedStoryView: View {
         }
         .padding(.horizontal, 28)
         .padding(.bottom, 24)
+        .sheet(item: $shareItems) { items in
+            ShareSheet(activityItems: items.items)
+        }
+    }
+
+    private var shareLabel: some View {
+        Label("Share", systemImage: "square.and.arrow.up")
+            .font(.headline).foregroundStyle(.black)
+            .frame(maxWidth: .infinity).padding()
+            .background(.white, in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// The approved top veil, in the slide's own colour.
@@ -276,10 +293,14 @@ struct WrappedStoryView: View {
     }
 
     private func renderShareImage() {
-        let renderer = ImageRenderer(content: WrappedSummaryCard(stats: stats, images: images)
-            .frame(width: 360, height: 640))
-        renderer.scale = 3   // 1080 × 1920, a story's size
-        if let ui = renderer.uiImage { shareImage = Image(uiImage: ui) }
+        // 1080 × 1920, a story's size.
+        if let ui = auraRenderUIImage(
+            WrappedSummaryCard(stats: stats, images: images).frame(width: 360, height: 640),
+            scale: 3, size: CGSize(width: 360, height: 640)
+        ) {
+            shareUIImage = ui
+            shareImage = Image(uiImage: ui)
+        }
     }
 
     // MARK: Pictures

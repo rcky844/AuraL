@@ -26,12 +26,12 @@ enum CarPlayArtwork {
             box = CPListImageRowItem.maximumImageSize
         }
         let side = min(box.width, box.height)
-        let renderer = ImageRenderer(content: EditorialMixCover.template(spec, art, size: side)
-            .frame(width: side, height: side)
-            .clipped())
-        renderer.scale = scale
-        renderer.isOpaque = true
-        return renderer.uiImage ?? glyph("music.note.list")
+        return auraRenderUIImage(
+            EditorialMixCover.template(spec, art, size: side)
+                .frame(width: side, height: side)
+                .clipped(),
+            scale: scale, opaque: true, size: CGSize(width: side, height: side)
+        ) ?? glyph("music.note.list")
     }
 
     /// A glyph centred on a tinted tile, for a row whose item has no picture of its own —

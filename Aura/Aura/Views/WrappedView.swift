@@ -64,7 +64,7 @@ struct WrappedView: View {
             #endif
             .animation(.easeInOut(duration: 0.25), value: isLoading)
         }
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .background(Color.themeBg)
         .navigationTitle("Wrapped")
         #if os(iOS)

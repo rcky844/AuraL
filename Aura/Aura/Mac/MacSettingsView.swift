@@ -57,7 +57,7 @@ struct MacSettingsView: View {
     }
 
     @State private var pane: Pane = .playback
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
 
     var body: some View {
         HStack(spacing: 0) {
@@ -270,7 +270,7 @@ private struct Chips<Value: Hashable>: View {
 // MARK: Panes
 
 private struct MacPlaybackSettings: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
 
     var body: some View {
         SettingsCard(title: "Streaming Quality") {
@@ -313,7 +313,7 @@ private struct MacPlaybackSettings: View {
 }
 
 private struct MacLyricsSettings: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
 
     var body: some View {
         SettingsCard {
@@ -349,7 +349,7 @@ private struct MacLyricsSettings: View {
 }
 
 private struct MacLibrarySettings: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
     @State private var folders: [MusicFolder] = []
     @State private var scanning = false
     @State private var scanned: Int?
@@ -427,7 +427,7 @@ private struct MacLibrarySettings: View {
 
 /// The phone's Home Screen settings, the same fields, so Home reads alike on both.
 private struct MacHomeSettings: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
 
     var body: some View {
         SettingsCard(title: "Home Screen") {
@@ -478,7 +478,7 @@ private struct MacHomeSettings: View {
 }
 
 private struct MacAppearanceSettings: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
     @State private var preferences = MacPreferences.shared
 
     var body: some View {
@@ -517,7 +517,7 @@ private struct MacAppearanceSettings: View {
 
 /// Get It and Soulseek: the switch, and where slskd runs. The sign-in is slskd's own.
 private struct MacDeveloperSettings: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
 
     var body: some View {
         SettingsCard {
@@ -550,7 +550,7 @@ private struct MacDeveloperSettings: View {
 
 /// The app's log, newest first, to copy into a bug report.
 private struct MacLogsCard: View {
-    @State private var logger = AppLogger.shared
+    @StateObject private var logger = AppLogger.shared
 
     var body: some View {
         SettingsCard(title: "View Logs") {
@@ -661,8 +661,8 @@ private struct MacLyricsOnServerSettings: View {
 
 /// Songs kept on this Mac, and the cache of the ones only streamed.
 private struct MacDownloadsSettings: View {
-    @State private var settings = AppSettings.shared
-    @State private var downloads = DownloadManager.shared
+    @StateObject private var settings = AppSettings.shared
+    @StateObject private var downloads = DownloadManager.shared
     @State private var confirmsDelete = false
     @State private var cacheSize = AudioCacheManager.shared.currentCacheSizeFormatted
     /// What clearing would free and what that is, counted when the button is pressed.
@@ -764,7 +764,7 @@ private struct MacMadeForYouSettings: View {
     @State private var serverGenres: [GenreEntry] = []
     @State private var allGenres: [String] = []
     @State private var signatureOnAppear = ""
-    @State private var generator = MixGenerator.shared
+    @StateObject private var generator = MixGenerator.shared
 
     private var pickedGenres: [String] { genresRaw.split(separator: "\n").map(String.init) }
     private var excludedGenres: [String] { excludedRaw.split(separator: "\n").map(String.init) }
@@ -881,7 +881,7 @@ private struct MacMadeForYouSettings: View {
 /// Last.fm, as the phone connects it: both fields checked with Last.fm before anything is
 /// kept, then one line saying who is connected.
 private struct MacLastfmSettings: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
     @State private var user = AppSettings.shared.lastfmUsername
     @State private var key = ""
     @State private var editing = false
@@ -970,7 +970,7 @@ private struct MacLastfmSettings: View {
 
 /// The radar's switch, and the artists taken off it, each a click from coming back.
 private struct MacRadarSettings: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
     private var radar: RadarService { .shared }
 
     var body: some View {

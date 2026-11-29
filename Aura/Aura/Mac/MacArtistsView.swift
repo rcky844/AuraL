@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MacArtistsView: View {
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var serverManager = ServerManager.shared
     @State private var artists: [Artist] = []
     @State private var isLoading = false
     @State private var filter = ""
@@ -65,8 +65,8 @@ struct MacArtistsView: View {
 
 struct MacArtistDetailView: View {
     let artist: Artist
-    @State private var serverManager = ServerManager.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var albums: [Album] = []
     @State private var topSongs: [Song] = []
     @State private var preferences = MacPreferences.shared

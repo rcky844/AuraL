@@ -4,13 +4,13 @@ struct PlaylistsView: View {
     /// Offline: the playlists with songs on this iPhone, from their saved copies, with the
     /// same sort, pins and layouts; what only the server can do is left out.
     var offline = false
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var playlists: [Playlist] = []
     @State private var searchText = ""
     @State private var isLoading = true
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     @AppStorage("playlists_sort") private var sortOrder: PlaylistSortOrder = .recentlyChanged
     @State private var showSearch = false
     @State private var showReorderPinned = false
@@ -19,7 +19,7 @@ struct PlaylistsView: View {
     @State private var showDeleteConfirmation = false
     @State private var recentlyDeletedPlaylists: [Playlist] = []
     @State private var showCreatePlaylist = false
-    @State private var navPath = NavigationPath()
+    @State private var navPath = AuraNavPath()
     @State private var editingPlaylist: Playlist?
     @State private var isFindingDuplicates = false
     @State private var scrollY: CGFloat = 0
@@ -254,7 +254,7 @@ struct PlaylistsView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $navPath) {
+        AuraNavigationStack(path: $navPath) {
             ZStack(alignment: .bottom) {
                 ScrollViewReader { proxy in
                 ScrollView {
@@ -306,8 +306,8 @@ struct PlaylistsView: View {
                     }
                     ListEndSpacer()
                 }
-                .scrollIndicators(.hidden)
-                .scrollDismissesKeyboard(.immediately)
+                .auraScrollIndicatorsHidden()
+                .auraScrollDismissesKeyboard(.immediately)
                 // Swipe right inside a folder to go back up, as the back gesture does elsewhere.
                 .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
                     guard !folder.isEmpty, !isSelecting,
@@ -397,7 +397,7 @@ struct PlaylistsView: View {
                 player.pendingPlaylistId = nil
                 // Pop to root first so tapping the source doesn't stack a duplicate when
                 // the playlist is already open in the background.
-                if !navPath.isEmpty { navPath = NavigationPath() }
+                if !navPath.isEmpty { navPath = AuraNavPath() }
                 // Delay to ensure NavigationStack is active after tab switch / fullScreenCover dismiss
                 Task { @MainActor in
                     try? await Task.auraSleep(milliseconds: 500)
@@ -1087,7 +1087,7 @@ private struct PinDropDelegate: DropDelegate {
 
 struct ReorderPinnedView: View {
     let playlists: [Playlist]
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     @Environment(\.dismiss) private var dismiss
 
     var orderedPinned: [Playlist] {
@@ -1101,7 +1101,7 @@ struct ReorderPinnedView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             List {
                 ForEach(orderedPinned) { playlist in
                     HStack(spacing: 12) {
@@ -1116,7 +1116,7 @@ struct ReorderPinnedView: View {
                     appSettings.movePinnedPlaylist(from: source, to: dest)
                 }
             }
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .environment(\.editMode, .constant(.active))
             .auraSheet()
             .navigationTitle("reorder pinned")
@@ -1130,7 +1130,7 @@ struct ReorderPinnedView: View {
     }
 }
 
-/// Hashable wrapper for programmatic playlist deep-link navigation via NavigationPath
+/// Hashable wrapper for programmatic playlist deep-link navigation via AuraNavPath
 struct PlaylistDeepLink: Hashable {
     let id: String
 }

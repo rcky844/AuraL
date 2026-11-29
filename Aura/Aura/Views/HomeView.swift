@@ -44,8 +44,8 @@ enum HomeRoute: Hashable {
 }
 
 struct HomeView: View {
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
 
     @State private var recentSongs: [Song] = []
@@ -56,10 +56,10 @@ struct HomeView: View {
     @State private var starredSongs: [Song] = []
     @State private var starredArtists: [Artist] = []
     @State private var isLoading = true
-    @State private var appSettings = AppSettings.shared
-    @State private var mixGenerator = MixGenerator.shared
-    @State private var radarService = RadarService.shared
-    @State private var navPath = NavigationPath()
+    @StateObject private var appSettings = AppSettings.shared
+    @StateObject private var mixGenerator = MixGenerator.shared
+    @StateObject private var radarService = RadarService.shared
+    @State private var navPath = AuraNavPath()
     @State private var songCount: Int = 0
     @State private var albumCount: Int = 0
     @State private var playlistCount: Int = 0
@@ -98,7 +98,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $navPath) {
+        AuraNavigationStack(path: $navPath) {
             Group {
                     if let loadError, !hasHomeContent, !isLoading {
                         auraContentUnavailable {
@@ -116,13 +116,13 @@ struct HomeView: View {
                         ScrollView {
                             homeContent
                         }
-                        .scrollIndicators(.hidden)
+                        .auraScrollIndicatorsHidden()
                         .refreshable { await refreshTabContent { await loadData(force: true) } }
                         // Content scrolls UNDER the status bar / island; the inset keeps it
                         // resting below them at the top.
                         .ignoresSafeArea(.container, edges: .top)
-                        .contentMargins(.top, TabChrome.contentTop, for: .scrollContent)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                        .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
+                        .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                             layoutWidth = width
                         }
                     }
@@ -162,7 +162,7 @@ struct HomeView: View {
             // Tapping the "Wrapped • …" source on Now Playing brings us here.
             guard let period else { return }
             player.pendingWrappedPeriod = nil
-            if !navPath.isEmpty { navPath = NavigationPath() }
+            if !navPath.isEmpty { navPath = AuraNavPath() }
             Task { @MainActor in
                 // Push once Now Playing has finished dismissing — otherwise the root
                 // flashes and a second copy stacks behind it.
@@ -177,7 +177,7 @@ struct HomeView: View {
             guard let mix = shelf.first(where: { $0.id == id }) else { return }
             // Pop to root first so we don't stack a SECOND copy when the mix is already
             // open in the background (the source was launched from its own detail view).
-            if !navPath.isEmpty { navPath = NavigationPath() }
+            if !navPath.isEmpty { navPath = AuraNavPath() }
             Task { @MainActor in
                 // Push while Now Playing is still dismissing → no root flash, no duplicate.
                 try? await Task.auraSleep(milliseconds: 250)
@@ -308,7 +308,10 @@ struct HomeView: View {
     /// How a shelf follows what it shows. Keyed on the songs themselves rather than their
     /// number: playing an album in place of another changes every card of Up Next and leaves
     /// the count as it was, and that swap used to land in one cut.
-    private static let shelfMotion = Animation.smooth(duration: 0.4)
+    private static var shelfMotion: Animation {
+        if #available(iOS 17.0, *) { return .smooth(duration: 0.4) }
+        return .easeOut(duration: 0.4)
+    }
 
     private var homeContent: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -389,7 +392,7 @@ struct HomeView: View {
     // MARK: - Retrospective ("Wrapped") entry
 
     private func retrospectiveCard(period: WrappedPeriod) -> some View {
-        NavigationLink(value: HomeRoute.wrapped(period)) {
+        auraNavigationLink(value: HomeRoute.wrapped(period)) {
             HStack(spacing: 14) {
                 GeneratedCoverView(nature: .retrospective(period.coverLabel), size: 60, cornerRadius: 14)
                 VStack(alignment: .leading, spacing: 3) {
@@ -465,7 +468,7 @@ struct HomeView: View {
                         } else {
                         // The cover already prints the mix's name, so no caption beneath it:
                         // the shelf reads as a row of covers, not covers plus their labels.
-                        NavigationLink(value: mix) {
+                        auraNavigationLink(value: mix) {
                             EditorialMixCover(mix: mix, size: coverSize, cornerRadius: Self.coverRadius)
                         }
                         .buttonStyle(.plain)
@@ -584,7 +587,7 @@ struct HomeView: View {
         case .favoriteSongs:
             if !starredSongs.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    NavigationLink(value: HomeRoute.starredSongs) {
+                    auraNavigationLink(value: HomeRoute.starredSongs) {
                         sectionHeader("Favorite Songs")
                     }
                     .buttonStyle(.plain)
@@ -607,7 +610,7 @@ struct HomeView: View {
         case .favoriteArtists:
             if !starredArtists.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    NavigationLink(value: HomeRoute.favouriteArtists) {
+                    auraNavigationLink(value: HomeRoute.favouriteArtists) {
                         sectionHeader("Favorite Artists")
                     }
                     .buttonStyle(.plain)
@@ -634,7 +637,7 @@ struct HomeView: View {
             // "Recently Added" opens a song list rather than a wall of album covers: what
             // you want from it is what arrived, track by track. The other album rows still
             // open the album grid, where covers are the point.
-            NavigationLink(value: listType == "newest"
+            auraNavigationLink(value: listType == "newest"
                            ? HomeRoute.recentlyAddedSongs
                            : HomeRoute.albumList(title: title, listType: listType)) {
                 sectionHeader(title)
@@ -707,7 +710,7 @@ struct HomeView: View {
     private var recentlyPlayedSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                NavigationLink(value: HomeRoute.recentlyPlayedSongs) {
+                auraNavigationLink(value: HomeRoute.recentlyPlayedSongs) {
                     sectionHeader("Recently Played")
                 }
                 .buttonStyle(.plain)
@@ -750,7 +753,7 @@ struct HomeView: View {
                 }
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
-                .scrollDisabled(true)
+                .auraScrollDisabled(true)
                 .frame(height: CGFloat(songsToShow.count) * rowHeight)
             }
         }
@@ -797,7 +800,7 @@ struct HomeView: View {
                 .padding(.horizontal, 16)
                 .shimmering()
             }
-            .scrollDisabled(true)
+            .auraScrollDisabled(true)
 
             ForEach(0..<2, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: 12) {
@@ -1001,14 +1004,17 @@ extension Notification.Name {
 /// tapped again, as the page itself goes back to the top.
 private struct HomeShelfScroll<Content: View>: View {
     @ViewBuilder let content: Content
-    @State private var position = ScrollPosition(edge: .leading)
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) { content }
-            .scrollPosition($position)
-            .onReceive(NotificationCenter.default.publisher(for: .homeTabReselected)) { _ in
-                withAnimation(.smooth) { position.scrollTo(edge: .leading) }
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                Color.clear.frame(width: 0).id("shelf-start")
+                content
             }
+            .onReceive(NotificationCenter.default.publisher(for: .homeTabReselected)) { _ in
+                auraAnimateSpring(duration: 0.3) { proxy.scrollTo("shelf-start", anchor: .leading) }
+            }
+        }
     }
 }
 
@@ -1023,7 +1029,7 @@ private struct LibraryReadingCard: View {
         Group {
             if let building, folded {
                 // The reading goes on behind; a tap brings the card back.
-                Button { withAnimation(.smooth) { folded = false } } label: {
+                Button { auraAnimateSpring(duration: 0.3) { folded = false } } label: {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
                         Text("Getting your library ready").font(.footnote.weight(.semibold))
@@ -1049,7 +1055,7 @@ private struct LibraryReadingCard: View {
                             Text(verbatim: "\(building.loaded.formatted()) / \(building.total.formatted())")
                                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         }
-                        Button { withAnimation(.smooth) { folded = true } } label: {
+                        Button { auraAnimateSpring(duration: 0.3) { folded = true } } label: {
                             Image(systemName: "chevron.up")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
@@ -1070,7 +1076,7 @@ private struct LibraryReadingCard: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(14)
-                .background(.white.opacity(0.06), in: .rect(cornerRadius: 14))
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
                 .padding(.horizontal, 16)
                 .transition(.opacity)
             }

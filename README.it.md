@@ -22,10 +22,10 @@ streaming lossless, testi che si accendono parola per parola, mix creati da ciò
 </picture>
 <br><br>
 
-[![iOS e iPadOS 18+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-18%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#scarica-aura)
+[![iOS e iPadOS 15+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-15%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#scarica-aura)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B%20anteprima-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#scarica-aura)
 [![watchOS 11+](https://img.shields.io/badge/watchOS-11%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#scarica-aura)
-[![tvOS 18+](https://img.shields.io/badge/tvOS-18%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#scarica-aura)
+[![tvOS 18+](https://img.shields.io/badge/tvOS-15%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#scarica-aura)
 [![Navidrome / Subsonic](https://img.shields.io/badge/server-Navidrome%20%2F%20Subsonic-EB534D?style=flat-square&labelColor=121212)](#scarica-aura)
 [![Elencata su navidrome.org](https://img.shields.io/badge/elencata%20su-navidrome.org-EB534D?style=flat-square&labelColor=121212)](https://www.navidrome.org/apps/)
 [![Nessun tracciamento](https://img.shields.io/badge/tracciamento-nessuno-EB534D?style=flat-square&labelColor=121212)](#privacy)
@@ -145,7 +145,7 @@ Tutto gratuito, senza account e senza acquisti in-app.
 | | App Store | IPA (sideload) | Mac (anteprima) |
 |---|---|---|---|
 | Funziona su | iPhone, iPad, Apple Watch, CarPlay, Apple TV | iPhone, iPad, Apple Watch | Mac |
-| Richiede | iOS 18, iPadOS 18, watchOS 11, tvOS 18 | iOS 18, iPadOS 18, watchOS 11, uno strumento di sideload | macOS 15, Apple silicon o Intel |
+| Richiede | iOS 15, iPadOS 15, watchOS 11, tvOS 18 | iOS 15, iPadOS 15, watchOS 11, uno strumento di sideload | macOS 15, Apple silicon o Intel |
 | CarPlay | Sì | No: rifirmare toglie l'autorizzazione CarPlay di Apple | – |
 | Get It (Soulseek tramite il tuo [slskd](https://github.com/slskd/slskd)) | No | Facoltativo, Impostazioni → Developer Options | Facoltativo, Impostazioni → Developer |
 | Controllo NetEase dei tempi dei testi | No | Sì | Sì |

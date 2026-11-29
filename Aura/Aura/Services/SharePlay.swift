@@ -21,7 +21,9 @@ struct ListenTogether: GroupActivity {
 }
 
 #if !os(tvOS)
-/// What the share sheet offers: SharePlay with whoever is picked.
+/// What the share sheet offers: SharePlay with whoever is picked. `Transferable` and the
+/// group-activity representation need iOS 16; iOS 15 shares `ListenTogether` through UIKit.
+@available(iOS 16.0, *)
 struct ListenTogetherInvite: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         GroupActivityTransferRepresentation { _ in
@@ -32,18 +34,19 @@ struct ListenTogetherInvite: Transferable {
 #endif
 
 @MainActor
-@Observable
-final class SharePlay {
+
+
+final class SharePlay: ObservableObject {
     static let shared = SharePlay()
 
-    private(set) var isActive = false
+    @Published private(set) var isActive = false
     /// Set when a SharePlay was refused because this phone is on another server.
-    var notice: String?
+    @Published var notice: String?
 
-    @ObservationIgnored private var session: GroupSession<ListenTogether>?
-    @ObservationIgnored private var messenger: GroupSessionMessenger?
-    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
-    @ObservationIgnored private var subscriptions = Set<AnyCancellable>()
+    private var session: GroupSession<ListenTogether>?
+    private var messenger: GroupSessionMessenger?
+    private var tasks: [Task<Void, Never>] = []
+    private var subscriptions = Set<AnyCancellable>()
 
     /// The whole state a phone needs to fall in step: sent on every song change, play,
     /// pause and seek, and to whoever joins.
@@ -117,11 +120,9 @@ final class SharePlay {
         let player = AudioPlayer.shared
         while !Task.isCancelled {
             await withCheckedContinuation { continuation in
-                withObservationTracking {
-                    _ = player.currentSong?.id
-                    _ = player.isPlaying
-                    _ = player.seekCount
-                } onChange: {
+                var cancellable: AnyCancellable?
+                cancellable = player.objectWillChange.sink { _ in
+                    cancellable?.cancel()
                     continuation.resume()
                 }
             }

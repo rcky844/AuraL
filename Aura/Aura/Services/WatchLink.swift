@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import Combine
 import SwiftUI
 import UIKit
 import WatchConnectivity
@@ -22,6 +23,7 @@ final class WatchLink: NSObject {
     private static let artworkSize: CGFloat = 360
 
     private let player = AudioPlayer.shared
+    private var observation: AnyCancellable?
     private var isObserving = false
     private var isScheduled = false
     private var lastSent: WatchNowPlaying?
@@ -48,18 +50,12 @@ final class WatchLink: NSObject {
     }
 
     private func observe() {
-        guard isObserving else { return }
-        withObservationTracking {
-            _ = (player.currentSong, player.isPlaying, player.currentTime, player.duration,
-                 player.isTogglingFavorite, player.lyrics.count, player.queue.count,
-                 player.queueIndex, player.userQueue.count)
-        } onChange: { [weak self] in
-            // Called before the change lands: read it on the next turn of the main loop.
-            Task { @MainActor in
-                self?.observe()
-                self?.schedulePublish()
-            }
-        }
+        guard isObserving, observation == nil else { return }
+        // `objectWillChange` fires before the change lands; publishing happens on the next
+        // turn of the main loop, so the snapshot reads the settled state.
+        observation = player.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.schedulePublish() }
     }
 
     private func schedulePublish() {

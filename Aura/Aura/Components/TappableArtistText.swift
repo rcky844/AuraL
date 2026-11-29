@@ -75,7 +75,7 @@ struct TappableArtistText: View {
     /// Passed to the marquee: false while the line can't be seen.
     var scrollsNow: Bool = true
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
 
     var body: some View {
         if scrolls {
@@ -161,7 +161,7 @@ private struct ArtistNameButton: View {
     let dismissNowPlaying: Bool
     var onNavigate: ((String) -> Void)? = nil
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @State private var isSearching = false
 
     var body: some View {

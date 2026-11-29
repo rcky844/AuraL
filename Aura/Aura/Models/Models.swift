@@ -158,90 +158,91 @@ enum ServerHeaders {
 
 // MARK: - App Settings
 
-@Observable
-final class AppSettings {
+
+
+final class AppSettings: ObservableObject {
     static let shared = AppSettings()
 
-    var tabOrder: [TabItem] = TabItem.defaultOrder
-    var pinnedPlaylistIds: Set<String> = []
-    var pinnedPlaylistOrder: [String] = []
-    var streamingQuality: StreamingQuality = .high
+    @Published var tabOrder: [TabItem] = TabItem.defaultOrder
+    @Published var pinnedPlaylistIds: Set<String> = []
+    @Published var pinnedPlaylistOrder: [String] = []
+    @Published var streamingQuality: StreamingQuality = .high
     /// The quality on cellular data and personal hotspots; nil streams as on Wi-Fi.
-    var cellularQuality: StreamingQuality? = nil
-    var maxBitRate: Int = 320
-    var cacheEnabled: Bool = true
-    var cacheMaxSize: Int = 2048 // MB
-    var scrobbleEnabled: Bool = true
-    var scrobbleThreshold: Double = 0.5
-    var replayGain: Bool = false
+    @Published var cellularQuality: StreamingQuality? = nil
+    @Published var maxBitRate: Int = 320
+    @Published var cacheEnabled: Bool = true
+    @Published var cacheMaxSize: Int = 2048 // MB
+    @Published var scrobbleEnabled: Bool = true
+    @Published var scrobbleThreshold: Double = 0.5
+    @Published var replayGain: Bool = false
     /// Seconds the end of a song overlaps the start of the next; 0 plays them gapless.
-    var crossfadeSeconds: Double = 0
-    var downloadQuality: DownloadQuality = .high
-    var offlineMode: Bool = false
-    var betaFeaturesEnabled: Bool = false
-    var externalServiceURL: String = "127.0.0.1"
-    var externalServicePort: Int = 5030
-    var slskdUsername: String = "slskd"
+    @Published var crossfadeSeconds: Double = 0
+    @Published var downloadQuality: DownloadQuality = .high
+    @Published var offlineMode: Bool = false
+    @Published var betaFeaturesEnabled: Bool = false
+    @Published var externalServiceURL: String = "127.0.0.1"
+    @Published var externalServicePort: Int = 5030
+    @Published var slskdUsername: String = "slskd"
     /// Kept in the Keychain, never in UserDefaults — `save()`/`load()` handle the sync.
-    var slskdPassword: String = ""
-    var showStatsOnHome: Bool = true
-    var homeTitleStyle: HomeTitleStyle = .server
+    @Published var slskdPassword: String = ""
+    @Published var showStatsOnHome: Bool = true
+    @Published var homeTitleStyle: HomeTitleStyle = .server
     /// What Home says on top when its title is set to Custom.
-    var homeCustomTitle: String = ""
-    var listDensity: ListDensity = .normal
-    var appLanguage: AppLanguage = .english
-    var showUpNext: Bool = true
-    var appAccentColor: AppAccentColor = .pink
-    var activeTheme: AppTheme = .standard
+    @Published var homeCustomTitle: String = ""
+    @Published var listDensity: ListDensity = .normal
+    @Published var appLanguage: AppLanguage = .english
+    @Published var showUpNext: Bool = true
+    @Published var appAccentColor: AppAccentColor = .pink
+    @Published var activeTheme: AppTheme = .standard
     /// Dark by default. Aura is a dark-first app — the artwork canvas, Now Playing and
     /// the landscape clock are always dark — so following a light system appearance made
     /// the app disagree with itself. Users who prefer Light or System still get their
     /// stored choice back; this only changes what a fresh install starts on.
-    var appearanceMode: AppearanceMode = .dark
-    var eqPreset: EQPreset = .flat
-    var eqCustomBands: [Float] = [0, 0, 0, 0, 0]
+    @Published var appearanceMode: AppearanceMode = .dark
+    @Published var eqPreset: EQPreset = .flat
+    @Published var eqCustomBands: [Float] = [0, 0, 0, 0, 0]
     /// Folders the app is limited to; empty means every folder. Navidrome takes the
     /// `musicFolderId` parameter several times, so any subset can be shown at once.
-    var selectedMusicFolderIds: [Int] = []
-    var enabledLibraryCategories: [LibraryCategory] = LibraryCategory.defaultEnabled
-    var showPlayCounts: Bool = false
-    var homeSectionOrder: [HomeSection] = HomeSection.defaultOrder
+    @Published var selectedMusicFolderIds: [Int] = []
+    @Published var enabledLibraryCategories: [LibraryCategory] = LibraryCategory.defaultEnabled
+    @Published var showPlayCounts: Bool = false
+    @Published var homeSectionOrder: [HomeSection] = HomeSection.defaultOrder
     /// Display typeface for the wordmark and big titles. Vavin Condensed is the app's
     /// face; `resolved` falls back to it when a stored choice isn't bundled in this build —
     /// which is what happens to the dev-only faces in a shipping one.
-    var displayFont: DisplayFont = .vavinCondensed
+    @Published var displayFont: DisplayFont = .vavinCondensed
 
     /// Manual lyrics timing correction, in seconds. Negative shows words earlier.
     ///
     /// The automatic output-latency compensation gets the route right but not the last
     /// tenth of a second: AVPlayer already absorbs part of that delay, and the sources
     /// themselves vary. One knob, set once.
-    var lyricsOffset: Double = 0
+    @Published var lyricsOffset: Double = 0
 
     /// Highlight lyrics word by word inside the current line. Uses the server's own cue
     /// timings when it publishes them, and interpolates from the line duration otherwise —
     /// see `LyricWordTiming`. On by default; the toggle exists because the interpolated
     /// case is inferred rather than measured.
-    var betaKaraokeLyrics: Bool = true
+    @Published var betaKaraokeLyrics: Bool = true
 
     /// ALPHA — Now Playing hides its options bar behind a small glass handle, so the
     /// screen stays on the artwork. Tapping the handle reveals the bar for a few seconds.
-    var alphaAutoHideToolbar: Bool = false
+    @Published var alphaAutoHideToolbar: Bool = false
 
     /// Opt-in: when off, rotating the device while Now Playing is open does nothing.
     /// When on, landscape reveals the full-screen clock/lyrics view.
-    var landscapeClockEnabled: Bool = false
+    @Published var landscapeClockEnabled: Bool = false
 
     /// Last.fm — powers the "Wrapped" retrospective from real long-term scrobble
     /// history. Username is public; the API key lives in the Keychain.
-    var lastfmUsername: String = ""
-    var lastfmApiKey: String = ""
+    @Published var lastfmUsername: String = ""
+    @Published var lastfmApiKey: String = ""
     var lastfmConfigured: Bool {
         !lastfmUsername.trimmingCharacters(in: .whitespaces).isEmpty && !lastfmApiKey.isEmpty
     }
     /// ListenBrainz — the same Wrapped from its public stats, no key needed. Used when
     /// Last.fm isn't connected (a Last.fm key needs Last.fm Pro from 1 December 2026).
-    var listenbrainzUsername: String = ""
+    @Published var listenbrainzUsername: String = ""
     /// Wrapped has an online scrobble history to read, from either service.
     var scrobblesConfigured: Bool {
         lastfmConfigured || !listenbrainzUsername.trimmingCharacters(in: .whitespaces).isEmpty
@@ -249,16 +250,16 @@ final class AppSettings {
     /// Whether the Wrapped retrospective surfaces on the Home tab. Off by default —
     /// Wrapped is reached from its explicit entry in Settings, and (when this is on)
     /// only during its seasonal windows. Configuring Last.fm no longer force-shows it.
-    var wrappedShowOnHome: Bool = false
+    @Published var wrappedShowOnHome: Bool = false
     /// Whether the release radar looks up new releases (in Deezer's public catalogue) and
     /// shows them on Home. On by default; off, nothing is sent.
-    var radarEnabled: Bool = true
+    @Published var radarEnabled: Bool = true
     /// Whether the Library has been given its Radar row once. Remove it, and it stays gone.
-    var radarInLibraryOffered: Bool = false
+    @Published var radarInLibraryOffered: Bool = false
     /// Lyrics in another language show a translation under each line, made on the device.
-    var translateLyrics: Bool = false
+    @Published var translateLyrics: Bool = false
     /// The reader's own accent, as sRGB components, used when `appAccentColor` is `.custom`.
-    var customAccentRGB: [Double] = AppAccentColor.defaultCustomRGB
+    @Published var customAccentRGB: [Double] = AppAccentColor.defaultCustomRGB
 
     private let settingsKey = "musika_app_settings"
     private static let slskdKeychainAccount = "slskd-external-service"
@@ -732,6 +733,19 @@ enum HomeTitleStyle: String, Codable, CaseIterable {
     case none = "None"
 }
 
+enum AuraTabRole {
+    case search
+
+    #if os(iOS)
+    @available(iOS 18.0, *)
+    var native: TabRole {
+        switch self {
+        case .search: return .search
+        }
+    }
+    #endif
+}
+
 enum TabItem: String, Codable, Identifiable, CaseIterable {
     case home, library, playlists, settings, search
 
@@ -739,7 +753,7 @@ enum TabItem: String, Codable, Identifiable, CaseIterable {
 
     /// On an iPad, Search leaves the row of named tabs for the magnifier at its end.
     #if os(iOS)
-    var role: TabRole? {
+    var role: AuraTabRole? {
         self == .search && UIDevice.current.userInterfaceIdiom == .pad ? .search : nil
     }
     #endif

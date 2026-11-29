@@ -1,5 +1,17 @@
 import Foundation
 import NaturalLanguage
+import Combine
+
+/// A language identifier that works before `Locale.Language` (iOS 16).
+struct AuraLanguage {
+    let identifier: String
+
+    init(identifier: String) { self.identifier = identifier }
+
+    var code: String {
+        Locale(identifier: identifier).languageCode ?? identifier
+    }
+}
 
 /// The lyrics on screen, in the reader's language — a line of translation under each line.
 ///
@@ -14,37 +26,37 @@ import NaturalLanguage
 ///
 /// Lines are keyed by their text, so a chorus is translated once, and a sheet replaced by
 /// another version's keeps whatever lines the two share.
-@MainActor @Observable
-final class LyricsTranslator {
+@MainActor
+final class LyricsTranslator: ObservableObject {
     static let shared = LyricsTranslator()
 
     /// Each line of the sheet on screen, translated. An empty translation marks a line that
     /// needs none — already in the reader's language, or the same once translated.
-    private(set) var lines: [String: String] = [:]
+    @Published private(set) var lines: [String: String] = [:]
     /// Whether the sheet on screen is in another language than the reader's.
-    private(set) var isAvailable = false
+    @Published private(set) var isAvailable = false
     /// Whether lines are on their way.
-    private(set) var isWorking = false
+    @Published private(set) var isWorking = false
     /// Why the last attempt failed — a refused key, a spent quota, no network — until the
     /// next one starts.
-    private(set) var failure: String?
+    @Published private(set) var failure: String?
 
-    @ObservationIgnored private var songId: String?
-    @ObservationIgnored private var song = LyricsSong(title: nil, artist: nil)
-    @ObservationIgnored private var texts: [String] = []
-    @ObservationIgnored private var source: Locale.Language?
-    @ObservationIgnored private var generation = 0
-    @ObservationIgnored private var memory: [String: [String: String]] = [:]
-    @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private var translatingAsked = false
+    private var songId: String?
+    private var song = LyricsSong(title: nil, artist: nil)
+    private var texts: [String] = []
+    private var source: AuraLanguage?
+    private var generation = 0
+    private var memory: [String: [String: String]] = [:]
+    private var task: Task<Void, Never>?
+    private var translatingAsked = false
 
     /// The version of kept translations. g1: Gemini's. The on-device ones kept before (v1–v4)
     /// are left behind rather than shown again.
     private static let keptVersion = "g1"
 
     /// The reader's language: the first one the device is set to.
-    static var target: Locale.Language {
-        Locale.Language(identifier: Locale.preferredLanguages.first ?? "en")
+    static var target: AuraLanguage {
+        AuraLanguage(identifier: Locale.preferredLanguages.first ?? "en")
     }
 
     /// Whether translating needs a key first.
@@ -84,7 +96,7 @@ final class LyricsTranslator {
         let target = Self.target
         guard let songId, !texts.isEmpty,
               let source = Self.language(of: texts),
-              source.languageCode != target.languageCode
+              source.code != target.code
         else { return }
 
         self.source = source
@@ -147,21 +159,20 @@ final class LyricsTranslator {
     // MARK: Languages
 
     /// The language most of the sheet is in.
-    private static func language(of texts: [String]) -> Locale.Language? {
+    private static func language(of texts: [String]) -> AuraLanguage? {
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(texts.joined(separator: "\n"))
         guard let language = recognizer.dominantLanguage, language != .undetermined else { return nil }
-        return Locale.Language(identifier: language.rawValue)
+        return AuraLanguage(identifier: language.rawValue)
     }
 
     /// Whether a line reads as the reader's language rather than the sheet's. Short lines
     /// ("oh", "yeah") are too little to judge, and are left to the translator.
-    private static func isWritten(_ text: String, in target: Locale.Language,
-                                  ratherThan source: Locale.Language) -> Bool {
-        guard text.split(separator: " ").count >= 3,
-              let targetCode = target.languageCode?.identifier,
-              let sourceCode = source.languageCode?.identifier
-        else { return false }
+    private static func isWritten(_ text: String, in target: AuraLanguage,
+                                  ratherThan source: AuraLanguage) -> Bool {
+        guard text.split(separator: " ").count >= 3 else { return false }
+        let targetCode = target.code
+        let sourceCode = source.code
         let recognizer = NLLanguageRecognizer()
         recognizer.languageConstraints = [NLLanguage(targetCode), NLLanguage(sourceCode)]
         recognizer.processString(text)
@@ -181,12 +192,12 @@ final class LyricsTranslator {
         return caches.appendingPathComponent("LyricsTranslations", isDirectory: true)
     }()
 
-    private static func key(songId: String, target: Locale.Language) -> String {
+    private static func key(songId: String, target: AuraLanguage) -> String {
         let safe = songId.map { $0.isLetter || $0.isNumber || $0 == "-" ? $0 : "_" }
-        return "\(String(safe))-\(target.minimalIdentifier)-\(keptVersion)"
+        return "\(String(safe))-\(target.identifier)-\(keptVersion)"
     }
 
-    private func cached(songId: String, target: Locale.Language) -> [String: String] {
+    private func cached(songId: String, target: AuraLanguage) -> [String: String] {
         let key = Self.key(songId: songId, target: target)
         if let known = memory[key] { return known }
         let file = Self.folder.appendingPathComponent("\(key).json")
@@ -197,7 +208,7 @@ final class LyricsTranslator {
         return known
     }
 
-    private func store(_ lines: [String: String], songId: String, target: Locale.Language) {
+    private func store(_ lines: [String: String], songId: String, target: AuraLanguage) {
         let key = Self.key(songId: songId, target: target)
         memory[key] = lines
         do {
@@ -245,8 +256,8 @@ enum LyricsLines {
         return text.isEmpty ? nil : (number, text)
     }
 
-    static func englishName(of language: Locale.Language) -> String? {
-        language.languageCode.flatMap { Locale(identifier: "en").localizedString(forLanguageCode: $0.identifier) }
+    static func englishName(of language: AuraLanguage) -> String? {
+        Locale(identifier: "en").localizedString(forLanguageCode: language.code)
     }
 
     /// The familiar "you", where the language has a formal one to avoid — every form of it,

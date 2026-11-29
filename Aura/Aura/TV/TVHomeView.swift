@@ -2,9 +2,9 @@ import SwiftUI
 
 /// Home on the TV: the phone's mixes and album shelves, as rows to move along with the remote.
 struct TVHomeView: View {
-    @State private var serverManager = ServerManager.shared
-    @State private var generator = MixGenerator.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var generator = MixGenerator.shared
+    @StateObject private var player = AudioPlayer.shared
 
     @State private var recent: [Album] = []
     @State private var newest: [Album] = []

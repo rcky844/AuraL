@@ -16,9 +16,9 @@ struct LandscapeClockView: View {
     /// Closes the view — without the slide a dismissal plays.
     let close: () -> Void
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @State private var translator = LyricsTranslator.shared
+    @StateObject private var translator = LyricsTranslator.shared
     @State private var currentTime = Date()
     @State private var backgroundImage: UIImage?
     /// Quarter turns: +90° with the phone's top to the left, -90° with it to the right.
@@ -70,7 +70,7 @@ struct LandscapeClockView: View {
             if now == .portrait {
                 leave()
             } else if let turned = Self.angle(for: now), turned != angle {
-                withAnimation(.smooth(duration: 0.45)) { angle = turned }
+                auraAnimateSpring(duration: 0.45) { angle = turned }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in
@@ -225,8 +225,8 @@ struct LandscapeClockView: View {
                 .font(.system(size: timeSize, weight: .semibold))
                 .foregroundStyle(.white)
                 .monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(.smooth, value: currentTime.formatted(.dateTime.hour().minute()))
+                .auraContentTransition(.numericText)
+                .animation(.easeInOut(duration: 0.3), value: currentTime.formatted(.dateTime.hour().minute()))
             Text(currentTime, format: .dateTime.weekday(.wide).month().day())
                 .font(.system(size: max(timeSize * 0.16, 15), weight: .medium))
                 .foregroundStyle(.white.opacity(0.55))
@@ -294,11 +294,14 @@ struct LandscapeClockView: View {
 private struct LandscapeLyrics: View {
     let size: CGSize
 
-    @Environment(AudioPlayer.self) private var player
-    @State private var translator = LyricsTranslator.shared
-    @State private var appSettings = AppSettings.shared
+    @EnvironmentObject private var player: AudioPlayer
+    @StateObject private var translator = LyricsTranslator.shared
+    @StateObject private var appSettings = AppSettings.shared
 
-    private static let motion = Animation.smooth(duration: 0.6)
+    private static var motion: Animation {
+        if #available(iOS 17.0, *) { return .smooth(duration: 0.6) }
+        return .easeOut(duration: 0.6)
+    }
 
     var body: some View {
         let (anchor, sung) = position

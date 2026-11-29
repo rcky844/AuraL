@@ -6,7 +6,7 @@ struct TVNowPlayingView: View {
     /// Shown as the Now Playing tab: focus stays in the tab bar until the remote moves down,
     /// so passing over the tab on the way to another doesn't pull focus into the player.
     var inTab = false
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @FocusState private var focus: Control?
     @AppStorage(RemoteLink.tvLyricsKey) private var showLyrics = true
     /// Left alone, the screen keeps only the cover, the song and the lyrics: a picture for the room.
@@ -145,7 +145,7 @@ struct TVNowPlayingView: View {
 /// What plays next: tap a song to jump to it, hold it to take it out of the queue.
 private struct TVUpNextView: View {
     let close: () -> Void
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @FocusState private var focused: Int?
 
     private var upcoming: [(index: Int, song: Song)] {
@@ -272,7 +272,7 @@ struct TVArtworkBackdrop: View {
 
 /// The lyrics, the sung line large and white, the next one dim, scrolling with the song.
 struct TVLyricsView: View {
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var currentIndex: Int?
 
     private var synced: Bool { player.lyrics.contains { $0.time != nil } }

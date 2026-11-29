@@ -6,7 +6,7 @@ struct AlbumsFullListView: View {
     let title: String
     let listType: String
 
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @State private var albums: [Album] = []
     @State private var isLoading = true
     @State private var offset = 0
@@ -34,7 +34,7 @@ struct AlbumsFullListView: View {
                 .padding(.bottom, 80 + BottomChrome.shared.cardInset)
             }
         }
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationTitle(LocalizedStringKey(title))
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadAlbums() }
@@ -76,7 +76,7 @@ struct AlbumsFullListView: View {
 // MARK: - Full Artists List
 
 struct ArtistsListView: View {
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @State private var artists: [Artist] = []
     @State private var isLoading = true
 
@@ -91,10 +91,10 @@ struct ArtistsListView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else {
                 List(artists) { artist in
-                    NavigationLink(value: artist) {
+                    auraNavigationLink(value: artist) {
                         HStack(spacing: 12) {
                             CoverArtImage(coverArt: artist.coverArt, size: 44 * Pad.scale, cornerRadius: 22 * Pad.scale)
                             VStack(alignment: .leading, spacing: 2) {
@@ -110,7 +110,7 @@ struct ArtistsListView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
                 .endsAboveBottomChrome()
             }
         }

@@ -2,6 +2,7 @@ import ActivityKit
 import Foundation
 import SwiftUI
 
+@available(iOS 16.1, *)
 struct MusicPlaybackAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         var isPlaying: Bool
@@ -48,7 +49,7 @@ struct NowPlayingSnapshot: Codable, Equatable {
     }
 
     static func saveAccent(_ color: Color) {
-        let r = color.resolve(in: EnvironmentValues())
+        let r = auraRGB(color)
         defaults?.set([Double(r.red), Double(r.green), Double(r.blue)], forKey: "accentRGB")
     }
 

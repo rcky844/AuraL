@@ -22,10 +22,10 @@
 </picture>
 <br><br>
 
-[![iOS / iPadOS 18+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-18%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#获取-aura)
+[![iOS / iPadOS 15+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-15%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#获取-aura)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B%20%E9%A2%84%E8%A7%88%E7%89%88-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#获取-aura)
 [![watchOS 11+](https://img.shields.io/badge/watchOS-11%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#获取-aura)
-[![tvOS 18+](https://img.shields.io/badge/tvOS-18%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#获取-aura)
+[![tvOS 18+](https://img.shields.io/badge/tvOS-15%2B-EB534D?style=flat-square&labelColor=121212&logo=apple&logoColor=white)](#获取-aura)
 [![Navidrome / Subsonic](https://img.shields.io/badge/%E6%9C%8D%E5%8A%A1%E5%99%A8-Navidrome%20%2F%20Subsonic-EB534D?style=flat-square&labelColor=121212)](#获取-aura)
 [![已收录于 navidrome.org](https://img.shields.io/badge/%E6%94%B6%E5%BD%95%E4%BA%8E-navidrome.org-EB534D?style=flat-square&labelColor=121212)](https://www.navidrome.org/apps/)
 [![无追踪](https://img.shields.io/badge/%E8%BF%BD%E8%B8%AA-%E6%97%A0-EB534D?style=flat-square&labelColor=121212)](#隐私)
@@ -142,7 +142,7 @@ Radar 列出你的艺人的新发行，下载过的一切在没有信号时依�
 | | App Store | IPA（侧载） | Mac（预览版） |
 |---|---|---|---|
 | 运行于 | iPhone、iPad、Apple Watch、CarPlay、Apple TV | iPhone、iPad、Apple Watch | Mac |
-| 需要 | iOS 18、iPadOS 18、watchOS 11、tvOS 18 | iOS 18、iPadOS 18、watchOS 11，一个侧载工具 | macOS 15，Apple 芯片或 Intel |
+| 需要 | iOS 15、iPadOS 15、watchOS 11、tvOS 18 | iOS 15、iPadOS 15、watchOS 11，一个侧载工具 | macOS 15，Apple 芯片或 Intel |
 | CarPlay | 有 | 无：重新签名会丢失 Apple 的 CarPlay 授权 | – |
 | Get It（通过你自己的 [slskd](https://github.com/slskd/slskd) 使用 Soulseek） | 无 | 需手动开启，设置 → Developer Options | 需手动开启，设置 → Developer |
 | NetEase 歌词时间轴检查 | 无 | 有 | 有 |

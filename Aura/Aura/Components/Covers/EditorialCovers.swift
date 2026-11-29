@@ -327,10 +327,10 @@ enum MixCoverSnapshots {
     /// Once per mix per launch: the cover changes at most when the mixes are made again.
     static func save(_ cover: some View, size: CGFloat, id: String) {
         guard saved.insert(id).inserted else { return }
-        let renderer = ImageRenderer(content: cover.frame(width: size, height: size))
-        renderer.scale = 2
-        renderer.isOpaque = true
-        guard let image = renderer.uiImage, let data = image.auraJPEGData(quality: 0.85) else { return }
+        guard let image = auraRenderUIImage(
+            cover.frame(width: size, height: size),
+            scale: 2, opaque: true, size: CGSize(width: size, height: size)
+        ), let data = image.auraJPEGData(quality: 0.85) else { return }
         memory.setObject(image, forKey: id as NSString)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: url(id), options: .atomic)

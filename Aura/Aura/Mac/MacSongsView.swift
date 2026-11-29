@@ -25,8 +25,8 @@ struct MacSongsView: View {
     }
 
     var kind: Kind = .all
-    @State private var serverManager = ServerManager.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var songs: [Song] = []
     /// `songs` in the chosen order, kept rather than resorted on every render.
     @State private var sorted: [Song] = []
@@ -250,7 +250,7 @@ struct MacSongsView: View {
 
 /// The phone's Album Artists: the artists with an album of their own, not only guest credits.
 struct MacAlbumArtistsView: View {
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var serverManager = ServerManager.shared
     @State private var artists: [Artist] = []
     @State private var isLoading = false
 
@@ -281,7 +281,7 @@ struct MacGenre: Hashable { let name: String }
 
 /// The library's genres, the largest first, each opening its songs.
 struct MacGenresView: View {
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var serverManager = ServerManager.shared
     @State private var genres: [GenreEntry] = []
     @State private var isLoading = true
 

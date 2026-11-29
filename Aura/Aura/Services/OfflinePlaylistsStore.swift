@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 /// A server playlist snapshotted for offline browsing: identity, display metadata,
 /// and the full member Songs (playlists are small — keeping the structs makes the
@@ -25,15 +26,16 @@ struct OfflinePlaylistSnapshot: Codable, Identifiable {
 /// so OfflineLibraryView can show playlists whose songs are downloaded or cached.
 /// Refreshed opportunistically after PlaylistsView loads playlists online.
 @MainActor
-@Observable
-final class OfflinePlaylistsStore {
+
+
+final class OfflinePlaylistsStore: ObservableObject {
     static let shared = OfflinePlaylistsStore()
 
-    private(set) var playlists: [OfflinePlaylistSnapshot] = [] {
+    @Published private(set) var playlists: [OfflinePlaylistSnapshot] = [] {
         didSet { rebuildIndex() }
     }
     /// songId → the playlists holding it, so membership is a lookup, not a scan.
-    private var index: [String: Set<String>] = [:]
+    @Published private var index: [String: Set<String>] = [:]
 
     func playlistIds(containing songId: String) -> Set<String> { index[songId] ?? [] }
 
@@ -45,8 +47,8 @@ final class OfflinePlaylistsStore {
         index = built
     }
 
-    private var isRefreshing = false
-    private var lastRefresh: Date?
+    @Published private var isRefreshing = false
+    @Published private var lastRefresh: Date?
     /// Snapshots are metadata, not user data — don't hammer the server with N+1
     /// playlist fetches on every visit to the Playlists tab.
     /// Only playlists whose `changed` stamp moved are fetched, so a refresh is cheap.

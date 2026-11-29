@@ -61,10 +61,11 @@ final class DownloadGate: @unchecked Sendable {
 ///
 /// Views watch this counter in their task id. Ones still showing a placeholder refetch;
 /// ones that already resolved return immediately, so a bump doesn't re-download the screen.
-@Observable
-final class ArtworkRetry {
+
+
+final class ArtworkRetry: ObservableObject {
     static let shared = ArtworkRetry()
-    private(set) var generation = 0
+    @Published private(set) var generation = 0
     /// Call on the main actor when the app regains a usable connection.
     func requestRetry() {
         generation += 1

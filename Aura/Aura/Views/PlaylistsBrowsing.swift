@@ -92,19 +92,29 @@ struct PlaylistFilterBar: View {
             // screen's edge rather than cut off short of it. `ViewThatFits` measures each
             // at its natural width, so the choice follows the labels, their language and
             // how many filters there are.
-            ViewThatFits(in: .horizontal) {
-                FillingRow(spacing: Self.spacing) {
-                    ForEach(chips) { filter in chip(filter) }
-                }
-                .padding(.horizontal, 16)
+            if #available(iOS 16.0, *) {
+                ViewThatFits(in: .horizontal) {
+                    FillingRow(spacing: Self.spacing) {
+                        ForEach(chips) { filter in chip(filter) }
+                    }
+                    .padding(.horizontal, 16)
 
+                    ScrollView(.horizontal) {
+                        HStack(spacing: Self.spacing) {
+                            ForEach(chips) { filter in chip(filter) }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .auraScrollIndicatorsHidden()
+                }
+            } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: Self.spacing) {
                         ForEach(chips) { filter in chip(filter) }
                     }
                     .padding(.horizontal, 16)
                 }
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             }
         }
     }
@@ -298,7 +308,7 @@ struct PlaylistFormSheet: View {
     let onSubmit: (String, String) async -> Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @State private var folders: [String] = []
     @State private var name = ""
     @State private var comment = ""
@@ -318,7 +328,7 @@ struct PlaylistFormSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             List {
                 header
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
@@ -352,8 +362,8 @@ struct PlaylistFormSheet: View {
                     }
                 }
             }
-            .listSectionSpacing(.compact)
-            .scrollIndicators(.hidden)
+            .auraListSectionSpacing(.compact)
+            .auraScrollIndicatorsHidden()
             .auraSheet()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

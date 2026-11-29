@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 /// A single entry in the "Recently Searched" history — an actual entity the user
 /// opened or played from search, so we can show artwork and re-navigate on tap.
@@ -60,11 +61,12 @@ enum RecentSearchEntry: Codable, Hashable, Identifiable {
 
 /// Persisted, app-wide "Recently Searched" history shared by every search entry point.
 @MainActor
-@Observable
-final class SearchHistory {
+
+
+final class SearchHistory: ObservableObject {
     static let shared = SearchHistory()
 
-    private(set) var entries: [RecentSearchEntry] = []
+    @Published private(set) var entries: [RecentSearchEntry] = []
     private let key = "musika_search_history_v1"
     private let maxEntries = 24
 
@@ -75,7 +77,7 @@ final class SearchHistory {
     /// Recently Searched is a record of what you *played*, not of what you looked at — an
     /// album opened to read its tracklist and left behind has no business sitting in it.
     /// Navigation only arms an entry; playing something from it is what commits it.
-    private(set) var pending: RecentSearchEntry?
+    @Published private(set) var pending: RecentSearchEntry?
 
     /// Called when search navigates to an artist, album or playlist.
     func arm(_ entry: RecentSearchEntry) { pending = entry }

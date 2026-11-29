@@ -4,13 +4,13 @@ import SwiftUI
 /// and the full track list. Mirrors the radio-playlist flow but for on-device mixes.
 struct MixDetailView: View {
     let mix: Mix
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var isSaving = false
     @State private var isSaved = false
     /// The cover's colour, once its photo is in.
     @State private var tint: UIColor?
-    @State private var radarService = RadarService.shared
+    @StateObject private var radarService = RadarService.shared
     /// A radar release opened on its own page.
     @State private var openedRelease: RadarRelease?
 
@@ -108,7 +108,7 @@ struct MixDetailView: View {
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint ?? PageTint.tone(spec.accent(MixCoverArt.cached(spec)))))
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         // Title is shown under the cover already — keep the nav bar title empty to avoid a duplicate.
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)

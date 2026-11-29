@@ -3,7 +3,7 @@ import SwiftUI
 /// The five-band equaliser, driven by the same `EqualizerManager` the phone uses — the
 /// filtering itself is a vDSP biquad on the audio tap, identical on both platforms.
 struct MacEqualizerView: View {
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
     @State private var gains: [Float] = EqualizerManager.shared.gains
 
     /// Centre frequencies of the five biquads, matching `EQPreset.bands`.

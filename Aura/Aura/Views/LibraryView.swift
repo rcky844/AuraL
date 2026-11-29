@@ -1,16 +1,16 @@
 import SwiftUI
 
 struct LibraryView: View {
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @State private var appSettings = AppSettings.shared
-    @State private var navPath = NavigationPath()
+    @StateObject private var appSettings = AppSettings.shared
+    @State private var navPath = AuraNavPath()
     @State private var scrollY: CGFloat = 0
     @State private var showCategoriesEditor = false
 
     var body: some View {
-        NavigationStack(path: $navPath) {
+        AuraNavigationStack(path: $navPath) {
             List {
                 TabTitleRow("library") {
                     Button {
@@ -32,7 +32,7 @@ struct LibraryView: View {
                 // Left alone a `List` paints each row with `systemBackground`, which is
                 // pure black: a slab below the canvas rather than rows on it.
                 ForEach(appSettings.enabledLibraryCategories) { category in
-                    NavigationLink(value: category) {
+                    auraNavigationLink(value: category) {
                         // The icon carries the accent, the label stays white. Colouring
                         // both meant every row was accent-coloured, and a colour that
                         // applies to everything ranks nothing — it stops reading as
@@ -52,12 +52,12 @@ struct LibraryView: View {
             }
             .listStyle(.plain)
             .auraScrollContentBackgroundHidden()
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .endsAboveBottomChrome()
             // Paints the page itself, with the glow at its top.
             .tabRootGlass(scrollY: $scrollY)
             .sheet(isPresented: $showCategoriesEditor) {
-                NavigationStack { LibraryCategoriesEditor() }
+                AuraPlainNavigationStack { LibraryCategoriesEditor() }
             }
             .auraSettledNavigationDestination(for: LibraryCategory.self) { category in
                 switch category {
@@ -131,7 +131,7 @@ struct LibraryView: View {
         player.pendingArtistId = nil
         // Pop back to root then push the artist
         if !navPath.isEmpty {
-            navPath = NavigationPath()
+            navPath = AuraNavPath()
             Task { @MainActor in
                 try? await Task.auraSleep(milliseconds: 350)
                 guard !Task.isCancelled else { return }
@@ -184,7 +184,7 @@ struct DeepLinkFrequentlyPlayed: Hashable { let id = UUID() }
 
 struct LibraryCategoriesEditor: View {
     @Environment(\.appAccentColor) private var accentColor
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
 
     var disabledCategories: [LibraryCategory] {
         LibraryCategory.allCases.filter { !appSettings.enabledLibraryCategories.contains($0) }
@@ -238,7 +238,7 @@ struct LibraryCategoriesEditor: View {
             }
         }
         .environment(\.editMode, .constant(.active))
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .safeAreaInset(edge: .bottom) {
             ListEndSpacer()
         }
@@ -250,7 +250,7 @@ struct LibraryCategoriesEditor: View {
 // MARK: - Albums Grid
 
 struct AlbumsGridView: View {
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @State private var albums: [Album] = []
     @State private var isLoading = true
     @State private var loadFailed = false
@@ -294,7 +294,7 @@ struct AlbumsGridView: View {
 
             ListEndSpacer()
         }
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationTitle("albums")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -346,7 +346,7 @@ struct AlbumsGridView: View {
 // MARK: - Genres List
 
 struct GenresListView: View {
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @State private var genres: [GenreEntry] = []
     @State private var isLoading = true
     @State private var loadFailed = false
@@ -362,7 +362,7 @@ struct GenresListView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else if loadFailed && genres.isEmpty {
                 LoadErrorView {
                     isLoading = true
@@ -388,7 +388,7 @@ struct GenresListView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
                 .endsAboveBottomChrome()
             }
         }
@@ -421,8 +421,8 @@ struct GenresListView: View {
 
 struct GenreSongsView: View {
     let genre: GenreEntry
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @State private var songs: [Song] = []
     @State private var isLoading = true
     @State private var offset = 0
@@ -439,7 +439,7 @@ struct GenreSongsView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else {
                 List {
                     ForEach(songs) { song in
@@ -462,7 +462,7 @@ struct GenreSongsView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
                 .endsAboveBottomChrome()
             }
         }
@@ -531,12 +531,12 @@ struct GenreSongsView: View {
 // MARK: - Artists Full List
 
 struct ArtistsFullListView: View {
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @State private var artists: [Artist] = []
     @State private var allArtists: [Artist] = []
     @State private var isLoading = true
     @State private var loadFailed = false
-    @State private var appSettings = AppSettings.shared
+    @StateObject private var appSettings = AppSettings.shared
     @AppStorage("artists_sort") private var sortOrder: ArtistSortOrder = .name
     @State private var searchText = ""
     var albumArtistsOnly: Bool = false
@@ -564,7 +564,7 @@ struct ArtistsFullListView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else if loadFailed && allArtists.isEmpty {
                 LoadErrorView {
                     isLoading = true
@@ -573,7 +573,7 @@ struct ArtistsFullListView: View {
                 }
             } else {
                 List(filteredArtists) { artist in
-                    NavigationLink(value: artist) {
+                    auraNavigationLink(value: artist) {
                         HStack(spacing: 12) {
                             CoverArtImage(coverArt: artist.coverArt, size: 44 * Pad.scale, cornerRadius: 22 * Pad.scale)
                             VStack(alignment: .leading, spacing: 2) {
@@ -595,7 +595,7 @@ struct ArtistsFullListView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
                 .endsAboveBottomChrome()
                 .searchable(text: $searchText, prompt: "Search artists")
             }

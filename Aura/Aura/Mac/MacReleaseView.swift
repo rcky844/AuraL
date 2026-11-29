@@ -19,8 +19,8 @@ extension EnvironmentValues {
 struct MacReleaseView: View {
     let release: RadarRelease
 
-    @State private var player = AudioPlayer.shared
-    @State private var radarService = RadarService.shared
+    @StateObject private var player = AudioPlayer.shared
+    @StateObject private var radarService = RadarService.shared
     @State private var tracks: [DeezerTrack]?
     @State private var unreachable = false
     /// The release's songs on the server, looked up in full once the page opens.

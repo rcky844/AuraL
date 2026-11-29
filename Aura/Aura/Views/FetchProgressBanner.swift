@@ -18,7 +18,7 @@ struct FetchProgressBanner: View {
     @Binding var height: CGFloat
     /// Tapping the downloads card: the downloads screen.
     let openDownloads: () -> Void
-    @State private var fetcher = ReleaseFetcher.shared
+    @StateObject private var fetcher = ReleaseFetcher.shared
     @State private var selected: String?
 
     var body: some View {
@@ -32,7 +32,7 @@ struct FetchProgressBanner: View {
         #endif
         let items = saving + fetcher.shown.map(DeckItem.fetch)
         FetchDeck(items: items, selected: $selected, openDownloads: openDownloads)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .padding(.bottom, items.isEmpty ? 0 : bottomGap)
             .auraOnChange(of: items.map(\.id)) { old, new in
                 withAnimation(FetchDeck.settle) {
@@ -110,7 +110,7 @@ private struct FetchDeck: View {
                         removal: .offset(y: 28).combined(with: .opacity)))
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max($0, 1) }
+        .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max($0, 1) }
         .gesture(swipe, including: items.count > 1 ? .all : .subviews)
     }
 
@@ -147,7 +147,7 @@ private struct FetchCard: View {
     /// Where it sits in the row, as "2/3" — nil when it's alone.
     let position: String?
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @Environment(\.openURL) private var openURL
     @State private var isOpening = false
@@ -330,7 +330,7 @@ struct FetchStepsRing: View {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(.secondary)
-                .contentTransition(.symbolEffect(.replace))
+                .auraContentTransition(.symbolEffectReplace)
         }
         .padding(Self.lineWidth / 2 + 2)
         .animation(.easeInOut(duration: 0.4), value: fetch.progress)

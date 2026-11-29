@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import Combine
 
 // MARK: - Mix model
 
@@ -232,20 +233,21 @@ enum MixPreferences {
 // MARK: - Mix generator
 
 @MainActor
-@Observable
-final class MixGenerator {
+
+
+final class MixGenerator: ObservableObject {
     static let shared = MixGenerator()
 
-    private(set) var mixes: [Mix] = []
-    var isGenerating = false
+    @Published private(set) var mixes: [Mix] = []
+    @Published var isGenerating = false
     /// When the mixes on screen were made — shown by Made For You, so a shelf that looks
     /// the same can be told apart from one that hasn't changed.
-    private(set) var generatedAt: Date?
+    @Published private(set) var generatedAt: Date?
 
     private let cache: MixCache
     /// Which server the mixes currently in memory belong to. Tracked explicitly so any
     /// path into a refresh can notice the active server moved on, not just `selectServer`.
-    private(set) var loadedServerId: UUID?
+    @Published private(set) var loadedServerId: UUID?
 
     private init() {
         cache = MixCache()

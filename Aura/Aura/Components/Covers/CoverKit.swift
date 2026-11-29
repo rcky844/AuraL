@@ -302,9 +302,9 @@ enum CoverRendering {
 
     @MainActor
     static func jpeg(_ cover: some View) -> Data? {
-        let renderer = ImageRenderer(content: cover.frame(width: side, height: side))
-        renderer.scale = 2
-        renderer.isOpaque = true
-        return renderer.uiImage?.auraJPEGData(quality: 0.9)
+        return auraRenderUIImage(
+            cover.frame(width: side, height: side),
+            scale: 2, opaque: true, size: CGSize(width: side, height: side)
+        )?.auraJPEGData(quality: 0.9)
     }
 }

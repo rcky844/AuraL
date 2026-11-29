@@ -3,8 +3,8 @@ import SwiftUI
 /// The generated mixes — genre, daypart, mood, retrospective — built by the same
 /// `MixGenerator` the phone uses, from the same listening history.
 struct MacMixesView: View {
-    @State private var generator = MixGenerator.shared
-    @State private var serverManager = ServerManager.shared
+    @StateObject private var generator = MixGenerator.shared
+    @StateObject private var serverManager = ServerManager.shared
 
     var body: some View {
         Group {
@@ -72,7 +72,7 @@ struct MacMixesView: View {
 
 struct MacMixDetailView: View {
     let mix: Mix
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var isSaving = false
     @State private var isSaved = false
     @Environment(\.appAccentColor) private var accentColor

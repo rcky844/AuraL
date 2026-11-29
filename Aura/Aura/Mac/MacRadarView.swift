@@ -3,7 +3,7 @@ import SwiftUI
 /// The radar on the Mac: the same releases, rows and Get It as the phone's radar page, a
 /// release of several songs opening its own page.
 struct MacRadarView: View {
-    @State private var radarService = RadarService.shared
+    @StateObject private var radarService = RadarService.shared
     @Environment(\.macOpenRelease) private var openRelease
 
     var body: some View {

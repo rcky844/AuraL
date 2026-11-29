@@ -3,7 +3,7 @@ import ActivityKit
 import UIKit
 #endif
 import Foundation
-import Observation
+import Combine
 
 #if !APPSTORE_BUILD
 
@@ -64,19 +64,27 @@ struct ReleaseFetch: Codable, Identifiable, Equatable {
 /// The server's import sets the pace: however often it sweeps its downloads folder, and how
 /// old a file must be first. `ImportPace` learns it from the fetches that land.
 @MainActor
-@Observable
-final class ReleaseFetcher {
+
+
+final class ReleaseFetcher: ObservableObject {
     static let shared = ReleaseFetcher()
 
-    private(set) var fetches: [ReleaseFetch] = []
+    @Published private(set) var fetches: [ReleaseFetch] = []
     /// Releases the server has in part, from songs fetched one by one: the radar keeps
     /// listing them so the rest can be had, until the server has them whole.
-    private(set) var picked: Set<String> = []
+    @Published private(set) var picked: Set<String> = []
     /// Fetches whose card was put away: they carry on, out of sight.
-    private(set) var hidden: Set<String> = []
-    @ObservationIgnored private var isSettling = false
-    @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
-    @ObservationIgnored private let activities = ReleaseFetchActivities()
+    @Published private(set) var hidden: Set<String> = []
+    private var isSettling = false
+    private var tasks: [String: Task<Void, Never>] = [:]
+    #if os(iOS)
+    private let activities: ReleaseFetchActivityHandling = {
+        if #available(iOS 16.1, *) { return ReleaseFetchActivities() }
+        return NoReleaseFetchActivities()
+    }()
+    #else
+    private let activities = ReleaseFetchActivities()
+    #endif
 
     private static let storeKey = "release_fetches_v1"
     private static let pickedKey = "release_fetch_picked_v1"
@@ -128,11 +136,11 @@ final class ReleaseFetcher {
         #if os(iOS)
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
                                                object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { ReleaseFetcher.shared.leaving() }
+            auraAssumeIsolated { ReleaseFetcher.shared.leaving() }
         }
         NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification,
                                                object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { ReleaseFetcher.shared.returning() }
+            auraAssumeIsolated { ReleaseFetcher.shared.returning() }
         }
         #endif
     }
@@ -703,7 +711,7 @@ private final class BackgroundGrace {
 
     func hold(for seconds: Double) {
         id = UIApplication.shared.beginBackgroundTask(withName: "Release fetch") {
-            MainActor.assumeIsolated { self.end() }
+            auraAssumeIsolated { self.end() }
         }
         Task {
             try? await Task.auraSleep(seconds: seconds)
@@ -720,9 +728,29 @@ private final class BackgroundGrace {
 
 // MARK: - Live Activity
 
-/// One Live Activity per fetch, updated as it moves and ended when it's done.
+#if os(iOS)
 @MainActor
-private final class ReleaseFetchActivities {
+private protocol ReleaseFetchActivityHandling {
+    var isAsleep: Bool { get set }
+    func show(_ fetch: ReleaseFetch, force: Bool)
+    func letGo(_ fetch: ReleaseFetch)
+    func endAll(except kept: Set<String>)
+    func end(_ id: String)
+}
+
+@MainActor
+private final class NoReleaseFetchActivities: ReleaseFetchActivityHandling {
+    var isAsleep = false
+    func show(_ fetch: ReleaseFetch, force: Bool = false) {}
+    func letGo(_ fetch: ReleaseFetch) {}
+    func endAll(except kept: Set<String>) {}
+    func end(_ id: String) {}
+}
+
+/// One Live Activity per fetch, updated as it moves and ended when it's done.
+@available(iOS 16.1, *)
+@MainActor
+private final class ReleaseFetchActivities: ReleaseFetchActivityHandling {
     private var running: [String: Activity<ReleaseFetchAttributes>] = [:]
     private var shown: [String: (state: ReleaseFetchAttributes.ContentState, at: Date)] = [:]
     /// Set once the cards are let go for the night: nothing starts a new one until the app
@@ -800,6 +828,8 @@ private final class ReleaseFetchActivities {
         Task { await activity.end(nil, dismissalPolicy: .immediate) }
     }
 }
+
+#endif
 
 #else
 /// No Live Activities on the Mac: the release card in the app is the only progress shown.

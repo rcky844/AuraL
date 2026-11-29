@@ -3,6 +3,7 @@ import SwiftUI
 import WidgetKit
 import AppIntents
 
+@available(iOS 16.1, *)
 struct MusicLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MusicPlaybackAttributes.self) { context in
@@ -26,24 +27,8 @@ struct MusicLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    HStack(spacing: 12) {
-                        Button(intent: PreviousTrackIntent()) {
-                            Image(systemName: "backward.fill")
-                                .font(.body)
-                        }
-                        .buttonStyle(.plain)
-                        Button(intent: PlayPauseIntent()) {
-                            Image(systemName: context.state.isPlaying ? "pause.fill" : "play.fill")
-                                .font(.title3)
-                        }
-                        .buttonStyle(.plain)
-                        Button(intent: NextTrackIntent()) {
-                            Image(systemName: "forward.fill")
-                                .font(.body)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .padding(.trailing, 4)
+                    expandedTransport(state: context.state)
+                        .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     ProgressView(value: progressValue(context.state), total: 1.0)
@@ -55,11 +40,7 @@ struct MusicLiveActivity: Widget {
                 coverArtView(urlString: context.state.coverArtURL, size: 28)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             } compactTrailing: {
-                Button(intent: PlayPauseIntent()) {
-                    Image(systemName: context.state.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.caption)
-                }
-                .buttonStyle(.plain)
+                compactTransport(state: context.state)
             } minimal: {
                 Image(systemName: context.state.isPlaying ? "pause.fill" : "play.fill")
                     .font(.caption2)
@@ -86,26 +67,62 @@ struct MusicLiveActivity: Widget {
 
             Spacer()
 
-            HStack(spacing: 16) {
+            lockScreenTransport(state: context.state)
+        }
+        .padding(16)
+        .background(.ultraThinMaterial)
+    }
+
+    @ViewBuilder
+    private func expandedTransport(state: MusicPlaybackAttributes.ContentState) -> some View {
+        if #available(iOS 17.0, *) {
+            HStack(spacing: 12) {
                 Button(intent: PreviousTrackIntent()) {
-                    Image(systemName: "backward.fill")
-                        .font(.body)
+                    Image(systemName: "backward.fill").font(.body)
                 }
                 .buttonStyle(.plain)
                 Button(intent: PlayPauseIntent()) {
-                    Image(systemName: context.state.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.title3)
+                    Image(systemName: state.isPlaying ? "pause.fill" : "play.fill").font(.title3)
                 }
                 .buttonStyle(.plain)
                 Button(intent: NextTrackIntent()) {
-                    Image(systemName: "forward.fill")
-                        .font(.body)
+                    Image(systemName: "forward.fill").font(.body)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(16)
-        .background(.ultraThinMaterial)
+    }
+
+    @ViewBuilder
+    private func lockScreenTransport(state: MusicPlaybackAttributes.ContentState) -> some View {
+        if #available(iOS 17.0, *) {
+            HStack(spacing: 16) {
+                Button(intent: PreviousTrackIntent()) {
+                    Image(systemName: "backward.fill").font(.body)
+                }
+                .buttonStyle(.plain)
+                Button(intent: PlayPauseIntent()) {
+                    Image(systemName: state.isPlaying ? "pause.fill" : "play.fill").font(.title3)
+                }
+                .buttonStyle(.plain)
+                Button(intent: NextTrackIntent()) {
+                    Image(systemName: "forward.fill").font(.body)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func compactTransport(state: MusicPlaybackAttributes.ContentState) -> some View {
+        if #available(iOS 17.0, *) {
+            Button(intent: PlayPauseIntent()) {
+                Image(systemName: state.isPlaying ? "pause.fill" : "play.fill").font(.caption)
+            }
+            .buttonStyle(.plain)
+        } else {
+            Image(systemName: state.isPlaying ? "pause.fill" : "play.fill").font(.caption)
+        }
     }
 
     @ViewBuilder

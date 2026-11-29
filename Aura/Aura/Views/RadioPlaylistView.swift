@@ -2,7 +2,7 @@ import SwiftUI
 
 #if os(iOS)
 struct RadioPlaylistView: View {
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var isSaved = false
     @State private var isSaving = false
@@ -136,7 +136,7 @@ struct RadioPlaylistView: View {
             let base = portrait?.band ?? CoverPalette.hashed(seed.name)
             if !Task.isCancelled { tint = (seed.id, PageTint.tone(base)) }
         }
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             // Saved before, same songs: keep showing it saved when the page comes back.
@@ -187,7 +187,7 @@ struct RadioPlaylistView: View {
 /// Nonstop is a station, not a list to manage: its page shows what it is and what comes
 /// next, with no Play, Shuffle or Save — it is already playing, and it never ends.
 struct NonstopView: View {
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @State private var tint: UIColor?
 
     var body: some View {
@@ -234,7 +234,7 @@ struct NonstopView: View {
             let portrait = await CoverPortraits.load(lead, subject: false)
             if !Task.isCancelled { tint = PageTint.tone(portrait?.band ?? CoverPalette.hashed(lead.name)) }
         }
-        .scrollIndicators(.hidden)
+        .auraScrollIndicatorsHidden()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -269,7 +269,7 @@ struct SaveAsPlaylistButton: View {
             .background(accent.opacity(isSaving && !isSaved ? (breathing ? 0.24 : 0.08) : isSaved ? 0.14 : 0))
             .background(Color.primary.opacity(0.06)).foregroundStyle(accent)
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .contentTransition(.opacity)
+            .auraContentTransition(.opacity)
             .animation(.easeInOut(duration: 0.25), value: isSaved)
             .animation(.easeInOut(duration: 0.25), value: isSaving)
         }

@@ -5,13 +5,13 @@ import SwiftUI
 /// Everything playable without the server — downloads first, then whatever the stream cache
 /// still holds — shaped the way the online tabs show a library: albums, artists, genres,
 /// favourites, playlists and mixes, each reduced to the songs that are really here.
-@MainActor @Observable
-final class OfflineLibrary {
+@MainActor
+final class OfflineLibrary: ObservableObject {
     static let shared = OfflineLibrary()
 
     /// Songs the stream cache still holds. Re-read on every appearance: `getCachedSongs` only
     /// returns entries whose file is still on disk, so evicted songs drop out.
-    private(set) var cachedSongs: [Song] = []
+    @Published private(set) var cachedSongs: [Song] = []
 
     func refresh() {
         cachedSongs = AudioCacheManager.shared.getCachedSongs()
@@ -145,7 +145,7 @@ extension View {
 
 struct OfflineRouteView: View {
     let route: OfflineRoute
-    @State private var library = OfflineLibrary.shared
+    @StateObject private var library = OfflineLibrary.shared
 
     var body: some View {
         switch route {
@@ -186,7 +186,7 @@ struct OfflineRouteView: View {
 /// place of the server's stats on Home. The card it replaces was the loudest thing on the
 /// page, for a state the tab bar and the content already make plain.
 struct OfflineStatusLine: View {
-    @Environment(ServerManager.self) private var serverManager
+    @EnvironmentObject private var serverManager: ServerManager
     @Environment(\.appAccentColor) private var accentColor
     @State private var isRetrying = false
 

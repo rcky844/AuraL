@@ -5,7 +5,9 @@ import WidgetKit
 struct AuraWidgetBundle: WidgetBundle {
     var body: some Widget {
         NowPlayingWidget()
-        MusicLiveActivity()
-        ReleaseFetchLiveActivity()
+        if #available(iOS 16.1, *) {
+            MusicLiveActivity()
+            ReleaseFetchLiveActivity()
+        }
     }
 }

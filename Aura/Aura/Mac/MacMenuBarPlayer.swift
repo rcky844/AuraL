@@ -3,7 +3,7 @@ import SwiftUI
 /// The menu-bar mini player: what's playing and its transport, without bringing the window
 /// back. Same player as the window; nothing here keeps state of its own.
 struct MacMenuBarPlayer: View {
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {

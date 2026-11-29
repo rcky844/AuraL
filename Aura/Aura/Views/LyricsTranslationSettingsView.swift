@@ -27,7 +27,7 @@ struct LyricsTranslationSettingsView: View {
     private var targetName: String {
         let target = LyricsTranslator.target
         return target.languageCode.flatMap { Locale.current.localizedString(forLanguageCode: $0.identifier) }?
-            .localizedCapitalized ?? target.minimalIdentifier
+            .localizedCapitalized ?? target.identifier
     }
 
     var body: some View {
@@ -117,15 +117,12 @@ struct LyricsTranslationSettingsView: View {
                         .autocorrectionDisabled()
                         .onSubmit(save)
                     // Pastes without the system's "Allow Paste" prompt, and saves at once.
-                    PasteButton(payloadType: String.self) { strings in
-                        guard let pasted = strings.first else { return }
+                    AuraPasteButton { pasted in
                         Task { @MainActor in
                             key = pasted
                             save()
                         }
                     }
-                    .labelStyle(.iconOnly)
-                    .buttonBorderShape(.capsule)
                 }
             }
             Button("Save the Key", action: save)

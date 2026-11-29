@@ -3,10 +3,10 @@ import SwiftUI
 struct AddToPlaylistView: View {
     let song: Song
     @Environment(\.dismiss) private var dismiss
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @State private var detent: PresentationDetent = .medium
+    @State private var detent: AuraDetent = .medium
     @State private var playlists: [Playlist] = []
     @State private var sortedPlaylistIds: [String] = [] // Stable sort order captured on load
     @State private var isLoading = true
@@ -37,15 +37,15 @@ struct AddToPlaylistView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             ScrollView {
                 tintedListLayout
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
                 .animation(spring, value: isCreating)
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
+            .auraScrollIndicatorsHidden()
+            .auraScrollDismissesKeyboard(.interactively)
             .searchable(text: $searchText, prompt: "Search playlists")
             // The page's own colour under the rows, the search field and the bar alike.
             .background(Color.themeBg)
@@ -68,10 +68,10 @@ struct AddToPlaylistView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
-        .presentationDragIndicator(.visible)
-        .presentationContentInteraction(.scrolls)
-        .presentationBackground(Color.themeBg)
+        .auraPresentationDetents([.medium, .large], selection: $detent)
+        .auraPresentationDragIndicator(.visible)
+        .auraPresentationContentInteraction(.scrolls)
+        .auraPresentationBackground(Color.themeBg)
     }
 
     // MARK: - Shared actions

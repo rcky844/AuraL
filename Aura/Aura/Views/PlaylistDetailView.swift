@@ -1,16 +1,16 @@
 import SwiftUI
 import PhotosUI
+import UIKit
 
 struct PlaylistDetailView: View {
     let playlistId: String
 
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @State private var playlist: PlaylistWithSongs?
     @State private var isLoading = true
     @State private var showEditSheet = false
-    @State private var selectedPhoto: PhotosPickerItem?
     @State private var showCoverPicker = false
     @State private var pendingRemoval: (song: Song, index: Int)?
     @State private var undoTask: Task<Void, Never>?
@@ -22,8 +22,13 @@ struct PlaylistDetailView: View {
     @State private var suggestions: [Song] = []
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var wide: Bool { horizontalSizeClass == .regular }
-    private var headerLayout: AnyLayout {
-        wide ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 24)) : AnyLayout(VStackLayout(spacing: 16))
+    @ViewBuilder
+    private func headerLayout<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if wide {
+            HStack(alignment: .bottom, spacing: 24, content: content)
+        } else {
+            VStack(spacing: 16, content: content)
+        }
     }
 
     var body: some View {
@@ -168,7 +173,7 @@ struct PlaylistDetailView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(ArtworkCanvas(coverArt: playlist.coverArt))
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else if isLoading {
                 List {
                     SkeletonPlaylistHeader()
@@ -185,7 +190,7 @@ struct PlaylistDetailView: View {
                 .listStyle(.plain)
                 .auraScrollContentBackgroundHidden()
                 .background(Color.themeBg)
-                .scrollIndicators(.hidden)
+                .auraScrollIndicatorsHidden()
             } else {
                 loadFailedView
             }
@@ -272,9 +277,8 @@ struct PlaylistDetailView: View {
                 }
             }
         }
-        .photosPicker(isPresented: $showCoverPicker, selection: $selectedPhoto, matching: .images)
-        .auraOnChange(of: selectedPhoto) { _, newItem in
-            handlePhotoPicked(newItem)
+        .auraCoverPhotoPicker(isPresented: $showCoverPicker) { data in
+            handlePhotoPicked(data)
         }
     }
 
@@ -305,8 +309,7 @@ struct PlaylistDetailView: View {
         let seconds = songs.compactMap(\.duration).reduce(0, +)
         let count = songs.count == 1 ? String(localized: "1 song") : String(localized: "\(songs.count) songs")
         guard seconds > 0 else { return count }
-        let length = Duration.seconds(max(seconds, 60))
-            .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        let length = auraDurationUnits(seconds: max(seconds, 60))
         return "\(count) · \(length)"
     }
 
@@ -546,36 +549,22 @@ struct PlaylistDetailView: View {
 
     @State private var isProcessingPhoto = false
 
-    private func handlePhotoPicked(_ newItem: PhotosPickerItem?) {
-        guard let newItem else { return }
+    private func handlePhotoPicked(_ data: Data) {
         guard !isProcessingPhoto else { return }
         isProcessingPhoto = true
-        AppLogger.shared.log("📷 Photo picked, loading data...")
+        AppLogger.shared.log("📷 Got data: \(data.count) bytes, processing...")
         Task.detached(priority: .userInitiated) {
-            do {
-                guard let data = try await newItem.loadTransferable(type: Data.self) else {
-                    AppLogger.shared.log("📷 Failed to load transferable data")
-                    await MainActor.run { isProcessingPhoto = false }
-                    return
-                }
-                AppLogger.shared.log("📷 Got data: \(data.count) bytes, processing...")
-                guard let processed = Self.processPickedImageSync(data: data) else {
-                    AppLogger.shared.log("📷 Image processing failed")
-                    await MainActor.run { isProcessingPhoto = false }
-                    return
-                }
-                AppLogger.shared.log("📷 Done: \(Int(processed.size.width))x\(Int(processed.size.height)), uploading directly")
-                // Upload directly — no crop step (crop was causing freezes)
-                if let jpegData = processed.jpegData(compressionQuality: 0.9) {
-                    await uploadPlaylistCoverArt(data: jpegData)
-                }
-                await MainActor.run {
-                    isProcessingPhoto = false
-                }
-            } catch {
-                AppLogger.shared.log("📷 Error: \(error.localizedDescription)")
+            guard let processed = Self.processPickedImageSync(data: data) else {
+                AppLogger.shared.log("📷 Image processing failed")
                 await MainActor.run { isProcessingPhoto = false }
+                return
             }
+            AppLogger.shared.log("📷 Done: \(Int(processed.size.width))x\(Int(processed.size.height)), uploading directly")
+            // Upload directly — no crop step (crop was causing freezes)
+            if let jpegData = processed.jpegData(compressionQuality: 0.9) {
+                await uploadPlaylistCoverArt(data: jpegData)
+            }
+            await MainActor.run { isProcessingPhoto = false }
         }
     }
 
@@ -667,8 +656,8 @@ struct PlaylistEditView: View {
     var coverArt: String? = nil
     var onSave: () async -> Void
 
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
 
     var body: some View {
         PlaylistFormSheet(playlistId: playlistId, coverArt: coverArt,
@@ -692,8 +681,8 @@ struct PlaylistEditView: View {
 struct AddSongsSheet: View {
     let playlistSongs: [Song]
     let onAdd: (Song) async -> Void
-    @Environment(ServerManager.self) private var serverManager
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var serverManager: ServerManager
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -706,7 +695,7 @@ struct AddSongsSheet: View {
     private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
-        NavigationStack {
+        AuraPlainNavigationStack {
             List {
                 VStack(spacing: 12) {
                     SheetTitle("add songs")
@@ -745,8 +734,8 @@ struct AddSongsSheet: View {
                 }
             }
             .listStyle(.plain)
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.immediately)
+            .auraScrollIndicatorsHidden()
+            .auraScrollDismissesKeyboard(.immediately)
             .auraSheet()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -786,7 +775,7 @@ struct AddSongsSheet: View {
                 Image(systemName: isIn ? "checkmark.circle.fill" : "plus.circle")
                     .font(.title3)
                     .foregroundStyle(accentColor)
-                    .contentTransition(.symbolEffect(.replace))
+                    .auraContentTransition(.symbolEffectReplace)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.borderless)
@@ -796,5 +785,97 @@ struct AddSongsSheet: View {
         .listRowInsets(EdgeInsets(top: AppSettings.shared.listDensity.verticalPadding, leading: 16,
                                   bottom: AppSettings.shared.listDensity.verticalPadding, trailing: 8))
         .listRowBackground(Color.clear)
+    }
+}
+
+// MARK: - Cover photo picking
+
+/// `PhotosPicker` needs iOS 16. The picker still opens on iOS 15, through the system's
+/// image picker, and hands the view the same JPEG bytes.
+private struct AuraCoverPhotoPickerModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let onData: (Data) -> Void
+
+    func body(content: Content) -> some View {
+        content.background {
+            if #available(iOS 16.0, *) {
+                ModernCoverPhotoPicker(isPresented: $isPresented, onData: onData)
+            } else {
+                LegacyCoverPhotoPicker(isPresented: $isPresented, onData: onData)
+            }
+        }
+    }
+}
+
+extension View {
+    func auraCoverPhotoPicker(isPresented: Binding<Bool>, onData: @escaping (Data) -> Void) -> some View {
+        modifier(AuraCoverPhotoPickerModifier(isPresented: isPresented, onData: onData))
+    }
+}
+
+@available(iOS 16.0, *)
+private struct ModernCoverPhotoPicker: View {
+    @Binding var isPresented: Bool
+    let onData: (Data) -> Void
+    @State private var item: PhotosPickerItem?
+
+    var body: some View {
+        Color.clear
+            .photosPicker(isPresented: $isPresented, selection: $item, matching: .images)
+            .auraOnChange(of: item) { _, newItem in
+                guard let newItem else { return }
+                Task {
+                    if let data = try? await newItem.loadTransferable(type: Data.self) {
+                        await MainActor.run { onData(data) }
+                    }
+                }
+            }
+    }
+}
+
+private struct LegacyCoverPhotoPicker: View {
+    @Binding var isPresented: Bool
+    let onData: (Data) -> Void
+
+    var body: some View {
+        Color.clear
+            .sheet(isPresented: $isPresented) {
+                CoverImagePicker(onData: onData) { isPresented = false }
+            }
+    }
+}
+
+private struct CoverImagePicker: UIViewControllerRepresentable {
+    let onData: (Data) -> Void
+    let dismiss: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onData: onData, dismiss: dismiss) }
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .photoLibrary
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let onData: (Data) -> Void
+        let dismiss: () -> Void
+
+        init(onData: @escaping (Data) -> Void, dismiss: @escaping () -> Void) {
+            self.onData = onData
+            self.dismiss = dismiss
+        }
+
+        func imagePickerController(_ picker: UIImagePickerController,
+                                   didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            let image = (info[.editedImage] as? UIImage) ?? (info[.originalImage] as? UIImage)
+            if let data = image?.jpegData(compressionQuality: 0.9) { onData(data) }
+            dismiss()
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { dismiss() }
     }
 }

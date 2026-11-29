@@ -8,30 +8,30 @@ import SwiftUI
 /// with a sidebar, a table and a keyboard, which an iPad layout stretched to 1400pt is not.
 @main
 struct AuraMacApp: App {
-    @State private var serverManager = ServerManager.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var player = AudioPlayer.shared
     /// The song whose lyrics are being put in time, from Playback > Sync Lyrics….
     @State private var syncing: Song?
     @State private var songActions = MacSongActions.shared
-    @State private var sharePlay = SharePlay.shared
+    @StateObject private var sharePlay = SharePlay.shared
 
     var body: some Scene {
         // One window: a WindowGroup opened a second one on relaunch, and macOS showed
         // the two as tabs.
         Window("Aura", id: "main") {
             MacRootView()
-                .environment(serverManager)
-                .environment(player)
+                .environmentObject(serverManager)
+                .environmentObject(player)
                 .frame(minWidth: 900, minHeight: 560)
                 // The phone's sync screen, as a sheet over the window.
                 .sheet(item: $syncing) { song in
                     LyricsSyncView(song: song, lines: player.lyrics)
-                        .environment(player)
+                        .environmentObject(player)
                         .frame(minWidth: 460, idealWidth: 520, minHeight: 560, idealHeight: 760)
                 }
                 // A song menu's Share: the phone's sheet, its links and the system share.
                 .sheet(item: $songActions.shareSong) { song in
-                    SongShareSheet(song: song).environment(player)
+                    SongShareSheet(song: song).environmentObject(player)
                 }
                 // Listen Together, as the phone takes it: every session for the app's life.
                 .task { await sharePlay.observeSessions() }

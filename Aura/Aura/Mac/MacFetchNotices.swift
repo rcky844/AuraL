@@ -6,7 +6,7 @@ import SwiftUI
 /// after a moment, slides into a bubble — the four steps' ring, filling as it goes. Hovering
 /// or clicking a bubble opens it again, and so does the release being ready or failing.
 struct MacFetchNotices: View {
-    @State private var fetcher = ReleaseFetcher.shared
+    @StateObject private var fetcher = ReleaseFetcher.shared
     /// The ones shown whole; the rest are bubbles.
     @State private var open: Set<String> = []
     @State private var hovered: String?
@@ -221,7 +221,7 @@ private struct MacFetchNotice: View {
 /// Every Get It at once, as the settings are: a panel over the dimmed window, each release
 /// with its step, and what can be done about it.
 struct MacFetchPanelView: View {
-    @State private var fetcher = ReleaseFetcher.shared
+    @StateObject private var fetcher = ReleaseFetcher.shared
     @Environment(\.appAccentColor) private var accentColor
 
     var body: some View {

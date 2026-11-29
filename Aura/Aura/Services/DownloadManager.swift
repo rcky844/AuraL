@@ -14,8 +14,9 @@ struct DownloadQueueItem: Identifiable {
     var error: String?
 }
 
-@Observable
-final class DownloadManager: NSObject {
+
+
+final class DownloadManager: NSObject, ObservableObject {
     static let shared = DownloadManager()
 
     /// Playlists kept downloaded: the songs added to them download whenever Aura comes to
@@ -23,7 +24,7 @@ final class DownloadManager: NSObject {
     /// Stands for Favorite Songs among the kept playlists.
     static let favoritesId = "aura.favorites"
 
-    private(set) var keptPlaylistIds = Set(UserDefaults.standard.stringArray(forKey: "aura.keptPlaylists") ?? [])
+    @Published private(set) var keptPlaylistIds = Set(UserDefaults.standard.stringArray(forKey: "aura.keptPlaylists") ?? [])
 
     func setKeepDownloaded(_ playlistId: String, _ keep: Bool) {
         if keep { keptPlaylistIds.insert(playlistId) } else { keptPlaylistIds.remove(playlistId) }
@@ -53,14 +54,14 @@ final class DownloadManager: NSObject {
         }
     }
 
-    var downloadedSongs: [DownloadedSong] = []
-    var activeDownloads: Set<String> = []
-    var downloadProgress: [String: Double] = [:]  // songId -> 0.0...1.0
-    var currentDownloadTitle: String?
-    var currentDownloadAlbum: String?
-    var totalQueueCount: Int = 0
-    var completedQueueCount: Int = 0
-    var queueItems: [DownloadQueueItem] = [] {
+    @Published var downloadedSongs: [DownloadedSong] = []
+    @Published var activeDownloads: Set<String> = []
+    @Published var downloadProgress: [String: Double] = [:]  // songId -> 0.0...1.0
+    @Published var currentDownloadTitle: String?
+    @Published var currentDownloadAlbum: String?
+    @Published var totalQueueCount: Int = 0
+    @Published var completedQueueCount: Int = 0
+    @Published var queueItems: [DownloadQueueItem] = [] {
         didSet {
             // Persist only on membership/state changes — progress ticks mutate the
             // array many times per second and don't need to hit disk.
@@ -73,29 +74,29 @@ final class DownloadManager: NSObject {
     }
     /// Per-song queue state for row badges; only updates on state transitions,
     /// not on progress ticks, so idle rows don't re-render while another song downloads.
-    private(set) var itemStates: [String: DownloadItemState] = [:]
+    @Published private(set) var itemStates: [String: DownloadItemState] = [:]
     // Group download tracking: maps a groupId (album/playlist id) to songIds
-    var activeGroupDownloads: [String: Set<String>] = [:]
-    var groupDownloadCompleted: [String: Int] = [:]
-    var groupDownloadTotal: [String: Int] = [:]
+    @Published var activeGroupDownloads: [String: Set<String>] = [:]
+    @Published var groupDownloadCompleted: [String: Int] = [:]
+    @Published var groupDownloadTotal: [String: Int] = [:]
     /// What each group is called (an album, a playlist, Favorite Songs), for the download card.
-    var groupNames: [String: String] = [:]
-    private var cancelledIds: Set<String> = []
+    @Published var groupNames: [String: String] = [:]
+    @Published private var cancelledIds: Set<String> = []
     /// When true, the serial batch drivers (`downloadAlbum`, the artist multi-album loop)
     /// stop spawning new downloads. Set by Pause All / Stop All; cleared when a fresh
     /// batch begins or downloads are resumed. Without this, halting only cancels the one
     /// song currently in flight while the loop keeps starting the next.
-    var isHalted = false
+    @Published var isHalted = false
     /// Songs the user has paused — distinct from cancelled so we can resume them later.
     /// When a song is in this set, the download task being cancelled is treated as a pause.
-    private var pausedIds: Set<String> = []
+    @Published private var pausedIds: Set<String> = []
     /// Subset of paused songs that were parked automatically because the network was
     /// unavailable (not user-paused) — these auto-resume when the server comes back.
-    private var networkPausedIds: Set<String> = []
-    private var activeTasks: [String: Task<Void, Never>] = [:]
-    private var activeURLTasks: [String: URLSessionDownloadTask] = [:]
+    @Published private var networkPausedIds: Set<String> = []
+    @Published private var activeTasks: [String: Task<Void, Never>] = [:]
+    @Published private var activeURLTasks: [String: URLSessionDownloadTask] = [:]
     /// Song currently being downloaded — drives the progress ring in DownloadIndicatorView
-    var currentDownloadId: String?
+    @Published var currentDownloadId: String?
 
     var hasPaused: Bool { queueItems.contains { $0.state == .paused } }
 
@@ -106,19 +107,18 @@ final class DownloadManager: NSObject {
 
     /// Continuations parked by `downloadSong` while the delegate drives the transfer.
     /// MainActor-only access.
-    private var pendingContinuations: [String: CheckedContinuation<Void, Error>] = [:]
+    @Published private var pendingContinuations: [String: CheckedContinuation<Void, Error>] = [:]
 
     /// Song metadata readable from the URLSession delegate queue (off-main).
     private let knownSongsLock = NSLock()
-    private var knownSongs: [String: Song] = [:]
+    @Published private var knownSongs: [String: Song] = [:]
     /// Background tasks set aside on relaunch (all but one): their cancellation must not
     /// mark the row cancelled, since it goes back in line. Read off-main, hence the lock.
     private let droppedTasksLock = NSLock()
-    private var droppedTasks: Set<Int> = []
+    @Published private var droppedTasks: Set<Int> = []
 
     /// Background session: transfers keep running while the app is suspended and
     /// survive a system kill (iOS relaunches us via handleEventsForBackgroundURLSession).
-    @ObservationIgnored
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.background(withIdentifier: "\(Bundle.main.bundleIdentifier ?? "com.adrbn.aura").downloads")
         config.isDiscretionary = false

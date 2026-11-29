@@ -26,7 +26,7 @@ struct RadarReleaseRow: View {
     var isHeld = false
     let open: () -> Void
 
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.openURL) private var openURL
     @Environment(\.appAccentColor) private var accentColor
     @State private var showSoulseek = false
@@ -284,7 +284,7 @@ struct RadarReleaseRow: View {
     @ViewBuilder
     private var soulseekSheet: some View {
         #if !APPSTORE_BUILD && os(iOS)
-        NavigationStack {
+        AuraPlainNavigationStack {
             SlskdSearchView(initialQuery: "\(release.artist.name) \(release.title)")
                 .navigationTitle("Soulseek")
                 .navigationBarTitleDisplayMode(.inline)

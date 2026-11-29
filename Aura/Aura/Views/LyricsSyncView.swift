@@ -11,7 +11,7 @@ import AVFoundation
 /// and comes before every other source; on the server too, when set up.
 struct LyricsSyncView: View {
     let song: Song
-    @Environment(AudioPlayer.self) private var player
+    @EnvironmentObject private var player: AudioPlayer
     @Environment(\.dismiss) private var dismiss
 
     /// The lines as they were when this opened, blank ones left out: they have no start to
@@ -236,7 +236,7 @@ struct LyricsSyncView: View {
                 .padding(.horizontal, 28)
                 .padding(.vertical, 40)
             }
-            .scrollIndicators(.hidden)
+            .auraScrollIndicatorsHidden()
             .mask {
                 // Lines fade in and out at the edges, as on Now Playing.
                 LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
@@ -321,7 +321,7 @@ struct LyricsSyncView: View {
                 // Return as well as Space (MacSpaceKey.tapNow).
                 .keyboardShortcut(.defaultAction)
                 #endif
-                .sensoryFeedback(.impact(weight: .light), trigger: tapped.count)
+                .auraSensoryFeedback(.impactLight, trigger: tapped.count)
                 .accessibilityHint("Places the marked line where the song is now")
             }
 
@@ -347,7 +347,7 @@ struct LyricsSyncView: View {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 36))
                         .frame(width: 44)
-                        .contentTransition(.symbolEffect(.replace))
+                        .auraContentTransition(.symbolEffectReplace)
                 }
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
                 Button { player.seek(to: min(player.duration, player.currentTime + 5)) } label: {
@@ -377,7 +377,7 @@ struct LyricsSyncView: View {
                 .font(.system(size: 17, weight: .bold).monospacedDigit())
                 .foregroundStyle(moved == 0 ? .white.opacity(0.6) : .white)
                 .frame(minWidth: 84)
-                .contentTransition(.numericText())
+                .auraContentTransition(.numericText)
             stepButton("chevron.right", by: Self.step, label: "Later")
         }
         .frame(height: 48)
@@ -405,7 +405,7 @@ struct LyricsSyncView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())
-        .buttonRepeatBehavior(.enabled)
+        .auraButtonRepeatBehavior()
         .accessibilityLabel(label)
     }
 
@@ -418,7 +418,7 @@ struct LyricsSyncView: View {
                     Text("Listening to the song…")
                 } icon: {
                     Image(systemName: "waveform")
-                        .symbolEffect(.variableColor.iterative, options: .repeating)
+                        .auraSymbolEffect(.variableColorIterative, options: .repeating)
                 }
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .auraGlass(in: Capsule(), tint: accent.opacity(0.5))

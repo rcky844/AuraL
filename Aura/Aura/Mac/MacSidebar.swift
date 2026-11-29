@@ -5,9 +5,9 @@ struct MacSidebar: View {
     @Binding var section: MacSection?
     /// The section already showing, clicked again: back to its top, as a tab bar does.
     var reselect: () -> Void = {}
-    @State private var serverManager = ServerManager.shared
-    @State private var settings = AppSettings.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var settings = AppSettings.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var playlists: [Playlist] = []
 
     var body: some View {

@@ -6,9 +6,9 @@ import SwiftUI
 /// problem — a library of twenty thousand songs has no useful first screen unless something
 /// picks a handful of doors and labels them.
 struct MacHomeView: View {
-    @State private var serverManager = ServerManager.shared
-    @State private var generator = MixGenerator.shared
-    @State private var player = AudioPlayer.shared
+    @StateObject private var serverManager = ServerManager.shared
+    @StateObject private var generator = MixGenerator.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var preferences = MacPreferences.shared
 
     @State private var recent: [Album] = []
@@ -19,7 +19,7 @@ struct MacHomeView: View {
     @State private var starred = Starred2(artist: nil, album: nil, song: nil)
     @State private var songCount = 0
     @State private var albumCount = 0
-    @State private var settings = AppSettings.shared
+    @StateObject private var settings = AppSettings.shared
     @State private var isLoading = true
 
     var body: some View {

@@ -11,7 +11,7 @@ struct MacSongRow: View {
     var source: PlaybackSource = .unknown
     var queue: [Song] = []
 
-    @State private var player = AudioPlayer.shared
+    @StateObject private var player = AudioPlayer.shared
     @State private var hovering = false
 
     private var isCurrent: Bool { song.id == player.currentSong?.id }
@@ -192,8 +192,8 @@ final class MacSongActions {
 struct MacSongMenuItems: View {
     let songs: [Song]
     @State private var actions = MacSongActions.shared
-    @State private var player = AudioPlayer.shared
-    @State private var downloads = DownloadManager.shared
+    @StateObject private var player = AudioPlayer.shared
+    @StateObject private var downloads = DownloadManager.shared
 
     private var song: Song? { songs.count == 1 ? songs[0] : nil }
 
