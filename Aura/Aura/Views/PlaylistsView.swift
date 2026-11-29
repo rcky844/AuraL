@@ -63,6 +63,97 @@ struct PlaylistsView: View {
             &+ OfflinePlaylistsStore.shared.playlists.reduce(0) { $0 &+ $1.songs.count }
     }
 
+    /// The floating selection bar and its pieces, kept apart so the type checker doesn't
+    /// solve the label and both button labels at once.
+    private var selectionTitle: String {
+        selectedPlaylistIds.isEmpty ? "Select playlists" : "\(selectedPlaylistIds.count) selected"
+    }
+
+    private var selectionLabel: some View {
+        Text(selectionTitle)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(selectedPlaylistIds.isEmpty ? .secondary : .primary)
+    }
+
+    private var selectionPinButton: some View {
+        Button { pinSelectedPlaylists() } label: {
+            VStack(spacing: 2) {
+                Image(systemName: "pin.fill").font(.body)
+                Text("Pin").font(.caption2)
+            }
+            .foregroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(accentColor))
+        }
+        .disabled(selectedPlaylistIds.isEmpty)
+    }
+
+    private var selectionDeleteButton: some View {
+        Button {
+            if selectedPlaylistIds.isEmpty { return }
+            showDeleteConfirmation = true
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: "trash.fill").font(.body)
+                Text("Delete").font(.caption2)
+            }
+            .foregroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.red))
+        }
+        .disabled(selectedPlaylistIds.isEmpty)
+    }
+
+    private var selectionBar: some View {
+        HStack(spacing: 24) {
+            selectionLabel
+            Spacer()
+            selectionPinButton
+            selectionDeleteButton
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 20)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// The folder's last path component, as the alert's title, out of the alert chain.
+    private var deleteFolderAlertTitle: String {
+        guard let deletingFolder else { return "" }
+        let name = String(deletingFolder.dropLast().split(separator: "/").last ?? "")
+        return String(localized: "Delete the folder “\(name)”?")
+    }
+
+    /// The folder-delete alert's message, out of the alert chain so the type checker doesn't
+    /// have to solve it alongside the title and buttons.
+    private var keepPlaylistsMessage: Text {
+        Text("Keeping them moves them out of the folder.")
+    }
+
+    /// The main playlist sections, kept out of the scroll view's branch chain.
+    private var playlistSectionSpacing: CGFloat {
+        layout == .grid ? 16 : 8
+    }
+
+    private var playlistSections: some View {
+        VStack(alignment: .leading, spacing: playlistSectionSpacing) {
+            if !folder.isEmpty {
+                folderBackRow
+            } else if !pinnedPlaylists.isEmpty {
+                playlistCollection(pinnedPlaylists, reorderable: true, leadsWithFavorites: showsFavorites)
+            }
+            if !folders.isEmpty {
+                folderList
+            }
+            playlistCollection(unpinnedPlaylists,
+                               leadsWithFavorites: showsFavorites && pinnedPlaylists.isEmpty && folder.isEmpty)
+        }
+        .padding(.top, 8)
+        .id(folder)
+        // A folder slides in like a pushed page and back out the way it came.
+        .transition(.asymmetric(
+            insertion: .move(edge: folderGoingDeeper ? .trailing : .leading).combined(with: .opacity),
+            removal: .move(edge: folderGoingDeeper ? .leading : .trailing).combined(with: .opacity)))
+    }
+
     /// The playlists the chosen filter keeps; search and the pinned split work on these.
     private var filteredPlaylists: [Playlist] {
         guard filter != .all else { return playlists }
@@ -245,6 +336,15 @@ struct PlaylistsView: View {
         return AlphabetIndex.titles(for: unpinnedPlaylists.map(\.name))
     }
 
+    /// Kept out of the scroll-overlay closure so the type checker doesn't have to infer
+    /// through the whole index-bar builder at once.
+    private func firstPlaylist(for letter: String) -> Playlist? {
+        unpinnedPlaylists.first { playlist in
+            let key = AlphabetIndex.key(for: playlist.name)
+            return key == letter
+        }
+    }
+
     /// No push animation: under the player sliding away, the radio is already in place
     /// rather than sliding in over the list it lands on.
     private func pushRadio() {
@@ -253,156 +353,137 @@ struct PlaylistsView: View {
         withTransaction(t) { navPath.append(RadioNavLink()) }
     }
 
-    var body: some View {
-        AuraNavigationStack(path: $navPath) {
-            ZStack(alignment: .bottom) {
-                ScrollViewReader { proxy in
-                ScrollView {
-                    TabTitleRow("playlists") { playlistsActions }
-                    SearchFieldBar(text: $searchText, prompt: "Search in Playlists")
-                        .padding(.top, 4)
-                        .padding(.bottom, 8)
-                    if !isLoading && !playlists.isEmpty {
-                        PlaylistFilterBar(filters: filterContext.offered(for: playlists, keeping: filter),
-                                          selection: $filter)
-                            .padding(.bottom, 6)
-                    }
-                    if isLoading {
-                        loadingPlaceholder
-                    } else if playlists.isEmpty {
-                        auraContentUnavailable("No Playlists",
-                            systemImage: "music.note.list",
-                            description: Text("Create playlists on your server"))
-                            .padding(.top, 100)
-                    } else if filteredPlaylists.isEmpty {
-                        Text("No playlists here yet")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 60)
-                    } else if !searchText.isEmpty {
-                        // Search mode: single collection, no separate pinned section
-                        playlistCollection(searchResultPlaylists)
-                            .padding(.top, 8)
-                    } else {
-                        VStack(alignment: .leading, spacing: layout == .grid ? 16 : 8) {
-                            if !folder.isEmpty {
-                                folderBackRow
-                            } else if !pinnedPlaylists.isEmpty {
-                                playlistCollection(pinnedPlaylists, reorderable: true, leadsWithFavorites: showsFavorites)
-                            }
-                            if !folders.isEmpty {
-                                folderList
-                            }
-                            playlistCollection(unpinnedPlaylists,
-                                               leadsWithFavorites: showsFavorites && pinnedPlaylists.isEmpty && folder.isEmpty)
-                        }
-                        .padding(.top, 8)
-                        // A folder slides in like a pushed page and back out the way it came.
-                        .id(folder)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: folderGoingDeeper ? .trailing : .leading).combined(with: .opacity),
-                            removal: .move(edge: folderGoingDeeper ? .leading : .trailing).combined(with: .opacity)))
-                    }
-                    ListEndSpacer()
-                }
-                .auraScrollIndicatorsHidden()
-                .auraScrollDismissesKeyboard(.immediately)
-                // Swipe right inside a folder to go back up, as the back gesture does elsewhere.
-                .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
-                    guard !folder.isEmpty, !isSelecting,
-                          value.translation.width > 80,
-                          abs(value.translation.width) > abs(value.translation.height) * 2 else { return }
-                    leaveFolder()
-                })
-                // No page colour here: `tabRootGlass` paints it, with the glow at its top.
-                .overlay(alignment: .trailing) {
-                    if !indexTitles.isEmpty {
-                        AlphabetIndexBar(titles: indexTitles, tint: accentColor) { letter in
-                            guard let target = unpinnedPlaylists.first(where: {
-                                AlphabetIndex.key(for: $0.name) == letter
-                            }) else { return }
-                            proxy.scrollTo(target.id, anchor: .top)
-                        }
-                        .padding(.trailing, 2)
-                        .padding(.bottom, 64 + BottomChrome.shared.cardInset)
-                    }
-                }
-                }
-
-                // Floating selection bar — Pin/Delete stay reachable no matter how far
-                // you've scrolled (mirrors the Photos multi-select toolbar).
-                if isSelecting {
-                    HStack(spacing: 24) {
-                        Text(selectedPlaylistIds.isEmpty ? "Select playlists"
-                                                         : "\(selectedPlaylistIds.count) selected")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(selectedPlaylistIds.isEmpty ? .secondary : .primary)
-                        Spacer()
-                        Button { pinSelectedPlaylists() } label: {
-                            VStack(spacing: 2) {
-                                Image(systemName: "pin.fill").font(.body)
-                                Text("Pin").font(.caption2)
-                            }
-                            .foregroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(accentColor))
-                        }
-                        .disabled(selectedPlaylistIds.isEmpty)
-                        Button {
-                            if selectedPlaylistIds.isEmpty { return }
-                            showDeleteConfirmation = true
-                        } label: {
-                            VStack(spacing: 2) {
-                                Image(systemName: "trash.fill").font(.body)
-                                Text("Delete").font(.caption2)
-                            }
-                            .foregroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.red))
-                        }
-                        .disabled(selectedPlaylistIds.isEmpty)
-                    }
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 12)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 20)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+    /// The scroll area and its index rail, out of `body` so the type checker never has to
+    /// solve the reader's closures alongside the navigation and sheet/alert chain.
+    private var scrollArea: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                scrollContent
             }
-            .tabRootGlass(scrollY: $scrollY)
-            .refreshable { await refreshTabContent { await loadPlaylists() } }
+            .auraScrollIndicatorsHidden()
+            .auraScrollDismissesKeyboard(.immediately)
+            .simultaneousGesture(backSwipeGesture)
+            // No page colour here: `tabRootGlass` paints it, with the glow at its top.
+            .overlay(alignment: .trailing) {
+                playlistIndexOverlay(proxy: proxy)
+            }
+        }
+    }
+
+    @ViewBuilder private var scrollContent: some View {
+        TabTitleRow("playlists") { playlistsActions }
+        SearchFieldBar(text: $searchText, prompt: "Search in Playlists")
+            .padding(.top, 4)
+            .padding(.bottom, 8)
+        if !isLoading && !playlists.isEmpty {
+            PlaylistFilterBar(filters: filterContext.offered(for: playlists, keeping: filter),
+                              selection: $filter)
+                .padding(.bottom, 6)
+        }
+        playlistBranch
+        ListEndSpacer()
+    }
+
+    /// The loading/empty/search/normal branches, out of the scroll view's builder.
+    @ViewBuilder private var playlistBranch: some View {
+        if isLoading {
+            loadingPlaceholder
+        } else if playlists.isEmpty {
+            auraContentUnavailable("No Playlists",
+                systemImage: "music.note.list",
+                description: Text("Create playlists on your server"))
+                .padding(.top, 100)
+        } else if filteredPlaylists.isEmpty {
+            Text("No playlists here yet")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 60)
+        } else if !searchText.isEmpty {
+            // Search mode: single collection, no separate pinned section
+            playlistCollection(searchResultPlaylists)
+                .padding(.top, 8)
+        } else {
+            playlistSections
+        }
+    }
+
+    /// Swipe right inside a folder to go back up, as the back gesture does elsewhere.
+    private var backSwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 30).onEnded { value in
+            guard !folder.isEmpty, !isSelecting,
+                  value.translation.width > 80,
+                  abs(value.translation.width) > abs(value.translation.height) * 2 else { return }
+            leaveFolder()
+        }
+    }
+
+    /// The index rail and its jump, kept out of the scroll modifier chain.
+    @ViewBuilder private func playlistIndexOverlay(proxy: ScrollViewProxy) -> some View {
+        if !indexTitles.isEmpty {
+            AlphabetIndexBar(titles: indexTitles, tint: accentColor) { letter in
+                jumpPlaylists(to: letter, proxy: proxy)
+            }
+            .padding(.trailing, 2)
+            .padding(.bottom, 64 + BottomChrome.shared.cardInset)
+        }
+    }
+
+    private func jumpPlaylists(to letter: String, proxy: ScrollViewProxy) {
+        guard let target = firstPlaylist(for: letter) else { return }
+        proxy.scrollTo(target.id, anchor: .top)
+    }
+
+    /// The page itself, before navigation and modal modifiers are applied.
+    private var baseContent: some View {
+        ZStack(alignment: .bottom) {
+            scrollArea
+
+            // Floating selection bar — Pin/Delete stay reachable no matter how far
+            // you've scrolled (mirrors the Photos multi-select toolbar).
+            if isSelecting {
+                selectionBar
+            }
+        }
+        .tabRootGlass(scrollY: $scrollY)
+        .refreshable { await refreshTabContent { await loadPlaylists() } }
+    }
+
+    /// Destinations and the state read when the tab appears.
+    private var navigatedContent: some View {
+        baseContent
             .auraSettledNavigationDestination(for: Playlist.self) { detail(for: $0.id) }
             .auraSettledNavigationDestination(for: DeepLinkFavorites.self) { _ in
                 SongsListView(title: "Favorite Songs", fetchType: .starred)
             }
             .auraSettledNavigationDestination(for: PlaylistDeepLink.self) { detail(for: $0.id) }
             .offlineDestinations()
-            .auraOnChange(of: downloadSignature, initial: true) {
+            .auraOnChange(of: downloadSignature, initial: true) { _, _ in
                 downloadedIds = PlaylistFilterContext.downloadedPlaylistIds()
             }
-            .onAppear {
-                // Pick up pending values set BEFORE this view mounted (e.g. tab switch)
-                if player.isShowingRadioPlaylist {
-                    player.isShowingRadioPlaylist = false
-                    pushRadio()
-                }
-                if let id = player.pendingPlaylistId {
-                    player.pendingPlaylistId = nil
-                    Task { @MainActor in
-                        try? await Task.auraSleep(milliseconds: 300)
-                        navPath.append(PlaylistDeepLink(id: id))
-                    }
-                }
+            .onAppear { handleAppear() }
+    }
+
+    private func handleAppear() {
+        // Pick up pending values set BEFORE this view mounted (e.g. tab switch)
+        if player.isShowingRadioPlaylist {
+            player.isShowingRadioPlaylist = false
+            pushRadio()
+        }
+        if let id = player.pendingPlaylistId {
+            player.pendingPlaylistId = nil
+            Task { @MainActor in
+                try? await Task.auraSleep(milliseconds: 300)
+                navPath.append(PlaylistDeepLink(id: id))
             }
+        }
+    }
+
+    /// Deep-link changes, kept out of the sheet and alert chains.
+    private var deepLinkContent: some View {
+        navigatedContent
             .auraOnChange(of: player.pendingPlaylistId) { _, newId in
-                guard let id = newId else { return }
-                player.pendingPlaylistId = nil
-                // Pop to root first so tapping the source doesn't stack a duplicate when
-                // the playlist is already open in the background.
-                if !navPath.isEmpty { navPath = AuraNavPath() }
-                // Delay to ensure NavigationStack is active after tab switch / fullScreenCover dismiss
-                Task { @MainActor in
-                    try? await Task.auraSleep(milliseconds: 500)
-                    navPath.append(PlaylistDeepLink(id: id))
-                }
+                handlePendingPlaylist(newId)
             }
             .auraSettledNavigationDestination(for: RadioNavLink.self) { _ in
                 RadioPlaylistView()
@@ -414,70 +495,131 @@ struct PlaylistsView: View {
                     pushRadio()
                 }
             }
+    }
+
+    private func handlePendingPlaylist(_ newId: String?) {
+        guard let id = newId else { return }
+        player.pendingPlaylistId = nil
+        // Pop to root first so tapping the source doesn't stack a duplicate when
+        // the playlist is already open in the background.
+        if !navPath.isEmpty { navPath = AuraNavPath() }
+        // Delay to ensure NavigationStack is active after tab switch / fullScreenCover dismiss
+        Task { @MainActor in
+            try? await Task.auraSleep(milliseconds: 500)
+            navPath.append(PlaylistDeepLink(id: id))
+        }
+    }
+
+    /// Each sheet, out of the long modifier chain in `body`.
+    private var sheetContent: some View {
+        deepLinkContent
             .sheet(isPresented: $showReorderPinned) {
                 ReorderPinnedView(playlists: playlists)
             }
-            .sheet(item: $editingPlaylist) { playlist in
-                PlaylistEditView(playlistId: playlist.id, currentName: playlist.name, currentComment: playlist.comment ?? "", coverArt: playlist.coverArt) {
-                    await loadPlaylists()
+            .sheet(item: $editingPlaylist) { playlist in editPlaylistSheet(playlist) }
+            .sheet(isPresented: $showCreatePlaylist) { createPlaylistSheet }
+    }
+
+    private func editPlaylistSheet(_ playlist: Playlist) -> some View {
+        PlaylistEditView(playlistId: playlist.id, currentName: playlist.name, currentComment: playlist.comment ?? "", coverArt: playlist.coverArt) {
+            await loadPlaylists()
+        }
+    }
+
+    private var createPlaylistSheet: some View {
+        PlaylistFormSheet(startFolder: folder) { name, comment in
+            guard let server = serverManager.currentServer,
+                  let created = try? await SubsonicClient.shared.createPlaylist(server: server, name: name, songIds: [])
+            else { return false }
+            // Open it right away; the description and the list catch up behind.
+            navPath.append(created)
+            Task {
+                if !comment.isEmpty {
+                    try? await SubsonicClient.shared.updatePlaylist(server: server, id: created.id, comment: comment)
                 }
+                await loadPlaylists()
             }
+            return true
+        }
+    }
+
+    /// Alert bindings and titles, so each alert only has to solve its own actions.
+    private var unpinBinding: Binding<Bool> {
+        Binding(get: { unpinCandidate != nil }, set: { if !$0 { unpinCandidate = nil } })
+    }
+
+    private var deletingFolderBinding: Binding<Bool> {
+        Binding(get: { deletingFolder != nil }, set: { if !$0 { deletingFolder = nil } })
+    }
+
+    private var renamingFolderBinding: Binding<Bool> {
+        Binding(get: { renamingFolder != nil }, set: { if !$0 { renamingFolder = nil } })
+    }
+
+    private var unpinAlertTitle: String {
+        unpinCandidate.map { String(localized: "Unpin “\($0.name)”?") } ?? ""
+    }
+
+    @ViewBuilder private var deleteConfirmationActions: some View {
+        Button("Delete", role: .destructive) { deletePlaylists() }
+        Button("Cancel", role: .cancel) {}
+    }
+
+    private var deleteConfirmationMessage: Text {
+        Text("This will permanently delete the selected playlists from the server. You can undo this briefly after deletion.")
+    }
+
+    @ViewBuilder private func unpinActions(_ playlist: Playlist) -> some View {
+        Button("Cancel", role: .cancel) {}
+        Button("Unpin", role: .destructive) {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                appSettings.togglePin(playlistId: playlist.id)
+            }
+        }
+    }
+
+    @ViewBuilder private func deleteFolderActions(_ path: String) -> some View {
+        Button("Keep the Playlists") { Task { await ungroupFolder(path) } }
+        Button("Delete the Playlists Too", role: .destructive) {
+            selectPlaylists(in: path)
+            deletePlaylists()
+        }
+        Button("Cancel", role: .cancel) {}
+    }
+
+    @ViewBuilder private var renameFolderActions: some View {
+        TextField("Folder Name", text: $folderNewName)
+        Button("OK") {
+            guard let path = renamingFolder else { return }
+            Task { await renameFolder(path, to: folderNewName) }
+        }
+        Button("Cancel", role: .cancel) {}
+    }
+
+    /// Alerts, centred: a confirmation dialog floats as a popover off the whole list.
+    private var alertContent: some View {
+        sheetContent
             .alert("Delete \(selectedPlaylistIds.count) Playlist(s)?", isPresented: $showDeleteConfirmation) {
-                Button("Delete", role: .destructive) {
-                    deletePlaylists()
-                }
-                Button("Cancel", role: .cancel) {}
+                deleteConfirmationActions
             } message: {
-                Text("This will permanently delete the selected playlists from the server. You can undo this briefly after deletion.")
+                deleteConfirmationMessage
             }
-            // Alerts, centred: a confirmation dialog floats as a popover off the whole list.
-            .alert(unpinCandidate.map { String(localized: "Unpin “\($0.name)”?") } ?? "",
-                   isPresented: Binding(get: { unpinCandidate != nil }, set: { if !$0 { unpinCandidate = nil } }),
-                   presenting: unpinCandidate) { playlist in
-                Button("Cancel", role: .cancel) {}
-                Button("Unpin", role: .destructive) {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                        appSettings.togglePin(playlistId: playlist.id)
-                    }
-                }
+            .alert(unpinAlertTitle, isPresented: unpinBinding, presenting: unpinCandidate) { playlist in
+                unpinActions(playlist)
             }
-            .alert(deletingFolder.map { String(localized: "Delete the folder “\(String($0.dropLast().split(separator: "/").last ?? ""))”?") } ?? "",
-                   isPresented: Binding(get: { deletingFolder != nil }, set: { if !$0 { deletingFolder = nil } }),
-                   presenting: deletingFolder) { path in
-                Button("Keep the Playlists") { Task { await ungroupFolder(path) } }
-                Button("Delete the Playlists Too", role: .destructive) {
-                    selectedPlaylistIds = Set(playlists.filter { $0.name.hasPrefix(path) }.map(\.id))
-                    deletePlaylists()
-                }
-                Button("Cancel", role: .cancel) {}
+            .alert(deleteFolderAlertTitle, isPresented: deletingFolderBinding, presenting: deletingFolder) { path in
+                deleteFolderActions(path)
             } message: { _ in
-                Text("Keeping them moves them out of the folder.")
+                keepPlaylistsMessage
             }
-            .alert("Rename Folder", isPresented: Binding(get: { renamingFolder != nil },
-                                                         set: { if !$0 { renamingFolder = nil } })) {
-                TextField("Folder Name", text: $folderNewName)
-                Button("OK") {
-                    guard let path = renamingFolder else { return }
-                    Task { await renameFolder(path, to: folderNewName) }
-                }
-                Button("Cancel", role: .cancel) {}
+            .alert("Rename Folder", isPresented: renamingFolderBinding) {
+                renameFolderActions
             }
-            .sheet(isPresented: $showCreatePlaylist) {
-                PlaylistFormSheet(startFolder: folder) { name, comment in
-                    guard let server = serverManager.currentServer,
-                          let created = try? await SubsonicClient.shared.createPlaylist(server: server, name: name, songIds: [])
-                    else { return false }
-                    // Open it right away; the description and the list catch up behind.
-                    navPath.append(created)
-                    Task {
-                        if !comment.isEmpty {
-                            try? await SubsonicClient.shared.updatePlaylist(server: server, id: created.id, comment: comment)
-                        }
-                        await loadPlaylists()
-                    }
-                    return true
-                }
-            }
+    }
+
+    var body: some View {
+        AuraNavigationStack(path: $navPath) {
+            alertContent
         }
         .task { await loadPlaylists() }
     }
@@ -732,6 +874,10 @@ struct PlaylistsView: View {
                     playlistContextMenu(playlist)
                 }
             }
+    }
+
+    private func selectPlaylists(in folder: String) {
+        selectedPlaylistIds = Set(playlists.filter { $0.name.hasPrefix(folder) }.map(\.id))
     }
 
     private func deletePlaylists() {

@@ -284,266 +284,280 @@ struct SongsListView: View {
         }
     }
 
-    var body: some View {
-        Group {
-            if isLoading && songs.isEmpty {
-                List {
-                    if !loadingProgress.isEmpty {
-                        Text(loadingProgress)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                    }
-                    ForEach(0..<15, id: \.self) { _ in
-                        SkeletonSongRow()
-                            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    }
+    /// The "load more" flag, out of the list body so its comparison doesn't have to be
+    /// solved alongside the whole `ScrollViewReader` chain.
+    private var hasMoreSongs: Bool {
+        displayLimit < sortedSongs.count
+    }
+
+    private var loadingMoreRow: some View {
+        HStack {
+            Spacer()
+            ProgressView()
+            Spacer()
+        }
+        .listRowSeparator(.hidden)
+    }
+
+    /// The loading branch, kept on its own so the type checker doesn't have to solve the
+    /// whole four-way `Group` at once.
+    private var loadingView: some View {
+        List {
+            if !loadingProgress.isEmpty {
+                Text(verbatim: loadingProgress)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
+            ForEach(0..<15, id: \.self) { _ in
+                SkeletonSongRow()
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+            }
+        }
+        .listStyle(.plain)
+        .auraScrollContentBackgroundHidden()
+        .auraScrollIndicatorsHidden()
+    }
+
+    /// The error and empty states, out of the body's branch chain.
+    @ViewBuilder private func loadErrorView(_ error: String) -> some View {
+        auraContentUnavailable {
+            Label(error, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
+        } description: {
+            Text("Check your connection or server, then try again.")
+        } actions: {
+            Button("Retry") {
+                isLoading = true
+                self.loadError = nil
+                Task { await loadSongs() }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+
+    private var noSongsView: some View {
+        auraContentUnavailable("No Songs",
+            systemImage: "music.note",
+            description: Text("No songs found"))
+    }
+
+    /// The song list and its index rail, out of `body` so the type checker never has to solve
+    /// the reader's closures alongside the navigation and toolbar chain.
+    private var songList: some View {
+        ScrollViewReader { proxy in
+            List {
+                songListContent
+            }
+            .listStyle(.plain)
+            .auraScrollContentBackgroundHidden()
+            .background(Color.themeBg)
+            .auraScrollIndicatorsHidden()
+            .overlay(alignment: .trailing) {
+                songIndexOverlay(proxy: proxy)
+            }
+        }
+    }
+
+    @ViewBuilder private var songListContent: some View {
+        // Shuffle leads the content rather than hiding in the sort menu: on a 20k-row
+        // library it's the most likely reason to open this screen at all. It scrolls
+        // away, and the toolbar twin covers the scrolled-deep case. Favourites already
+        // has its own Play/Shuffle pair below.
+        if fetchType != .starred {
+            shuffleAllRow
+            if fetchType == .all, !isStreaming, searchText.isEmpty, language == nil {
+                songCountRow
+            }
+        }
+
+        // Favorite Songs header with heart cover art
+        if fetchType == .starred {
+            favoritesHeader
+        }
+
+        // Keyed by position, not by song id: a library can legitimately hold two rows
+        // with the same server id, and duplicate ForEach identities make SwiftUI reuse
+        // the wrong row (and break scrollTo targeting outright).
+        ForEach(Array(displayedSongs.enumerated()), id: \.offset) { index, song in
+            songRow(index: index, song: song)
+        }
+
+        if sortedSongs.isEmpty, !searchText.isEmpty {
+            auraContentUnavailableSearch(text: searchText)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+        }
+
+        if hasMoreSongs {
+            loadingMoreRow
+        }
+
+        ListEndSpacer(height: 60)
+            .listRowSeparator(.hidden)
+    }
+
+    /// One row and its loader, out of the `ForEach` closure.
+    private func songRow(index: Int, song: Song) -> some View {
+        SongRowView(song: song) {
+            player.playSong(song, fromQueue: sortedSongs, startIndex: index, source: playbackSource)
+        }
+        .id(index)
+        .listRowInsets(EdgeInsets(top: AppSettings.shared.listDensity.verticalPadding,
+                                  leading: 16,
+                                  bottom: AppSettings.shared.listDensity.verticalPadding,
+                                  trailing: 16))
+        .onAppear { loadMoreIfNeeded(index: index) }
+    }
+
+    private func loadMoreIfNeeded(index: Int) {
+        // Load more songs when approaching the end.
+        if index >= displayLimit - 10 && hasMoreSongs {
+            displayLimit += 44
+        }
+    }
+
+    /// The index rail and its jump, kept out of the list modifier chain.
+    @ViewBuilder private func songIndexOverlay(proxy: ScrollViewProxy) -> some View {
+        if !indexTitles.isEmpty {
+            AlphabetIndexBar(titles: indexTitles, tint: accentColor) { letter in
+                jump(to: letter, proxy: proxy)
+            }
+            .padding(.trailing, 2)
+            // Clear the floating mini-player so the last letters stay grabbable.
+            .padding(.bottom, 64 + BottomChrome.shared.cardInset)
+        }
+    }
+
+    /// The sort and Favorites menus, out of the toolbar builder.
+    private var sortMenu: some View {
+        Menu {
+            Picker("Sort By", selection: $sortOrder) {
+                // BPM only where the files carry it.
+                ForEach(SongSortOrder.allCases.filter { $0 != .bpm || sortedSongs.contains { ($0.bpm ?? 0) > 0 } },
+                        id: \.self) { order in
+                    Text(label(for: order)).tag(order)
                 }
-                .listStyle(.plain)
-                .auraScrollContentBackgroundHidden()
-                .auraScrollIndicatorsHidden()
-            } else if songs.isEmpty, let loadError {
-                auraContentUnavailable {
-                    Label(loadError, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
-                } description: {
-                    Text("Check your connection or server, then try again.")
-                } actions: {
-                    Button("Retry") {
-                        isLoading = true
-                        self.loadError = nil
-                        Task { await loadSongs() }
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-            } else if songs.isEmpty {
-                auraContentUnavailable("No Songs",
-                    systemImage: "music.note",
-                    description: Text("No songs found"))
+            }
+            Divider()
+            Button {
+                sortAscending.toggle()
+            } label: {
+                Label(sortAscending ? "Descending" : "Ascending",
+                      systemImage: sortAscending ? "arrow.down" : "arrow.up")
+            }
+            if !languages.isEmpty || language != nil {
+                Divider()
+                languagePicker
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+        }
+    }
+
+    private var favoritesMenu: some View {
+        Menu {
+            favoritesDownloadButton
+            Toggle(isOn: Binding(
+                get: { DownloadManager.shared.keptPlaylistIds.contains(DownloadManager.favoritesId) },
+                set: { DownloadManager.shared.setKeepDownloaded(DownloadManager.favoritesId, $0) }
+            )) {
+                Label("Keep Downloaded", systemImage: "arrow.down.circle.dotted")
+            }
+        } label: {
+            // While Favorite Songs download, the button itself shows how far along.
+            if DownloadManager.shared.isGroupDownloading(DownloadManager.favoritesId) {
+                CircularProgressView(progress: DownloadManager.shared.groupProgress(for: DownloadManager.favoritesId))
+                    .frame(width: 20, height: 20)
             } else {
-                ScrollViewReader { proxy in
-                List {
-                    // Shuffle leads the content rather than hiding in the sort menu: on a
-                    // 20k-row library it's the most likely reason to open this screen at
-                    // all. It scrolls away, and the toolbar twin covers the scrolled-deep
-                    // case. Favourites already has its own Play/Shuffle pair below.
-                    if fetchType != .starred {
-                        shuffleAllRow
-                        if fetchType == .all, !isStreaming, searchText.isEmpty, language == nil {
-                            songCountRow
-                        }
-                    }
-
-                    // Favorite Songs header with heart cover art
-                    if fetchType == .starred {
-                        VStack(spacing: 12) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 14)
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [accentColor, accentColor.opacity(0.7)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
-                                    .frame(width: 160, height: 160)
-                                Image(systemName: "heart.fill")
-                                    .font(.system(size: 60))
-                                    .foregroundStyle(.white)
-                            }
-                            .allowsHitTesting(false)
-
-                            Text("\(songs.count) songs")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-
-                            // Play / Shuffle buttons
-                            HStack(spacing: 12) {
-                                Button {
-                                    guard !sortedSongs.isEmpty else { return }
-                                    player.playSong(sortedSongs[0], fromQueue: sortedSongs, startIndex: 0, source: .favorites)
-                                } label: {
-                                    Label("Play", systemImage: "play.fill")
-                                        .lineLimit(1).minimumScaleFactor(0.8)
-                                        .font(.subheadline.weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 10)
-                                        .background(Color.primary.opacity(0.08))
-                                        .foregroundStyle(accentColor)
-                                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                                }
-
-                                Button {
-                                    guard !sortedSongs.isEmpty else { return }
-                                    player.playShuffled(sortedSongs, source: .favorites)
-                                } label: {
-                                    Label("Shuffle", systemImage: "shuffle")
-                                        .lineLimit(1).minimumScaleFactor(0.8)
-                                        .font(.subheadline.weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 10)
-                                        .background(Color.primary.opacity(0.08))
-                                        .foregroundStyle(accentColor)
-                                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                                }
-                            }
-                            // Borderless: two buttons in one List row each keep their own tap,
-                            // instead of the row swallowing it (iOS 26 ignored both).
-                            .buttonStyle(.borderless)
-                            .padding(.horizontal, 20)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets())
-                        // Every other row clears its background; this one never did. At rest
-                        // the default row fill is invisible against the page, but pulling the
-                        // list down exposes it as a grey slab behind the header.
-                        .listRowBackground(Color.clear)
-                    }
-
-                    // Keyed by position, not by song id: a library can legitimately hold two
-                    // rows with the same server id, and duplicate ForEach identities make
-                    // SwiftUI reuse the wrong row (and break scrollTo targeting outright).
-                    ForEach(Array(displayedSongs.enumerated()), id: \.offset) { index, song in
-                        SongRowView(song: song) {
-                            player.playSong(song, fromQueue: sortedSongs, startIndex: index, source: playbackSource)
-                        }
-                        .id(index)
-                        .listRowInsets(EdgeInsets(top: AppSettings.shared.listDensity.verticalPadding,
-                                                  leading: 16,
-                                                  bottom: AppSettings.shared.listDensity.verticalPadding,
-                                                  trailing: 16))
-                        .onAppear {
-                            // Load more songs when approaching the end
-                            if index >= displayLimit - 10 && displayLimit < sortedSongs.count {
-                                displayLimit += 44
-                            }
-                        }
-                    }
-
-                    if sortedSongs.isEmpty, !searchText.isEmpty {
-                        auraContentUnavailableSearch(text: searchText)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                    }
-
-                    if displayLimit < sortedSongs.count {
-                        HStack {
-                            Spacer()
-                            ProgressView()
-                            Spacer()
-                        }
-                        .listRowSeparator(.hidden)
-                    }
-
-                    ListEndSpacer(height: 60)
-                        .listRowSeparator(.hidden)
-                }
-                .listStyle(.plain)
-                .auraScrollContentBackgroundHidden()
-                .background(Color.themeBg)
-                .auraScrollIndicatorsHidden()
-                .overlay(alignment: .trailing) {
-                    if !indexTitles.isEmpty {
-                        AlphabetIndexBar(titles: indexTitles, tint: accentColor) { letter in
-                            jump(to: letter, proxy: proxy)
-                        }
-                        .padding(.trailing, 2)
-                        // Clear the floating mini-player so the last letters stay grabbable.
-                        .padding(.bottom, 64 + BottomChrome.shared.cardInset)
-                    }
-                }
-                }
+                Image(systemName: "ellipsis")
+                    .rotationEffect(.degrees(90))
             }
         }
-        .navigationTitle(title)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker("Sort By", selection: $sortOrder) {
-                        // BPM only where the files carry it.
-                        ForEach(SongSortOrder.allCases.filter { $0 != .bpm || sortedSongs.contains { ($0.bpm ?? 0) > 0 } },
-                                id: \.self) { order in
-                            Text(label(for: order)).tag(order)
-                        }
-                    }
-                    Divider()
-                    Button {
-                        sortAscending.toggle()
-                    } label: {
-                        Label(sortAscending ? "Descending" : "Ascending",
-                              systemImage: sortAscending ? "arrow.down" : "arrow.up")
-                    }
-                    if !languages.isEmpty || language != nil {
-                        Divider()
-                        Picker("Language", selection: $language) {
-                            Text("All Languages").tag(String?.none)
-                            ForEach(languages, id: \.self) { code in
-                                Text(Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code)
-                                    .tag(Optional(code))
-                            }
-                        }
-                        .pickerStyle(.menu)
-                    }
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                }
-            }
-            if fetchType == .starred {
+        .tint(.primary)
+    }
+
+    /// The four content states, before navigation and lifecycle modifiers.
+    @ViewBuilder private var songContent: some View {
+        if isLoading && songs.isEmpty {
+            loadingView
+        } else if songs.isEmpty, let loadError {
+            loadErrorView(loadError)
+        } else if songs.isEmpty {
+            noSongsView
+        } else {
+            songList
+        }
+    }
+
+    /// `ToolbarContentBuilder.buildIf` needs iOS 16, so the condition lives inside the
+    /// item's `ViewBuilder` instead — an empty item renders nothing on older systems.
+    @ViewBuilder private var favoritesToolbarContent: some View {
+        if fetchType == .starred {
+            favoritesMenu
+        }
+    }
+
+    private var navigatedContent: some View {
+        songContent
+            .navigationTitle(title)
+            .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        favoritesDownloadButton
-                        Toggle(isOn: Binding(
-                            get: { DownloadManager.shared.keptPlaylistIds.contains(DownloadManager.favoritesId) },
-                            set: { DownloadManager.shared.setKeepDownloaded(DownloadManager.favoritesId, $0) }
-                        )) {
-                            Label("Keep Downloaded", systemImage: "arrow.down.circle.dotted")
-                        }
-                    } label: {
-                        // While Favorite Songs download, the button itself shows how far along.
-                        if DownloadManager.shared.isGroupDownloading(DownloadManager.favoritesId) {
-                            CircularProgressView(progress: DownloadManager.shared.groupProgress(for: DownloadManager.favoritesId))
-                                .frame(width: 20, height: 20)
-                        } else {
-                            Image(systemName: "ellipsis")
-                                .rotationEffect(.degrees(90))
-                        }
-                    }
-                    .tint(.primary)
+                    sortMenu
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    favoritesToolbarContent
                 }
             }
-        }
-        .task { await loadSongs() }
-        .refreshable {
-            SongsCache.shared.invalidate(fetchType)
-            displayLimit = 44
-            await refreshTabContent { await loadSongs() }
-        }
-        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic),
-                    prompt: Text("Search these songs"))
-        .onAppear { resort() }
-        .auraOnChange(of: sortOrder) { _, _ in
-            displayLimit = 44
-            resort()
-        }
-        .auraOnChange(of: sortAscending) { _, _ in resort() }
-        .auraOnChange(of: isStreaming) { _, _ in
-            resort()
-            if !isStreaming { SongLanguages.shared.detect(songs) }
-        }
-        // Languages are told once the list is whole, not on every page of a streaming library.
-        .task(id: songs.count) { if !isStreaming { SongLanguages.shared.detect(songs) } }
-        .auraOnChange(of: SongLanguages.shared.codes.count) { _, _ in resort() }
-        .auraOnChange(of: language) { _, _ in
-            displayLimit = 44
-            resort()
-        }
-        .auraOnChange(of: searchText) { _, _ in
-            displayLimit = 44
-            resort()
-        }
+    }
+
+    /// Loading and search setup, split from the observation modifiers below.
+    private var lifecycleContent: some View {
+        navigatedContent
+            .task { await loadSongs() }
+            .refreshable {
+                SongsCache.shared.invalidate(fetchType)
+                displayLimit = 44
+                await refreshTabContent { await loadSongs() }
+            }
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic),
+                        prompt: Text("Search these songs"))
+            .onAppear { resort() }
+    }
+
+    /// Sort and stream state observation.
+    private var sortObservedContent: some View {
+        lifecycleContent
+            .auraOnChange(of: sortOrder) { _, _ in
+                displayLimit = 44
+                resort()
+            }
+            .auraOnChange(of: sortAscending) { _, _ in resort() }
+            .auraOnChange(of: isStreaming) { _, _ in
+                resort()
+                if !isStreaming { SongLanguages.shared.detect(songs) }
+            }
+    }
+
+    /// Language and search observation.
+    private var observedContent: some View {
+        sortObservedContent
+            // Languages are told once the list is whole, not on every page of a streaming library.
+            .task(id: songs.count) { if !isStreaming { SongLanguages.shared.detect(songs) } }
+            .auraOnChange(of: SongLanguages.shared.codes.count) { _, _ in resort() }
+            .auraOnChange(of: language) { _, _ in
+                displayLimit = 44
+                resort()
+            }
+            .auraOnChange(of: searchText) { _, _ in
+                displayLimit = 44
+                resort()
+            }
+    }
+
+    var body: some View {
+        observedContent
     }
 
     /// Favorites' Download entry, in the same three states as a playlist's.
@@ -563,6 +577,111 @@ struct SongsListView: View {
                 Label("Download", systemImage: "arrow.down.circle")
             }
         }
+    }
+
+    private var songCountLabel: Text {
+        Text("\(songs.count) songs")
+    }
+
+    /// The favorites header and its pieces, kept apart so the type checker doesn't have to
+    /// solve the cover, count and both button labels at once.
+    private var favoritesCover: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 14)
+                .fill(
+                    LinearGradient(
+                        colors: [accentColor, accentColor.opacity(0.7)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 160, height: 160)
+            Image(systemName: "heart.fill")
+                .font(.system(size: 60))
+                .foregroundStyle(.white)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var favoritesPlayButton: some View {
+        Button {
+            guard !sortedSongs.isEmpty else { return }
+            player.playSong(sortedSongs[0], fromQueue: sortedSongs, startIndex: 0, source: .favorites)
+        } label: {
+            Label("Play", systemImage: "play.fill")
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(Color.primary.opacity(0.08))
+                .foregroundStyle(accentColor)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    private var favoritesShuffleButton: some View {
+        Button {
+            guard !sortedSongs.isEmpty else { return }
+            player.playShuffled(sortedSongs, source: .favorites)
+        } label: {
+            Label("Shuffle", systemImage: "shuffle")
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(Color.primary.opacity(0.08))
+                .foregroundStyle(accentColor)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    private var favoritesActions: some View {
+        HStack(spacing: 12) {
+            favoritesPlayButton
+            favoritesShuffleButton
+        }
+        // Borderless: two buttons in one List row each keep their own tap,
+        // instead of the row swallowing it (iOS 26 ignored both).
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 20)
+    }
+
+    private var favoritesHeader: some View {
+        VStack(spacing: 12) {
+            favoritesCover
+
+            songCountLabel
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            favoritesActions
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets())
+        // Every other row clears its background; this one never did. At rest
+        // the default row fill is invisible against the page, but pulling the
+        // list down exposes it as a grey slab behind the header.
+        .listRowBackground(Color.clear)
+    }
+
+    private func languageName(for code: String) -> String {
+        Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code
+    }
+
+    private func languageLabel(for code: String) -> Text {
+        Text(languageName(for: code))
+    }
+
+    private var languagePicker: some View {
+        Picker("Language", selection: $language) {
+            Text("All Languages").tag(String?.none)
+            ForEach(languages, id: \.self) { code in
+                languageLabel(for: code).tag(Optional(code))
+            }
+        }
+        .pickerStyle(.menu)
     }
 
     /// "Default" said nothing about what order it was; each list names its own.
