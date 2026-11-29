@@ -274,6 +274,43 @@ extension View {
         }
     }
 
+    /// A root may hide its bar on iOS 15, but pushed pages must get theirs back: unlike
+    /// `.toolbar(.hidden)`, `navigationBarHidden(true)` leaks into classic-link destinations.
+    @ViewBuilder
+    func auraToolbarShownOnIOS15() -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            self
+        } else {
+            #if os(iOS)
+            navigationBarHidden(false)
+            #else
+            self
+            #endif
+        }
+    }
+
+    /// Off-screen rasterisation keeps newer players steady, but the iPad Air 2 cannot afford
+    /// a full-screen bitmap rebuilt on every playback tick. Older systems keep the cheap view.
+    @ViewBuilder
+    func auraModernDrawingGroup() -> some View {
+        if #available(iOS 16.0, *) {
+            drawingGroup()
+        } else {
+            self
+        }
+    }
+
+    /// A horizontal shelf on iOS 15 proposes a short height to its lazy rows, compressing
+    /// captions until they clip. Keep the card's ideal height on that system only.
+    @ViewBuilder
+    func auraLegacyShelfCard() -> some View {
+        if #available(iOS 16.0, *) {
+            self
+        } else {
+            fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     /// `AnyShape` starts on iOS 16; spell the two shapes out below that.
     @ViewBuilder
     func auraClipShape(circle: Bool, cornerRadius: CGFloat) -> some View {
@@ -597,9 +634,13 @@ struct AuraToolbarBackground: ViewModifier {
                 case .clear: content.toolbarBackground(.clear, for: .navigationBar)
                 }
             }
+        } else if visibility == .hidden {
+            // Nothing to paint: the bar is hidden by auraToolbarHidden(). Writing the
+            // default appearance here used to clobber the app-wide themed bar globally.
+            content
         } else {
             content
-                .onAppear { AuraLegacyToolbar.apply(style: style, visible: visibility == .visible) }
+                .onAppear { AuraLegacyToolbar.apply(style: style, visible: true) }
         }
     }
 }
@@ -1074,7 +1115,7 @@ private final class AuraNavRegistry {
     func register<D: Hashable, C: View>(_ type: D.Type, destination: @escaping (D) -> C) {
         builders[ObjectIdentifier(type)] = { value in
             guard let base = value.base as? D else { return AnyView(EmptyView()) }
-            return AnyView(destination(base).auraSettleTopBar())
+            return AnyView(destination(base).auraSettleTopBar().auraToolbarShownOnIOS15())
         }
     }
 
@@ -1128,7 +1169,10 @@ struct AuraNavigationStack<Content: View>: View {
                 NavigationView {
                     content
                         .environmentObject(context)
-                        .background { AuraNavChain(path: $path) }
+                        // A background is a sibling, not a child of the modified content, so
+                        // it needs the same context explicitly. Without it the first value
+                        // link traps in AuraNavChain when it tries to read the environment.
+                        .background { AuraNavChain(context: context, path: $path) }
                 }
                 .navigationViewStyle(.stack)
             }
@@ -1150,20 +1194,41 @@ struct AuraPlainNavigationStack<Content: View>: View {
 }
 
 private struct AuraNavChain: View {
-    @EnvironmentObject private var context: AuraNavContext
+    let context: AuraNavContext
     @Binding var path: AuraNavPath
 
     var body: some View {
-        if let first = path.first, let destination = context.registry.view(for: first) {
-            NavigationLink(destination:
-                destination.background {
-                    AuraNavChain(path: Binding(get: { path.tail },
-                                              set: { path.withTail($0) }))
-                },
-                isActive: Binding(get: { true },
-                                  set: { if !$0 { path = AuraNavPath() } })
-            ) {
-                EmptyView()
+        // The link must exist before the tap. iOS 15 does not push a link that appears
+        // already active, so keep it in the hierarchy and derive activation from the path.
+        // Its destination resolves the path in its OWN body: resolving it here captured an
+        // empty page when the link was first built, before the tap appended a value.
+        let active = !path.isEmpty
+        return NavigationLink(
+            destination: AuraNavResolvedDestination(context: context, path: $path),
+            isActive: Binding(get: { active },
+                              set: { if !$0 { path = AuraNavPath() } })
+        ) {
+            EmptyView()
+        }
+    }
+}
+
+/// A stable destination value for iOS 15's classic links. The link owns this view early;
+/// reading the path in its body makes the pushed page reflect the value appended by the tap.
+private struct AuraNavResolvedDestination: View {
+    let context: AuraNavContext
+    @Binding var path: AuraNavPath
+
+    var body: some View {
+        Group {
+            if let first = path.first, let destination = context.registry.view(for: first) {
+                destination
+                    .environmentObject(context)
+                    .background {
+                        AuraNavChain(context: context,
+                                     path: Binding(get: { path.tail },
+                                                   set: { path.withTail($0) }))
+                    }
             }
         }
     }
@@ -1192,7 +1257,7 @@ private struct AuraItemNavDestination<D: Hashable, C: View>: ViewModifier {
         } else {
             content.background {
                 NavigationLink(destination: Group {
-                    if let item { destination(item).auraSettleTopBar() }
+                    if let item { destination(item).auraSettleTopBar().auraToolbarShownOnIOS15() }
                 }, isActive: Binding(get: { item != nil },
                                      set: { if !$0 { item = nil } })) {
                     EmptyView()
@@ -1211,11 +1276,59 @@ private struct AuraValueLink<D: Hashable, Label: View>: View {
         if #available(iOS 16.0, *) {
             Button { context.path.wrappedValue.append(value) } label: { label }
         } else {
-            if let destination = context.registry.view(for: AnyHashable(value)) {
-                NavigationLink(destination: destination) { label }
-            } else {
+            // Registry-backed links are only a fallback for call sites that have no
+            // concrete destination. A registry lookup here can run before its registrar,
+            // and the empty AnyView it builds is then owned by the link for good.
+            NavigationLink {
+                AuraLazyRegisteredDestination(context: context, value: value)
+            } label: {
                 label
             }
+        }
+    }
+}
+
+/// Resolves a registry destination when the link's body is displayed, not when the link
+/// is first built. Newer systems keep the stable path push used by `auraNavigationLink`.
+private struct AuraLazyRegisteredDestination<D: Hashable>: View {
+    let context: AuraNavContext
+    let value: D
+
+    var body: some View {
+        if let destination = context.registry.view(for: AnyHashable(value)) {
+            destination.environmentObject(context)
+        }
+    }
+}
+
+/// A classic link with a real destination, independent of registration order. iOS 15
+/// keeps a navigation link whose destination cannot turn into an empty page; newer
+/// systems keep the same path push as every other value link.
+private struct AuraConcreteValueLink<D: Hashable, Destination: View, Label: View>: View {
+    @EnvironmentObject private var context: AuraNavContext
+    let value: D
+    let destination: (D) -> Destination
+    let onTap: () -> Void
+    let label: Label
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            Button {
+                onTap()
+                context.path.wrappedValue.append(value)
+            } label: {
+                label
+            }
+        } else {
+            NavigationLink {
+                destination(value)
+                    .auraSettleTopBar()
+                    .auraToolbarShownOnIOS15()
+                    .environmentObject(context)
+            } label: {
+                label
+            }
+            .simultaneousGesture(TapGesture().onEnded { onTap() })
         }
     }
 }
@@ -1254,6 +1367,17 @@ extension View {
         @ViewBuilder label: () -> Label
     ) -> some View {
         AuraValueLink(value: value, label: label())
+    }
+
+    /// A value link with a concrete destination. On iOS 15 the link owns that destination
+    /// directly, so a page can never be empty because a registry registered too late.
+    func auraNavigationLink<D: Hashable, Destination: View, Label: View>(
+        value: D,
+        @ViewBuilder destination: @escaping (D) -> Destination,
+        onTap: @escaping () -> Void = {},
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        AuraConcreteValueLink(value: value, destination: destination, onTap: onTap, label: label())
     }
     #endif
 

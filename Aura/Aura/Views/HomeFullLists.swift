@@ -94,7 +94,9 @@ struct ArtistsListView: View {
                 .auraScrollIndicatorsHidden()
             } else {
                 List(artists) { artist in
-                    auraNavigationLink(value: artist) {
+                    auraNavigationLink(value: artist, destination: {
+                        ArtistDetailView(artistId: $0.id, artistName: $0.name, coverArt: $0.coverArt)
+                    }) {
                         HStack(spacing: 12) {
                             CoverArtImage(coverArt: artist.coverArt, size: 44 * Pad.scale, cornerRadius: 22 * Pad.scale)
                             VStack(alignment: .leading, spacing: 2) {

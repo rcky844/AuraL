@@ -839,7 +839,7 @@ struct PlaylistsView: View {
 
     @ViewBuilder private var favoritesCell: some View {
         let favorites = Playlist.favorites
-        Group {
+        let content = Group {
             switch layout {
             case .grid:
                 PlaylistCardView(playlist: favorites, title: favorites.name, isPinned: false, showSongCount: false)
@@ -849,31 +849,46 @@ struct PlaylistsView: View {
                     .scrollEnter()
             }
         }
+        Group {
+            if isSelecting {
+                content.opacity(0.4)
+            } else {
+                auraNavigationLink(value: DeepLinkFavorites(),
+                                   destination: { _ in SongsListView(title: "Favorite Songs", fetchType: .starred) }) {
+                    content
+                }
+                .buttonStyle(.plain)
+            }
+        }
         .contentShape(Rectangle())
-        .onTapGesture { if !isSelecting { navPath.append(DeepLinkFavorites()) } }
-        .opacity(isSelecting ? 0.4 : 1)
         .id(Playlist.favoritesId)
     }
 
+    @ViewBuilder
     private func playlistCell(_ playlist: Playlist, isPinned: Bool) -> some View {
-        playlistItem(playlist, isPinned: isPinned)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if isSelecting {
-                    if selectedPlaylistIds.contains(playlist.id) {
-                        selectedPlaylistIds.remove(playlist.id)
-                    } else {
-                        selectedPlaylistIds.insert(playlist.id)
+        let content = playlistItem(playlist, isPinned: isPinned)
+        Group {
+            if isSelecting {
+                content
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if selectedPlaylistIds.contains(playlist.id) {
+                            selectedPlaylistIds.remove(playlist.id)
+                        } else {
+                            selectedPlaylistIds.insert(playlist.id)
+                        }
                     }
-                } else {
-                    navPath.append(playlist)
-                }
+            } else {
+                auraNavigationLink(value: playlist, destination: { detail(for: $0.id) }) { content }
+                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
             }
-            .contextMenu {
-                if !isSelecting {
-                    playlistContextMenu(playlist)
-                }
+        }
+        .contextMenu {
+            if !isSelecting {
+                playlistContextMenu(playlist)
             }
+        }
     }
 
     private func selectPlaylists(in folder: String) {

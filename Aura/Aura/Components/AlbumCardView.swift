@@ -22,7 +22,7 @@ struct AlbumCardView: View {
     }
 
     var body: some View {
-        auraNavigationLink(value: album) {
+        auraNavigationLink(value: album, destination: { AlbumDetailView(albumId: $0.id) }) {
             VStack(alignment: .leading, spacing: 4) {
                 CoverArtImage(coverArt: album.coverArt, size: size, cornerRadius: 12,
                               placeholderName: album.name, placeholderKind: .album)
@@ -30,6 +30,7 @@ struct AlbumCardView: View {
                 Text(album.artist ?? String(localized: "Unknown Artist")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(width: size)
+            .auraLegacyShelfCard()
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -93,6 +94,7 @@ struct SongCardView: View {
             Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(width: size)
+        .auraLegacyShelfCard()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(song.title), \(song.artist ?? String(localized: "Unknown Artist"))")
         .scrollEnter()
@@ -104,13 +106,16 @@ struct ArtistCardView: View {
     var size: CGFloat = 140
 
     var body: some View {
-        auraNavigationLink(value: artist) {
+        auraNavigationLink(value: artist, destination: {
+            ArtistDetailView(artistId: $0.id, artistName: $0.name, coverArt: $0.coverArt)
+        }) {
             VStack(spacing: 8) {
                 CoverArtImage(coverArt: artist.coverArt, size: size, cornerRadius: size / 2,
                               placeholderName: artist.name, placeholderKind: .artist)
                 Text(artist.name).font(.caption.weight(.medium)).lineLimit(1).foregroundStyle(.primary)
             }
             .frame(width: size)
+            .auraLegacyShelfCard()
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

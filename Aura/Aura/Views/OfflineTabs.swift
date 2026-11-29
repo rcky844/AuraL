@@ -94,7 +94,7 @@ struct OfflineHomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 14) {
                         ForEach(mixes) { mix in
-                            auraNavigationLink(value: OfflineRoute.mix(mix.id)) {
+                            auraNavigationLink(value: OfflineRoute.mix(mix.id), destination: { OfflineRouteView(route: $0) }) {
                                 EditorialMixCover(mix: mix, size: 150, cornerRadius: 12)
                             }
                             .buttonStyle(.plain)
@@ -109,7 +109,7 @@ struct OfflineHomeView: View {
         let albums = Array(library.recentAlbums.prefix(20))
         if !albums.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                auraNavigationLink(value: OfflineRoute.albums) { sectionHeader("Recently Downloaded") }
+                auraNavigationLink(value: OfflineRoute.albums, destination: { OfflineRouteView(route: $0) }) { sectionHeader("Recently Downloaded") }
                     .buttonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
@@ -129,7 +129,7 @@ struct OfflineHomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(playlists, id: \.snapshot.id) { item in
-                            auraNavigationLink(value: OfflineRoute.playlist(item.snapshot.id)) {
+                            auraNavigationLink(value: OfflineRoute.playlist(item.snapshot.id), destination: { OfflineRouteView(route: $0) }) {
                                 VStack(alignment: .leading, spacing: 4) {
                                     PlaylistCoverView(playlistId: item.snapshot.id, coverArt: item.snapshot.coverArt,
                                                       size: 150, cornerRadius: 10, placeholderName: item.snapshot.name)
@@ -155,7 +155,7 @@ struct OfflineHomeView: View {
         let favourites = library.favourites
         if !favourites.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                auraNavigationLink(value: OfflineRoute.songs(.favourites)) { sectionHeader("Favorite Songs") }
+                auraNavigationLink(value: OfflineRoute.songs(.favourites), destination: { OfflineRouteView(route: $0) }) { sectionHeader("Favorite Songs") }
                     .buttonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 0) {
@@ -171,12 +171,12 @@ struct OfflineHomeView: View {
         let artists = Array(library.artists.sorted { $0.songs.count > $1.songs.count }.prefix(25))
         if !artists.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                auraNavigationLink(value: OfflineRoute.artists) { sectionHeader("Artists") }
+                auraNavigationLink(value: OfflineRoute.artists, destination: { OfflineRouteView(route: $0) }) { sectionHeader("Artists") }
                     .buttonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 16) {
                         ForEach(artists) { artist in
-                            auraNavigationLink(value: OfflineRoute.artist(artist.id)) {
+                            auraNavigationLink(value: OfflineRoute.artist(artist.id), destination: { OfflineRouteView(route: $0) }) {
                                 VStack(spacing: 8) {
                                     CoverArtImage(coverArt: artist.coverArt, size: Self.artistCircle,
                                                   cornerRadius: Self.artistCircle / 2,
@@ -278,7 +278,7 @@ struct OfflineSearchView: View {
         if !genres.isEmpty {
             sectionTitle("Genres")
             ForEach(genres, id: \.name) { genre in
-                auraNavigationLink(value: OfflineRoute.songs(.genre(genre.name))) {
+                auraNavigationLink(value: OfflineRoute.songs(.genre(genre.name)), destination: { OfflineRouteView(route: $0) }) {
                     OfflineRow(title: genre.name, detail: OfflineLibraryView.count(genre.songs.count, "song")) {
                         Image(systemName: "guitars.fill")
                             .font(.title3)
@@ -310,7 +310,7 @@ struct OfflineSearchView: View {
         if !artists.isEmpty {
             sectionTitle("Artists")
             ForEach(artists.prefix(Self.sectionLimit)) { artist in
-                auraNavigationLink(value: OfflineRoute.artist(artist.id)) {
+                auraNavigationLink(value: OfflineRoute.artist(artist.id), destination: { OfflineRouteView(route: $0) }) {
                     OfflineRow(title: artist.name, detail: OfflineLibraryView.count(artist.songs.count, "song")) {
                         CoverArtImage(coverArt: artist.coverArt, size: 56, cornerRadius: 28,
                                       placeholderName: artist.name, placeholderKind: .artist)
@@ -322,7 +322,7 @@ struct OfflineSearchView: View {
         if !albums.isEmpty {
             sectionTitle("Albums")
             ForEach(albums.prefix(Self.sectionLimit)) { album in
-                auraNavigationLink(value: OfflineRoute.album(album.id)) {
+                auraNavigationLink(value: OfflineRoute.album(album.id), destination: { OfflineRouteView(route: $0) }) {
                     OfflineRow(title: album.name, detail: album.artist) {
                         CoverArtImage(coverArt: album.coverArt, size: 56, cornerRadius: 8,
                                       placeholderName: album.name, placeholderKind: .album)

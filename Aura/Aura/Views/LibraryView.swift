@@ -9,6 +9,24 @@ struct LibraryView: View {
     @State private var scrollY: CGFloat = 0
     @State private var showCategoriesEditor = false
 
+    /// Shared by the registered destination and iOS 15's concrete value links.
+    @ViewBuilder
+    private func categoryDestination(_ category: LibraryCategory) -> some View {
+        switch category {
+        case .songs: SongsListView(title: "Songs", fetchType: .all)
+        case .recentlyPlayed: SongsListView(title: "Recently Played", fetchType: .recentSongs)
+        case .albums: AlbumsGridView()
+        case .favourites: SongsListView(title: "Favorite Songs", fetchType: .starred)
+        case .frequentlyPlayed: SongsListView(title: "Frequently Played", fetchType: .frequentSongs)
+        case .random: SongsListView(title: "Random", fetchType: .random)
+        case .genres: GenresListView()
+        case .artists: ArtistsFullListView()
+        case .albumArtists: ArtistsFullListView(albumArtistsOnly: true)
+        case .downloaded: DownloadManagerView()
+        case .radar: MixDetailView(mix: RadarService.shared.current?.mix ?? Radar.emptyMix)
+        }
+    }
+
     var body: some View {
         AuraNavigationStack(path: $navPath) {
             List {
@@ -32,7 +50,7 @@ struct LibraryView: View {
                 // Left alone a `List` paints each row with `systemBackground`, which is
                 // pure black: a slab below the canvas rather than rows on it.
                 ForEach(appSettings.enabledLibraryCategories) { category in
-                    auraNavigationLink(value: category) {
+                    auraNavigationLink(value: category, destination: { categoryDestination($0) }) {
                         // The icon carries the accent, the label stays white. Colouring
                         // both meant every row was accent-coloured, and a colour that
                         // applies to everything ranks nothing — it stops reading as
@@ -59,21 +77,7 @@ struct LibraryView: View {
             .sheet(isPresented: $showCategoriesEditor) {
                 AuraPlainNavigationStack { LibraryCategoriesEditor() }
             }
-            .auraSettledNavigationDestination(for: LibraryCategory.self) { category in
-                switch category {
-                case .songs: SongsListView(title: "Songs", fetchType: .all)
-                case .recentlyPlayed: SongsListView(title: "Recently Played", fetchType: .recentSongs)
-                case .albums: AlbumsGridView()
-                case .favourites: SongsListView(title: "Favorite Songs", fetchType: .starred)
-                case .frequentlyPlayed: SongsListView(title: "Frequently Played", fetchType: .frequentSongs)
-                case .random: SongsListView(title: "Random", fetchType: .random)
-                case .genres: GenresListView()
-                case .artists: ArtistsFullListView()
-                case .albumArtists: ArtistsFullListView(albumArtistsOnly: true)
-                case .downloaded: DownloadManagerView()
-                case .radar: MixDetailView(mix: RadarService.shared.current?.mix ?? Radar.emptyMix)
-                }
-            }
+            .auraSettledNavigationDestination(for: LibraryCategory.self) { categoryDestination($0) }
             .auraSettledNavigationDestination(for: Album.self) { album in
                 AlbumDetailView(albumId: album.id)
             }
@@ -573,7 +577,9 @@ struct ArtistsFullListView: View {
                 }
             } else {
                 List(filteredArtists) { artist in
-                    auraNavigationLink(value: artist) {
+                    auraNavigationLink(value: artist, destination: {
+                        ArtistDetailView(artistId: $0.id, artistName: $0.name, coverArt: $0.coverArt)
+                    }) {
                         HStack(spacing: 12) {
                             CoverArtImage(coverArt: artist.coverArt, size: 44 * Pad.scale, cornerRadius: 22 * Pad.scale)
                             VStack(alignment: .leading, spacing: 2) {

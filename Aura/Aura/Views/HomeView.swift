@@ -97,6 +97,25 @@ struct HomeView: View {
         }
     }
 
+    /// One mapping for both the registered destination and the iOS 15 concrete link.
+    @ViewBuilder
+    private func homeDestination(_ route: HomeRoute) -> some View {
+        switch route {
+        case .albumList(let title, let listType):
+            AlbumsFullListView(title: title, listType: listType)
+        case .starredSongs:
+            SongsListView(title: "Favorite Songs", fetchType: .starred)
+        case .recentlyPlayedSongs:
+            RecentlyPlayedSongsView()
+        case .recentlyAddedSongs:
+            SongsListView(title: "Recently Added", fetchType: .newestSongs)
+        case .favouriteArtists:
+            ArtistsListView()
+        case .wrapped(let period):
+            WrappedView(initialPeriod: period)
+        }
+    }
+
     var body: some View {
         AuraNavigationStack(path: $navPath) {
             Group {
@@ -135,22 +154,7 @@ struct HomeView: View {
             .auraSettledNavigationDestination(for: Artist.self) { ArtistDetailView(artistId: $0.id, artistName: $0.name, coverArt: $0.coverArt) }
             .auraSettledNavigationDestination(for: Playlist.self) { PlaylistDetailView(playlistId: $0.id) }
             .auraSettledNavigationDestination(for: Mix.self) { MixDetailView(mix: $0) }
-            .auraSettledNavigationDestination(for: HomeRoute.self) { route in
-                switch route {
-                case .albumList(let title, let listType):
-                    AlbumsFullListView(title: title, listType: listType)
-                case .starredSongs:
-                    SongsListView(title: "Favorite Songs", fetchType: .starred)
-                case .recentlyPlayedSongs:
-                    RecentlyPlayedSongsView()
-                case .recentlyAddedSongs:
-                    SongsListView(title: "Recently Added", fetchType: .newestSongs)
-                case .favouriteArtists:
-                    ArtistsListView()
-                case .wrapped(let period):
-                    WrappedView(initialPeriod: period)
-                }
-            }
+            .auraSettledNavigationDestination(for: HomeRoute.self) { homeDestination($0) }
             .sheet(isPresented: Binding(
                 get: { player.isShowingQueue && !player.isShowingNowPlaying },
                 set: { player.isShowingQueue = $0 }
@@ -392,7 +396,7 @@ struct HomeView: View {
     // MARK: - Retrospective ("Wrapped") entry
 
     private func retrospectiveCard(period: WrappedPeriod) -> some View {
-        auraNavigationLink(value: HomeRoute.wrapped(period)) {
+        auraNavigationLink(value: HomeRoute.wrapped(period), destination: { homeDestination($0) }) {
             HStack(spacing: 14) {
                 GeneratedCoverView(nature: .retrospective(period.coverLabel), size: 60, cornerRadius: 14)
                 VStack(alignment: .leading, spacing: 3) {
@@ -444,7 +448,7 @@ struct HomeView: View {
             }
             .padding(.horizontal)
 
-            HomeShelfScroll {
+            HomeShelfScroll(fallbackHeight: coverSize) {
                 LazyHStack(spacing: 12) {
                     ForEach(shelf) { mix in
                         if mix.id == Self.nonstopId {
@@ -468,7 +472,7 @@ struct HomeView: View {
                         } else {
                         // The cover already prints the mix's name, so no caption beneath it:
                         // the shelf reads as a row of covers, not covers plus their labels.
-                        auraNavigationLink(value: mix) {
+                        auraNavigationLink(value: mix, destination: { MixDetailView(mix: $0) }) {
                             EditorialMixCover(mix: mix, size: coverSize, cornerRadius: Self.coverRadius)
                         }
                         .buttonStyle(.plain)
@@ -526,7 +530,7 @@ struct HomeView: View {
                     }
                     .buttonStyle(.plain)
 
-                    HomeShelfScroll {
+                    HomeShelfScroll(fallbackHeight: coverCardHeight) {
                         LazyHStack(spacing: 12) {
                             ForEach(Array(player.upNextSongs.prefix(15).enumerated()), id: \.element.id) { index, song in
                                 Button {
@@ -545,6 +549,7 @@ struct HomeView: View {
                                             .lineLimit(1)
                                     }
                                     .frame(width: coverSize)
+                                    .auraLegacyShelfCard()
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
@@ -587,12 +592,12 @@ struct HomeView: View {
         case .favoriteSongs:
             if !starredSongs.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    auraNavigationLink(value: HomeRoute.starredSongs) {
+                    auraNavigationLink(value: HomeRoute.starredSongs, destination: { homeDestination($0) }) {
                         sectionHeader("Favorite Songs")
                     }
                     .buttonStyle(.plain)
 
-                    HomeShelfScroll {
+                    HomeShelfScroll(fallbackHeight: songCardHeight) {
                         LazyHStack(spacing: 0) {
                             ForEach(Array(starredSongs.prefix(50).enumerated()), id: \.element.id) { index, song in
                                 songCard(song)
@@ -610,11 +615,11 @@ struct HomeView: View {
         case .favoriteArtists:
             if !starredArtists.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    auraNavigationLink(value: HomeRoute.favouriteArtists) {
+                    auraNavigationLink(value: HomeRoute.favouriteArtists, destination: { homeDestination($0) }) {
                         sectionHeader("Favorite Artists")
                     }
                     .buttonStyle(.plain)
-                    HomeShelfScroll {
+                    HomeShelfScroll(fallbackHeight: artistCardHeight) {
                         LazyHStack(spacing: 16) {
                             ForEach(Array(starredArtists.enumerated()), id: \.element.id) { index, artist in
                                 ArtistCardView(artist: artist, size: artistCircle)
@@ -639,11 +644,12 @@ struct HomeView: View {
             // open the album grid, where covers are the point.
             auraNavigationLink(value: listType == "newest"
                            ? HomeRoute.recentlyAddedSongs
-                           : HomeRoute.albumList(title: title, listType: listType)) {
+                           : HomeRoute.albumList(title: title, listType: listType),
+                           destination: { homeDestination($0) }) {
                 sectionHeader(title)
             }
             .buttonStyle(.plain)
-            HomeShelfScroll {
+            HomeShelfScroll(fallbackHeight: coverCardHeight) {
                 LazyHStack(spacing: 12) {
                     ForEach(Array(albums.enumerated()), id: \.element.id) { index, album in
                         AlbumCardView(album: album, size: coverSize)
@@ -654,23 +660,27 @@ struct HomeView: View {
                     }
                 }.padding(.horizontal, 16)
             }
-            .frame(height: albumRowHeight)
         }
     }
 
-    /// Height for album row: card image + text labels + spacing
-    private var albumRowHeight: CGFloat {
-        coverSize + 36  // image + two text lines
+    /// The width the rows lay out in. iOS 17+ uses real scroll content margins, so the
+    /// measured frame still includes the side room and we take it out here. Below that,
+    /// `padRoom()` already insets the frame with a safe-area inset, so subtracting again
+    /// would shrink the artist circles a second time.
+    private var contentWidth: CGFloat {
+        if #available(iOS 17.0, *) { return layoutWidth - 2 * Pad.side }
+        return layoutWidth
     }
-
-    /// The width the rows lay out in: the screen's, less the side room an iPad adds to the
-    /// scroll content. Measured on the whole scroll view, the rows' height came from a wider
-    /// width than their cards, one cover fewer, so each row cut the top off its covers.
-    private var contentWidth: CGFloat { layoutWidth - 2 * Pad.side }
 
     /// One square for every cover on Home — mixes, Up Next and the album rows — about two
     /// and a half to a phone's width, so the shelves line up and the next cover peeks in.
     private var coverSize: CGFloat { 150 * Pad.scale }
+    /// Cover plus the two caption lines beneath it, used only by iOS 15's explicit shelf frames.
+    private var coverCardHeight: CGFloat { coverSize + 36 }
+    /// A circular artist card is a cover, an 8 pt gap and one caption line on iOS 15.
+    private var artistCardHeight: CGFloat { artistCircle + 28 }
+    /// A song card is its 50 pt square plus the row's trailing room on iOS 15.
+    private var songCardHeight: CGFloat { 66 * Pad.scale }
     static let coverRadius: CGFloat = 12
 
     private func sectionHeader(_ title: String) -> some View {
@@ -699,6 +709,7 @@ struct HomeView: View {
                 }
             }
             .frame(width: 220 * Pad.scale, alignment: .leading)
+            .auraLegacyShelfCard()
             .padding(.trailing, 12)
         }
         .buttonStyle(.plain)
@@ -710,7 +721,7 @@ struct HomeView: View {
     private var recentlyPlayedSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                auraNavigationLink(value: HomeRoute.recentlyPlayedSongs) {
+                auraNavigationLink(value: HomeRoute.recentlyPlayedSongs, destination: { homeDestination($0) }) {
                     sectionHeader("Recently Played")
                 }
                 .buttonStyle(.plain)
@@ -728,7 +739,7 @@ struct HomeView: View {
             }
 
             if recentSongsShowGrid {
-                HomeShelfScroll {
+                HomeShelfScroll(fallbackHeight: songCardHeight) {
                     LazyHStack(spacing: 0) {
                         ForEach(Array(recentSongs.prefix(30).enumerated()), id: \.element.id) { index, song in
                             songCard(song, fromQueue: recentSongs, index: index, source: .recentlyPlayed)
@@ -738,23 +749,39 @@ struct HomeView: View {
             } else {
                 let songsToShow = Array(recentSongs.prefix(8))
                 let rowHeight = 50 + appSettings.listDensity.verticalPadding * 2 + 2
-                List {
-                    ForEach(Array(songsToShow.enumerated()), id: \.element.id) { index, song in
-                        SongRowView(song: song) {
-                            player.playSong(song, fromQueue: recentSongs, startIndex: index, source: .recentlyPlayed)
+                if #available(iOS 16.0, *) {
+                    List {
+                        ForEach(Array(songsToShow.enumerated()), id: \.element.id) { index, song in
+                            SongRowView(song: song) {
+                                player.playSong(song, fromQueue: recentSongs, startIndex: index, source: .recentlyPlayed)
+                            }
+                            .listRowInsets(EdgeInsets(
+                                top: appSettings.listDensity.verticalPadding,
+                                leading: 16,
+                                bottom: appSettings.listDensity.verticalPadding,
+                                trailing: 16
+                            ))
                         }
-                        .listRowInsets(EdgeInsets(
-                            top: appSettings.listDensity.verticalPadding,
-                            leading: 16,
-                            bottom: appSettings.listDensity.verticalPadding,
-                            trailing: 16
-                        ))
+                    }
+                    .listStyle(.plain)
+                    .auraScrollContentBackgroundHidden()
+                    .auraScrollDisabled(true)
+                    .frame(height: CGFloat(songsToShow.count) * rowHeight)
+                } else {
+                    // iOS 15's `scrollDisabled` is a no-op, so this nested List keeps its own
+                    // scroll view and swipe recognizers. At the foot of Home they chain with
+                    // the outer scroll and can freeze it. Plain rows stay in the same stack.
+                    VStack(spacing: 0) {
+                        ForEach(Array(songsToShow.enumerated()), id: \.element.id) { index, song in
+                            SongRowView(song: song, disableSwipeActions: true) {
+                                player.playSong(song, fromQueue: recentSongs, startIndex: index, source: .recentlyPlayed)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, appSettings.listDensity.verticalPadding)
+                            .frame(minHeight: rowHeight, alignment: .leading)
+                        }
                     }
                 }
-                .listStyle(.plain)
-                .auraScrollContentBackgroundHidden()
-                .auraScrollDisabled(true)
-                .frame(height: CGFloat(songsToShow.count) * rowHeight)
             }
         }
         .transition(.opacity.combined(with: .move(edge: .bottom)))
@@ -788,7 +815,7 @@ struct HomeView: View {
             // Inside a horizontal ScrollView like the real "Made For You" row. As a bare
             // HStack its 3×176 + gaps = 560pt intrinsic width forced the whole VStack —
             // page title included — wider than the screen, shifting everything left.
-            HomeShelfScroll {
+            HomeShelfScroll(fallbackHeight: coverSize) {
                 HStack(spacing: 12) {
                     // As many as a wide screen shows; the scroll view clips the rest.
                     ForEach(0..<8, id: \.self) { _ in
@@ -1004,16 +1031,49 @@ extension Notification.Name {
 /// tapped again, as the page itself goes back to the top.
 private struct HomeShelfScroll<Content: View>: View {
     @ViewBuilder let content: Content
+    /// iOS 15 does not give a nested horizontal ScrollView a reliable height from its lazy
+    /// rows; it clips captions below the cover square. Newer systems keep intrinsic sizing.
+    let fallbackHeight: CGFloat?
+
+    init(fallbackHeight: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+        self.fallbackHeight = fallbackHeight
+        self.content = content()
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                Color.clear.frame(width: 0).id("shelf-start")
-                content
+                HStack(spacing: 0) {
+                    Color.clear.frame(width: 0, height: 0).id("shelf-start")
+                    content
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .homeTabReselected)) { _ in
                 auraAnimateSpring(duration: 0.3) { proxy.scrollTo("shelf-start", anchor: .leading) }
             }
+        }
+        // The parent VStack lays out the reader, not the ScrollView inside it. On iOS 15 a
+        // frame on the inner scroll view left the shelf's own footprint too short, so the
+        // captions were clipped while the next section still started early.
+        .modifier(LegacyShelfHeight(height: fallbackHeight))
+    }
+}
+
+private struct LegacyShelfHeight: ViewModifier {
+    let height: CGFloat?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content
+        } else if let height {
+            // A fixed height clips a card whose captions need more room at a larger text
+            // size. A minimum keeps the old shelf geometry but lets the row grow instead.
+            // No fixedSize here: asking a nested scroll view for its ideal height can feed
+            // back into the outer scroll view and freeze iOS 15 while scrolling.
+            content.frame(minHeight: height)
+        } else {
+            content
         }
     }
 }

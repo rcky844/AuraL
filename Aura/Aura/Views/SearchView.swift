@@ -360,15 +360,27 @@ struct SearchResultsContainer: View {
             } label: { recentEntryLabel(entry) }
             .buttonStyle(.plain)
         case .artist(let artist):
-            Button { history.arm(entry); navPath.append(artist) } label: { recentEntryLabel(entry) }.buttonStyle(.plain)
+            auraNavigationLink(value: artist,
+                               destination: { ArtistDetailView(artistId: $0.id, artistName: $0.name, coverArt: $0.coverArt) },
+                               onTap: { history.arm(entry) }) { recentEntryLabel(entry) }
+                .buttonStyle(.plain)
         case .album(let album):
-            Button { history.arm(entry); navPath.append(album) } label: { recentEntryLabel(entry) }.buttonStyle(.plain)
+            auraNavigationLink(value: album,
+                               destination: { AlbumDetailView(albumId: $0.id) },
+                               onTap: { history.arm(entry) }) { recentEntryLabel(entry) }
+                .buttonStyle(.plain)
         case .playlist(let playlist):
-            Button { history.arm(entry); navPath.append(playlist) } label: { recentEntryLabel(entry) }.buttonStyle(.plain)
+            auraNavigationLink(value: playlist,
+                               destination: { PlaylistDetailView(playlistId: $0.id) },
+                               onTap: { history.arm(entry) }) { recentEntryLabel(entry) }
+                .buttonStyle(.plain)
         case .mix(let mix):
             // Today's mix of that id when there is one; the saved copy once it's gone.
             let current = MixGenerator.shared.mixes.first { $0.id == mix.id } ?? mix
-            Button { history.arm(.mix(current)); navPath.append(current) } label: { recentEntryLabel(entry) }.buttonStyle(.plain)
+            auraNavigationLink(value: current,
+                               destination: { MixDetailView(mix: $0) },
+                               onTap: { history.arm(.mix(current)) }) { recentEntryLabel(entry) }
+                .buttonStyle(.plain)
         }
     }
 
@@ -445,7 +457,9 @@ struct SearchResultsContainer: View {
             }
 
             ForEach(matchingMixes) { mix in
-                Button { history.arm(.mix(mix)); navPath.append(mix) } label: { mixRow(mix) }
+                auraNavigationLink(value: mix,
+                                   destination: { MixDetailView(mix: $0) },
+                                   onTap: { history.arm(.mix(mix)) }) { mixRow(mix) }
                     .buttonStyle(.plain)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: appSettings.listDensity.verticalPadding + 2, leading: 16,
@@ -525,7 +539,9 @@ struct SearchResultsContainer: View {
                 let visible = isExpanded ? results.artists : Array(results.artists.prefix(collapsedLimit))
                 sectionHeader("Artists", section: "artists", total: results.artists.count)
                 ForEach(visible) { artist in
-                    entityRow(value: artist, coverArt: artist.coverArt, circular: true,
+                    entityRow(value: artist,
+                              destination: { ArtistDetailView(artistId: $0.id, artistName: $0.name, coverArt: $0.coverArt) },
+                              coverArt: artist.coverArt, circular: true,
                               title: artist.name, subtitle: nil) {
                         SearchRanking.shared.recordTap(query: trimmedQuery, resultId: artist.id)
                         // Armed, not recorded: opening an artist is not listening to one.
@@ -546,7 +562,9 @@ struct SearchResultsContainer: View {
                 let visible = isExpanded ? results.albums : Array(results.albums.prefix(collapsedLimit))
                 sectionHeader("Albums", section: "albums", total: results.albums.count)
                 ForEach(visible) { album in
-                    entityRow(value: album, coverArt: album.coverArt, circular: false,
+                    entityRow(value: album,
+                              destination: { AlbumDetailView(albumId: $0.id) },
+                              coverArt: album.coverArt, circular: false,
                               title: album.name, subtitle: album.artist ?? String(localized: "Unknown")) {
                         SearchRanking.shared.recordTap(query: trimmedQuery, resultId: album.id)
                         history.arm(.album(album))
@@ -559,7 +577,9 @@ struct SearchResultsContainer: View {
                 let visible = isExpanded ? results.playlists : Array(results.playlists.prefix(collapsedLimit))
                 sectionHeader("Playlists", section: "playlists", total: results.playlists.count)
                 ForEach(visible) { playlist in
-                    entityRow(value: playlist, coverArt: playlist.coverArt, circular: false,
+                    entityRow(value: playlist,
+                              destination: { PlaylistDetailView(playlistId: $0.id) },
+                              coverArt: playlist.coverArt, circular: false,
                               title: playlist.name, subtitle: playlist.songCount.map { String(localized: "\($0) songs") }) {
                         SearchRanking.shared.recordTap(query: trimmedQuery, resultId: playlist.id)
                         history.arm(.playlist(playlist))
@@ -573,12 +593,13 @@ struct SearchResultsContainer: View {
 
     // MARK: Row builders
 
-    private func entityRow<V: Hashable>(value: V, coverArt: String?, circular: Bool,
-                                        title: String, subtitle: String?, onTap: @escaping () -> Void) -> some View {
-        Button {
-            onTap()
-            navPath.append(value)
-        } label: {
+    private func entityRow<V: Hashable, Destination: View>(
+        value: V,
+        @ViewBuilder destination: @escaping (V) -> Destination,
+        coverArt: String?, circular: Bool,
+        title: String, subtitle: String?, onTap: @escaping () -> Void
+    ) -> some View {
+        auraNavigationLink(value: value, destination: destination, onTap: onTap) {
             HStack(spacing: 12) {
                 CoverArtImage(coverArt: coverArt, size: 44 * Pad.scale, cornerRadius: circular ? 22 * Pad.scale : 6)
                 VStack(alignment: .leading, spacing: 2) {

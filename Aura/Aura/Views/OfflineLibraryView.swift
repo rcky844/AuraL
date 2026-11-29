@@ -103,7 +103,7 @@ struct OfflineLibraryView: View {
                     .clearRow()
                 ForEach(categories) { category in
                     if let route = Self.route(for: category) {
-                        auraNavigationLink(value: route) {
+                        auraNavigationLink(value: route, destination: { OfflineRouteView(route: $0) }) {
                             Label {
                                 Text(LocalizedStringKey(category.rawValue)).foregroundStyle(.primary)
                             } icon: {
@@ -282,7 +282,7 @@ struct OfflineArtistsPage: View {
     var body: some View {
         List {
             ForEach(library.artists) { artist in
-                auraNavigationLink(value: OfflineRoute.artist(artist.id)) {
+                auraNavigationLink(value: OfflineRoute.artist(artist.id), destination: { OfflineRouteView(route: $0) }) {
                     OfflineRow(title: artist.name,
                                detail: OfflineLibraryView.count(artist.albumCount, "album") + " · "
                                    + OfflineLibraryView.count(artist.songs.count, "song")) {
@@ -311,7 +311,7 @@ struct OfflineGenresPage: View {
     var body: some View {
         List {
             ForEach(library.genres, id: \.name) { genre in
-                auraNavigationLink(value: OfflineRoute.songs(.genre(genre.name))) {
+                auraNavigationLink(value: OfflineRoute.songs(.genre(genre.name)), destination: { OfflineRouteView(route: $0) }) {
                     HStack {
                         Text(genre.name)
                         Spacer()
@@ -464,7 +464,7 @@ struct OfflineAlbumCard: View {
     @EnvironmentObject private var player: AudioPlayer
 
     var body: some View {
-        auraNavigationLink(value: OfflineRoute.album(album.id)) {
+        auraNavigationLink(value: OfflineRoute.album(album.id), destination: { OfflineRouteView(route: $0) }) {
             VStack(alignment: .leading, spacing: 4) {
                 CoverArtImage(coverArt: album.coverArt, size: size, cornerRadius: 10,
                               placeholderName: album.name, placeholderKind: .album)
