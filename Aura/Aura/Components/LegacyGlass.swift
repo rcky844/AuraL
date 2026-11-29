@@ -228,7 +228,9 @@ extension View {
         perform: @escaping (Value, Value) -> Void
     ) -> some View {
         if #available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *) {
-            onChange(of: value, initial: initial, perform: perform)
+            onChange(of: value, initial: initial) { oldValue, newValue in
+                perform(oldValue, newValue)
+            }
         } else {
             AuraLegacyOnChange(value: value, initial: initial, perform: perform, content: self)
         }
@@ -271,6 +273,52 @@ extension View {
             #endif
         }
     }
+
+    /// `AnyShape` starts on iOS 16; spell the two shapes out below that.
+    @ViewBuilder
+    func auraClipShape(circle: Bool, cornerRadius: CGFloat) -> some View {
+        if circle {
+            clipShape(Circle())
+        } else {
+            clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        }
+    }
+
+    /// Multiline `TextField(axis:)` and ranged `lineLimit` start on iOS 16.
+    @ViewBuilder
+    func auraMultilineTextField(
+        _ title: LocalizedStringKey,
+        text: Binding<String>,
+        maxLines: Int
+    ) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            TextField(title, text: text, axis: .vertical)
+                .lineLimit(1...maxLines)
+        } else {
+            TextField(title, text: text)
+                .lineLimit(maxLines)
+        }
+    }
+
+    /// `View.fontWeight` starts on iOS 16; set the body font's weight below that.
+    @ViewBuilder
+    func auraFontWeight(_ weight: Font.Weight) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            fontWeight(weight)
+        } else {
+            font(.body.weight(weight))
+        }
+    }
+
+    /// `View.tracking` starts on iOS 16; older systems keep the system spacing.
+    @ViewBuilder
+    func auraTracking(_ points: CGFloat) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            tracking(points)
+        } else {
+            self
+        }
+    }
 }
 
 private struct AuraLegacyOnChange<Value: Equatable, Content: View>: View {
@@ -307,6 +355,26 @@ extension Task where Success == Never, Failure == Never {
 
     static func auraSleep(milliseconds: Double) async throws {
         try await sleep(nanoseconds: UInt64(max(0, milliseconds) * 1_000_000))
+    }
+}
+
+/// The animation completion callback starts on iOS 17. Older systems run the changes and
+/// call the completion as soon as the transaction is installed.
+func auraWithAnimation<Result>(
+    _ animation: Animation? = .default,
+    _ changes: () throws -> Result,
+    completion: @escaping () -> Void
+) rethrows -> Result {
+    if #available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *) {
+        return try withAnimation(animation) {
+            try changes()
+        } completion: {
+            completion()
+        }
+    } else {
+        let result = try withAnimation(animation, changes)
+        completion()
+        return result
     }
 }
 
@@ -350,7 +418,7 @@ func auraContentUnavailable<Label: View>(@ViewBuilder label: () -> Label) -> som
 }
 
 @ViewBuilder
-func auraContentUnavailable(title: String, systemImage: String, description: Text? = nil) -> some View {
+func auraContentUnavailable(_ title: LocalizedStringKey, systemImage: String, description: Text? = nil) -> some View {
     auraContentUnavailable {
         Label(title, systemImage: systemImage)
             .font(.title2)
@@ -599,6 +667,48 @@ extension View {
     func auraButtonRepeatBehavior() -> some View {
         if #available(iOS 17.0, *) {
             buttonRepeatBehavior(.enabled)
+        } else {
+            self
+        }
+    }
+
+    /// `.circle` button border shape needs iOS 17; iOS 16 takes the capsule.
+    @ViewBuilder
+    func auraCircleButtonBorderShape() -> some View {
+        if #available(iOS 17.0, *) {
+            buttonBorderShape(.circle)
+        } else if #available(iOS 16.0, *) {
+            buttonBorderShape(.capsule)
+        } else {
+            self
+        }
+    }
+
+    /// Palette control-group style starts on iOS 17.
+    @ViewBuilder
+    func auraPaletteControlGroup() -> some View {
+        if #available(iOS 17.0, *) {
+            controlGroupStyle(.palette)
+        } else {
+            self
+        }
+    }
+
+    /// The compact-menu control-group style starts on iOS 16.4.
+    @ViewBuilder
+    func auraCompactMenuControlGroup() -> some View {
+        if #available(iOS 16.4, *) {
+            controlGroupStyle(.compactMenu)
+        } else {
+            self
+        }
+    }
+
+    /// The separator alignment guide starts on iOS 16.
+    @ViewBuilder
+    func auraListRowSeparatorLeading() -> some View {
+        if #available(iOS 16.0, *) {
+            alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         } else {
             self
         }
@@ -960,7 +1070,7 @@ private final class AuraNavRegistry {
     }
 
     func view(for value: AnyHashable) -> AnyView? {
-        builders[ObjectIdentifier(type(of: value.base))](value)
+        builders[ObjectIdentifier(type(of: value.base))]?(value)
     }
 }
 
@@ -1125,7 +1235,7 @@ extension View {
                 self
             }
         }
-        .modifier(AuraNavDestinationRegistrar(for: data, destination: destination))
+        .modifier(AuraNavDestinationRegistrar(type: data, destination: destination))
     }
 
     /// Value links push through the path on iOS 16+ and through a registered destination
@@ -1157,6 +1267,11 @@ extension View {
 struct AuraRegexMatch {
     let range: Range<String.Index>
     private let captures: [Substring]
+
+    init(range: Range<String.Index>, captures: [Substring]) {
+        self.range = range
+        self.captures = captures
+    }
 
     subscript(index: Int) -> Substring {
         captures[index]
@@ -1348,11 +1463,14 @@ func auraAssumeIsolated<T>(_ body: @escaping @MainActor () -> T) -> T {
     if #available(iOS 17.0, *) {
         return MainActor.assumeIsolated(body)
     }
+    // `MainActor.assumeIsolated` is iOS 17+. Both invocations below are on the main queue,
+    // so erase the compile-time actor annotation for the synchronous hop.
+    let mainBody = unsafeBitCast(body, to: (@Sendable () -> T).self)
     if Thread.isMainThread {
-        return body()
+        return mainBody()
     }
     var result: T!
-    DispatchQueue.main.sync { result = body() }
+    DispatchQueue.main.sync { result = mainBody() }
     return result
 }
 
