@@ -67,8 +67,14 @@ final class BottomChrome: ObservableObject {
 /// Covers, circles and grid cells on an iPad: the phone's sizes, a third larger.
 enum Pad {
     static let scale: CGFloat = BottomChrome.isPad ? 1.3 : 1
-    /// A tab title's room above and below: on an iPad it clears the tab bar floating at the top.
-    static let titleTop: CGFloat = BottomChrome.isPad ? 64 : 4
+    /// A tab title's room above and below: only iPadOS 18+ floats the tab bar at the top.
+    /// Older iPads keep their tabs at the bottom, so the extra clearance only adds a blank
+    /// band above the first gallery.
+    static var titleTop: CGFloat {
+        guard BottomChrome.isPad else { return 4 }
+        if #available(iOS 18.0, *) { return 64 }
+        return 4
+    }
     static let titleBottom: CGFloat = BottomChrome.isPad ? 24 : 8
     /// A tab title's size: on an iPad it holds its own in the room around it.
     static let titleSize: CGFloat = BottomChrome.isPad ? 54 : 40
@@ -85,8 +91,23 @@ extension View {
     @ViewBuilder
     func padRoom() -> some View {
         if BottomChrome.isPad {
-            auraContentMargins(.horizontal, Pad.side)
-                .labelStyle(RoomyLabelStyle())
+            Group {
+                if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+                    auraContentMargins(.horizontal, Pad.side)
+                } else {
+                    // Below iOS 17 `auraContentMargins` becomes real padding, which shrinks
+                    // the tab root and leaves black gutters around its background. A clear
+                    // safe-area inset still keeps rows off the edges but lets the canvas
+                    // ignore the safe area and reach the screen's sides.
+                    safeAreaInset(edge: .leading, spacing: 0) {
+                        Color.clear.frame(width: Pad.side).allowsHitTesting(false)
+                    }
+                    .safeAreaInset(edge: .trailing, spacing: 0) {
+                        Color.clear.frame(width: Pad.side).allowsHitTesting(false)
+                    }
+                }
+            }
+            .labelStyle(RoomyLabelStyle())
         } else {
             self
         }
@@ -247,7 +268,16 @@ struct TabRootGlow: View {
 
     /// Behind the title, the search field and the first rows, and faded out well before the
     /// middle of the screen: about the depth of a playlist page's tint.
-    static let height: CGFloat = 420
+    /// iOS 15's flat gradient has no mesh transparency behind it, so an iPad needs a taller
+    /// field to dissolve over the same share of its bigger canvas.
+    static var height: CGFloat {
+        #if os(iOS)
+        if #available(iOS 18.0, *) { return 420 }
+        return UIDevice.current.userInterfaceIdiom == .pad ? 620 : 420
+        #else
+        return 420
+        #endif
+    }
     /// Thirty frames a second. The motion is measured in seconds, so sixty would spend power
     /// on a difference nobody can see.
     private static let frameInterval = 1.0 / 30
@@ -309,6 +339,8 @@ struct TabRootCanvas: ViewModifier {
                     TabRootGlow(scrolled: scrolled)
                     if grid { WorkshopGrid() }
                 }
+                // `padRoom` now uses a safe-area inset below iOS 17, so the scroll content
+                // keeps its iPad margin while this canvas reaches the screen's edges.
                 .ignoresSafeArea()
             }
     }

@@ -52,7 +52,14 @@ struct GlowField: View {
         if #available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *) {
             MeshGradient(width: 3, height: 3, points: points, colors: colors)
         } else {
-            LinearGradient(colors: [colors[0], colors[1], colors[2]],
+            // The mesh's bottom row is fully transparent. A plain three-colour gradient kept
+            // those opaque top colours all the way down and ended in a visible rectangle.
+            let stops = [
+                Gradient.Stop(color: colors[0], location: 0),
+                Gradient.Stop(color: colors[1], location: 0.42),
+                Gradient.Stop(color: colors[2].opacity(0), location: 1),
+            ]
+            LinearGradient(gradient: Gradient(stops: stops),
                            startPoint: .top, endPoint: .bottom)
         }
     }

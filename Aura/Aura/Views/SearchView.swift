@@ -133,7 +133,14 @@ struct SearchResultsContainer: View {
         // A single List keeps the scroll view (and the field's focus) alive.
         ScrollViewReader { proxy in
         List {
-            Color.clear.frame(height: 0).id("search-top")
+            // iOS 15's plain List still gives this zero-height anchor a default opaque
+            // cell. Its insets land exactly under the search field, so clear the row
+            // chrome there rather than leaving a black strip above the filters.
+            if #available(iOS 16.0, *) {
+                Color.clear.frame(height: 0).id("search-top")
+            } else {
+                Color.clear.frame(height: 0).id("search-top").clearRow()
+            }
             operatorChips
             if trimmedQuery.isEmpty {
                 recentsRows
