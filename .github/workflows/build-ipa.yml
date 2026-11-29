@@ -16,10 +16,15 @@ on:
         options:
           - Release
           - Debug
+      legacy_build:
+        description: 'Build on macOS 26'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.legacy_build && 'macos-26' || 'macos-latest' }}
 
     steps:
       - name: Checkout repository
@@ -32,6 +37,11 @@ jobs:
 
       - name: Build Unsigned App
         run: |
+          EXTRA_FLAGS=""
+          if [ "${{ inputs.legacy_build }}" == "true" ]; then
+            EXTRA_FLAGS="IPHONEOS_DEPLOYMENT_TARGET=13.0"
+          fi
+
           xcodebuild build \
             -project Aura/Aura.xcodeproj \
             -scheme Aura \
@@ -40,7 +50,8 @@ jobs:
             -derivedDataPath $RUNNER_TEMP/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" \
+            $EXTRA_FLAGS
 
       - name: Embed Entitlements (Ad-Hoc Sign)
         run: |
