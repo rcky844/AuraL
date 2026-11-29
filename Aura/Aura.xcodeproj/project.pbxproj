@@ -285,6 +285,9 @@
 		E10000010000000000000110 /* LegacyGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000020000000000000110 /* LegacyGlass.swift */; };
 		E10000010000000000000111 /* LegacyGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000020000000000000110 /* LegacyGlass.swift */; };
 		E10000010000000000000112 /* LegacyGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000020000000000000110 /* LegacyGlass.swift */; };
+		E10000010000000000000113 /* IOS13Compatibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000020000000000000113 /* IOS13Compatibility.swift */; };
+		E10000010000000000000114 /* IOS13Compatibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000020000000000000113 /* IOS13Compatibility.swift */; };
+		E10000010000000000000115 /* IOS13Compatibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000020000000000000113 /* IOS13Compatibility.swift */; };
 		E100000100000000000000D4 /* FolderPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = E100000200000000000000D4 /* FolderPicker.swift */; };
 		E100000100000000000000D5 /* SongInfoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E100000200000000000000D5 /* SongInfoSheet.swift */; };
 		E100000100000000000000D6 /* SongCreditsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E100000200000000000000D6 /* SongCreditsSheet.swift */; };
@@ -587,6 +590,7 @@
 		E100000200000000000000D2 /* BufferedProgressBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BufferedProgressBar.swift; sourceTree = "<group>"; };
 		E100000200000000000000D3 /* TabRootChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabRootChrome.swift; sourceTree = "<group>"; };
 		E10000020000000000000110 /* LegacyGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyGlass.swift; sourceTree = "<group>"; };
+		E10000020000000000000113 /* IOS13Compatibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOS13Compatibility.swift; sourceTree = "<group>"; };
 		E100000200000000000000D4 /* FolderPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderPicker.swift; sourceTree = "<group>"; };
 		E100000200000000000000D5 /* SongInfoSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongInfoSheet.swift; sourceTree = "<group>"; };
 		E100000200000000000000D6 /* SongCreditsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongCreditsSheet.swift; sourceTree = "<group>"; };
@@ -1041,6 +1045,7 @@
 				E100000200000000000000D2 /* BufferedProgressBar.swift */,
 				E100000200000000000000D3 /* TabRootChrome.swift */,
 				E10000020000000000000110 /* LegacyGlass.swift */,
+				E10000020000000000000113 /* IOS13Compatibility.swift */,
 				E100000200000000000000F6 /* MarqueeText.swift */,
 				E100000200000000000000F7 /* BouncingDotsLoader.swift */,
 				E100000200000000000000F4 /* AlphabetIndexBar.swift */,
@@ -1507,6 +1512,7 @@
 				D48CE70A6D38988CAF7AD632 /* FaceFraming.swift in Sources */,
 				C573B249FFAC81277B4ECB13 /* RemoteLink.swift in Sources */,
 				E10000010000000000000111 /* LegacyGlass.swift in Sources */,
+				E10000010000000000000114 /* IOS13Compatibility.swift in Sources */,
 				37288D1A997E73BE6647E98D /* AuraURL.swift in Sources */,
 				F4DFCA6D8B67546CD1643706 /* AuraTVApp.swift in Sources */,
 				9DE232355A6E8D71B5E26918 /* TVShims.swift in Sources */,
@@ -1606,6 +1612,7 @@
 				A0C5E1D20000000000000001 /* LyricsSyncView.swift in Sources */,
 				A0C5E1D20000000000000002 /* BufferedProgressBar.swift in Sources */,
 				E10000010000000000000112 /* LegacyGlass.swift in Sources */,
+				E10000010000000000000115 /* IOS13Compatibility.swift in Sources */,
 				A0C5E1D20000000000000003 /* SongInfoSheet.swift in Sources */,
 				C1C5793381313E62BF02811A /* PlaylistCovers.swift in Sources */,
 				E6D21EF991F5EA4A588D4CFF /* LocalSearch.swift in Sources */,
@@ -1744,6 +1751,7 @@
 				E100000100000000000000D2 /* BufferedProgressBar.swift in Sources */,
 				E100000100000000000000D3 /* TabRootChrome.swift in Sources */,
 				E10000010000000000000110 /* LegacyGlass.swift in Sources */,
+				E10000010000000000000113 /* IOS13Compatibility.swift in Sources */,
 				E100000100000000000000F6 /* MarqueeText.swift in Sources */,
 				E100000100000000000000F7 /* BouncingDotsLoader.swift in Sources */,
 				E100000100000000000000F4 /* AlphabetIndexBar.swift in Sources */,

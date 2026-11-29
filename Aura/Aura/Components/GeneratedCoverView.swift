@@ -24,7 +24,7 @@ struct GeneratedCoverView: View {
             // Large decorative glyph bleeding off the top-right corner.
             Image(systemName: icon)
                 .font(.system(size: size * 0.62, weight: .semibold))
-                .auraForegroundStyle(.white.opacity(0.22))
+                .auraForegroundColor(.white.opacity(0.22))
                 .rotationEffect(.degrees(-12))
                 .offset(x: size * 0.22, y: -size * 0.20)
                 .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
@@ -42,12 +42,12 @@ struct GeneratedCoverView: View {
                     if let kicker {
                         Text(kicker.uppercased())
                             .font(.system(size: max(size * 0.07, 9), weight: .heavy))
-                            .auraForegroundStyle(.white.opacity(0.7))
+                            .auraForegroundColor(.white.opacity(0.7))
                             .auraTracking(1)
                     }
                     Text(label)
                         .font(.system(size: max(size * 0.13, 14), weight: .bold, design: .rounded))
-                        .auraForegroundStyle(.white)
+                        .auraForegroundColor(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.6)
                 }
@@ -72,10 +72,10 @@ struct GeneratedCoverView: View {
 
     private var kicker: String? {
         switch nature {
-        case .genre: return String(localized: "Genre Mix")
-        case .daypart: return String(localized: "For Right Now")
-        case .mood: return String(localized: "Mood")
-        case .retrospective: return String(localized: "Your Wrapped")
+        case .genre: return auraLocalized("Genre Mix")
+        case .daypart: return auraLocalized("For Right Now")
+        case .mood: return auraLocalized("Mood")
+        case .retrospective: return auraLocalized("Your Wrapped")
         }
     }
 
@@ -140,10 +140,10 @@ struct GeneratedCoverView: View {
 
     private static func daypartTitle(_ d: String) -> String {
         switch d {
-        case "morning": return String(localized: "Morning Mix")
-        case "afternoon": return String(localized: "Afternoon Mix")
-        case "evening": return String(localized: "Evening Mix")
-        default: return String(localized: "Late Night Mix")
+        case "morning": return auraLocalized("Morning Mix")
+        case "afternoon": return auraLocalized("Afternoon Mix")
+        case "evening": return auraLocalized("Evening Mix")
+        default: return auraLocalized("Late Night Mix")
         }
     }
 
@@ -173,10 +173,10 @@ struct GeneratedCoverView: View {
 
     private static func moodTitle(_ m: String) -> String {
         switch m {
-        case "chill": return String(localized: "Chill Mix")
-        case "focus": return String(localized: "Focus Mix")
-        case "feel_good": return String(localized: "Feel Good Mix")
-        default: return String(localized: "Energy Mix")
+        case "chill": return auraLocalized("Chill Mix")
+        case "focus": return auraLocalized("Focus Mix")
+        case "feel_good": return auraLocalized("Feel Good Mix")
+        default: return auraLocalized("Energy Mix")
         }
     }
 
@@ -237,7 +237,7 @@ struct PlaceholderCoverView: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             Image(systemName: glyph)
                 .font(.system(size: size * 0.34, weight: .semibold))
-                .auraForegroundStyle(.white.opacity(0.85))
+                .auraForegroundColor(.white.opacity(0.85))
                 .shadow(color: .black.opacity(0.18), radius: max(1, size * 0.02), y: 1)
         }
         .frame(width: size, height: size)
@@ -282,10 +282,10 @@ struct PlaylistCoverView: View {
                 .fill(LinearGradient(colors: [accentColor, accentColor.opacity(0.7)],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
                 .frame(width: size, height: size)
-                .overlay {
+                .auraOverlay {
                     Image(systemName: "heart.fill")
                         .font(.system(size: size * 0.38))
-                        .auraForegroundStyle(.white)
+                        .auraForegroundColor(.white)
                 }
         } else if let period = WrappedCovers.period(for: playlistId) {
             GeneratedCoverView(nature: .retrospective(period.coverLabel),
@@ -302,7 +302,7 @@ extension Playlist {
     /// Favorite Songs drawn as a playlist, to lead the Playlists tab; it opens the stars.
     static let favoritesId = "aura.favorites"
     static var favorites: Playlist {
-        Playlist(id: favoritesId, name: String(localized: "Favorite Songs"), songCount: nil, duration: nil,
+        Playlist(id: favoritesId, name: auraLocalized("Favorite Songs"), songCount: nil, duration: nil,
                  coverArt: nil, owner: nil, created: nil, changed: nil, comment: nil, public: nil)
     }
 }

@@ -18,11 +18,11 @@ struct MissingSongsSection: View {
         if !missing.isEmpty {
             HStack(alignment: .firstTextBaseline) {
                 Text("Missing")
-                    .font(.title2.bold())
+                    .font(.auraTitle2.bold())
                 Spacer(minLength: 12)
                 getAllButton
             }
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 4, trailing: 16))
 
@@ -48,25 +48,25 @@ struct MissingSongsSection: View {
                 Text(title(of: fetch))
             }
                 .font(.subheadline.weight(.semibold))
-                .auraForegroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(accentColor))
+                .auraForegroundColor(failed ? Color.orange : accentColor)
                 .lineLimit(1)
         }
-        .buttonStyle(.borderless)
+        .auraButtonStyle(.borderless)
         .disabled(fetch?.isActive ?? false)
     }
 
     private func title(of fetch: ReleaseFetch?) -> String {
         if let fetch, fetch.isActive {
             guard fetch.stage == .downloading, fetch.progress > 0 else { return fetch.headline }
-            return "\(fetch.headline) · \(fetch.progress.formatted(.percent.precision(.fractionLength(0))))"
+            return "\(fetch.headline) · \(fetch.progress.auraFormattedPercent())"
         }
-        if fetch?.stage == .failed { return String(localized: "Try Again") }
-        return missing.count == 1 ? String(localized: "Get It") : String(localized: "Get All")
+        if fetch?.stage == .failed { return auraLocalized("Try Again") }
+        return missing.count == 1 ? auraLocalized("Get It") : auraLocalized("Get All")
     }
 
     private func play(_ track: DeezerTrack) {
         guard let preview = track.previewSong(of: release) else {
-            ToastManager.shared.show(String(localized: "No preview for this song"), icon: "speaker.slash")
+            ToastManager.shared.show(auraLocalized("No preview for this song"), icon: "speaker.slash")
             return
         }
         player.playSong(preview, fromQueue: [preview], startIndex: 0, source: .album(id: album.id, name: album.name))
@@ -93,27 +93,27 @@ private struct MissingSongRow: View {
         HStack(spacing: 12) {
             HStack(spacing: 12) {
                 Text(track.track_position.map(String.init) ?? "")
-                    .font(.subheadline).auraForegroundStyle(.secondary).frame(width: 24)
+                    .font(.subheadline).auraForegroundColor(.secondary).frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.title)
                         .font(.subheadline.weight(.medium))
-                        .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                        .auraForegroundColor(isCurrent ? accentColor : Color.primary)
                         .lineLimit(1)
                     Text(track.artist?.name ?? release.artist.name)
                         .font(.caption)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                Text(length).font(.caption).auraForegroundStyle(.secondary)
+                Text(length).font(.caption).auraForegroundColor(.secondary)
             }
             .opacity(isCurrent ? 1 : 0.45)
             .contentShape(Rectangle())
             .onTapGesture(perform: play)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(track.title), missing, \(length)")
-            .accessibilityHint("Plays its preview")
-            .accessibilityAddTraits(.isButton)
+            .auraAccessibilityElement(.combine)
+            .auraAccessibilityLabel("\(track.title), missing, \(length)")
+            .auraAccessibilityHint("Plays its preview")
+            .auraAccessibilityAddTraits(.isButton)
 
             SongGetControl(release: release, track: SoulseekPick.Track(track))
                 .frame(width: 32)

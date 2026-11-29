@@ -24,15 +24,15 @@ struct SearchView: View {
         AuraNavigationStack(path: $path) {
             SearchResultsContainer(query: $query, navPath: $path)
                 // Results scroll UNDER the status bar; reserve room for title + search field.
-                .auraIgnoresSafeArea(.container, edges: .top)
+                .auraIgnoresSafeArea(region: .container, edges: .top)
                 .auraContentMargins(.top, TabChrome.contentTop + titleRoom + titleHeight + Pad.titleBottom + searchBarHeight, for: .scrollContent)
                 // Big-left title above the search field, both scrolling away with the rows.
-                .overlay(alignment: .top) {
+                .auraOverlay(alignment: .top) {
                     VStack(spacing: Pad.titleBottom) {
                         Text("search")
                             .auraDisplay(Pad.titleSize)
-                            .dynamicTypeSize(Pad.titleType)
-                            .auraForegroundStyle(.primary)
+                            .auraDynamicTypeSize(isPad: BottomChrome.isPad)
+                            .auraForegroundColor(.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .frame(height: titleHeight)
                             .padding(.horizontal, 16)
@@ -44,7 +44,7 @@ struct SearchView: View {
                     .padding(.top, TabChrome.contentTop + titleRoom)
                     // Once the title has gone, the rows fade into the page as they rise to the
                     // glass field, rather than showing sharp all round it.
-                    .background {
+                    .auraBackground {
                         LinearGradient(stops: [.init(color: .themeBg, location: 0),
                                                .init(color: .themeBg, location: 0.45),
                                                .init(color: .themeBg.opacity(0), location: 1)],
@@ -53,7 +53,7 @@ struct SearchView: View {
                             .allowsHitTesting(false)
                     }
                     .offset(y: headerOffset)
-                    .auraIgnoresSafeArea(.container, edges: .top)
+                    .auraIgnoresSafeArea(region: .container, edges: .top)
                 }
                 .auraOnScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
                     scrollY = y
@@ -131,7 +131,7 @@ struct SearchResultsContainer: View {
         // separate List views on the first keystroke (empty → results); that teardown
         // dropped the search field's keyboard focus, closing the keyboard after one letter.
         // A single List keeps the scroll view (and the field's focus) alive.
-        ScrollViewReader { proxy in
+        AuraScrollViewReader { proxy in
         List {
             // iOS 15's plain List still gives this zero-height anchor a default opaque
             // cell. Its insets land exactly under the search field, so clear the row
@@ -150,7 +150,7 @@ struct SearchResultsContainer: View {
             }
             // Under the recents as under the results: the last row clears the mini player.
             ListEndSpacer()
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
@@ -169,9 +169,9 @@ struct SearchResultsContainer: View {
         // No page colour of its own: the host paints it, with the tab-root glow at its top
         // (`tabRootCanvas`), which an opaque background here would hide.
         .auraTask { SearchIndex.shared.prefetchIfNeeded() }
-        .task(id: query) { await runSearch() }
-        .task(id: query) { await runDeezerSearch() }
-        .task(id: query) { await identifyPastedLink() }
+        .auraTask(id: query) { await runSearch() }
+        .auraTask(id: query) { await runDeezerSearch() }
+        .auraTask(id: query) { await identifyPastedLink() }
         // What turns a look into a listen. An album or artist opened from search sits armed
         // until something from it actually plays.
         .auraOnChange(of: player.playbackSource) { _, source in
@@ -201,11 +201,11 @@ struct SearchResultsContainer: View {
         if let linkTrack, linkTrack.query == query {
             let line = [linkTrack.track.title, linkTrack.track.artist].filter { !$0.isEmpty }.joined(separator: " · ")
             HStack(spacing: 10) {
-                Image(systemName: "link").auraForegroundStyle(.secondary)
+                Image(systemName: "link").auraForegroundColor(.secondary)
                 Text(line)
                     .font(.subheadline.weight(.medium))
                     .lineLimit(2)
-                    .textSelection(.enabled)
+                    .auraTextSelection(.enabled)
                 Spacer(minLength: 8)
                 Button {
                     UIPasteboard.general.string = line
@@ -214,12 +214,12 @@ struct SearchResultsContainer: View {
                     Image(systemName: linkCopied ? "checkmark" : "doc.on.doc")
                         .auraContentTransition(.symbolEffectReplace)
                 }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Copy All")
+                .auraButtonStyle(.borderless)
+                .auraAccessibilityLabel("Copy All")
                 .auraSensoryFeedback(.success, trigger: linkCopied) { _, new in new }
             }
             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         }
     }
@@ -235,7 +235,7 @@ struct SearchResultsContainer: View {
             searchedQuery = ""
             return
         }
-        // Leaving and re-entering the tab re-fires `.task(id:)` with an unchanged query.
+        // Leaving and re-entering the tab re-fires `.auraTask(id:)` with an unchanged query.
         // Re-querying then threw the loader up and rebuilt every row for a result set we
         // already had on screen — the whole page visibly jumped for nothing.
         if q == searchedQuery, !results.isEmpty { return }
@@ -246,7 +246,7 @@ struct SearchResultsContainer: View {
         // Raise the spinner BEFORE the debounce sleep — otherwise the empty query state
         // sits with isSearching == false during those 350ms and the empty-state flashes.
         isSearching = true
-        // `.task(id:)` cancels the previous run on each keystroke → debounce + cancel.
+        // `.auraTask(id:)` cancels the previous run on each keystroke → debounce + cancel.
         // Answered on the phone, a search needs only to wait out a burst of typing.
         try? await Task.auraSleep(milliseconds: LibraryIndex.shared.isReady ? 120 : 350)
         if Task.isCancelled { return }
@@ -301,16 +301,16 @@ struct SearchResultsContainer: View {
                                 .lineLimit(1)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
-                                .background(.white.opacity(0.1), in: Capsule())
+                                .auraBackground(.white.opacity(0.1), in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .auraButtonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)
             }
             .auraScrollIndicatorsHidden()
             .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         }
     }
@@ -323,10 +323,10 @@ struct SearchResultsContainer: View {
                 systemImage: "magnifyingglass",
                 description: Text("Find artists, albums, songs and playlists.")
             )
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         } else {
-            Section {
+            AuraSection {
                 ForEach(history.entries) { entry in
                     recentEntryRow(entry)
                         // A plain List paints unstyled rows pure black, under the canvas.
@@ -334,17 +334,17 @@ struct SearchResultsContainer: View {
                         .listRowInsets(EdgeInsets(top: appSettings.listDensity.verticalPadding + 2,
                                                   leading: 16, bottom: appSettings.listDensity.verticalPadding + 2, trailing: 16))
                         // No full swipe: a tap that drifted sideways was deleting the row.
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) { history.remove(entry) } label: {
+                        .auraSwipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: AuraButtonRole.destructive) { history.remove(entry) } label: {
                                 Image(systemName: "xmark")
                             }
                         }
                 }
             } header: {
                 HStack {
-                    Text("Recently Searched").auraForegroundStyle(.white)
+                    Text("Recently Searched").auraForegroundColor(.white)
                     Spacer()
-                    Button("Clear") { history.clear() }.auraForegroundStyle(.white)
+                    Button("Clear") { history.clear() }.auraForegroundColor(.white)
                 }
             }
         }
@@ -358,29 +358,29 @@ struct SearchResultsContainer: View {
                 // Left where it is: moved to the top under the finger, it looked deleted.
                 player.playSong(song, source: .search(query: ""))
             } label: { recentEntryLabel(entry) }
-            .buttonStyle(.plain)
+            .auraButtonStyle(.plain)
         case .artist(let artist):
             auraNavigationLink(value: artist,
                                destination: { ArtistDetailView(artistId: $0.id, artistName: $0.name, coverArt: $0.coverArt) },
                                onTap: { history.arm(entry) }) { recentEntryLabel(entry) }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
         case .album(let album):
             auraNavigationLink(value: album,
                                destination: { AlbumDetailView(albumId: $0.id) },
                                onTap: { history.arm(entry) }) { recentEntryLabel(entry) }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
         case .playlist(let playlist):
             auraNavigationLink(value: playlist,
                                destination: { PlaylistDetailView(playlistId: $0.id) },
                                onTap: { history.arm(entry) }) { recentEntryLabel(entry) }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
         case .mix(let mix):
             // Today's mix of that id when there is one; the saved copy once it's gone.
             let current = MixGenerator.shared.mixes.first { $0.id == mix.id } ?? mix
             auraNavigationLink(value: current,
                                destination: { MixDetailView(mix: $0) },
                                onTap: { history.arm(.mix(current)) }) { recentEntryLabel(entry) }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
         }
     }
 
@@ -394,15 +394,15 @@ struct SearchResultsContainer: View {
             VStack(alignment: .leading, spacing: 2) {
                 // The playing song in the accent, as in every other song list.
                 Text(entry.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    .auraForegroundStyle(entry.playableSong.map { $0.id == player.currentSong?.id } == true
+                    .auraForegroundColor(entry.playableSong.map { $0.id == player.currentSong?.id } == true
                                      ? accentColor : .primary)
                 if let subtitle = entry.subtitle {
-                    Text(subtitle).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
+                    Text(subtitle).font(.caption).auraForegroundColor(.secondary).lineLimit(1)
                 }
             }
             Spacer()
             Image(systemName: entry.playableSong != nil ? "play.circle" : "chevron.right")
-                .font(.caption).auraForegroundStyle(.tertiary)
+                .font(.caption).auraForegroundColor(Color.auraTertiary)
         }
         .contentShape(Rectangle())
     }
@@ -417,21 +417,21 @@ struct SearchResultsContainer: View {
             // same things, and swapping them for a loader at every key made the page blink.
             SkeletonSongList(count: 6)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
         } else {
             if results.isOffline {
                 HStack(spacing: 6) {
                     Image(systemName: "wifi.slash")
-                        .font(.caption2.weight(.semibold))
+                        .font(.auraCaption2.weight(.semibold))
                     Text("Offline results — downloaded and cached songs only")
                         .font(.caption)
                 }
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(.ultraThinMaterial, in: Capsule())
+                .auraMaterialBackground(AuraMaterial.ultraThin, in: Capsule())
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
             }
@@ -439,16 +439,16 @@ struct SearchResultsContainer: View {
             if let suggestion = results.suggestedCorrection {
                 Button { query = suggestion } label: {
                     HStack(spacing: 4) {
-                        Text("Did you mean:").font(.subheadline).auraForegroundStyle(.secondary)
-                        Text(suggestion).font(.subheadline.bold()).auraForegroundStyle(accentColor)
+                        Text("Did you mean:").font(.subheadline).auraForegroundColor(.secondary)
+                        Text(suggestion).font(.subheadline.bold()).auraForegroundColor(accentColor)
                     }
                     // A List row is ~44pt tall whatever it contains, so zeroing the insets
                     // alone left this single line floating in a tall empty box. Pinning the
                     // height to the text collapses the row to what it actually shows.
                     .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                 }
-                .buttonStyle(.plain)
-                .listRowSeparator(.hidden)
+                .auraButtonStyle(.plain)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 // Every other row states its insets; this one inherited the List defaults —
                 // ~11pt top and bottom and a 20pt leading edge — so it sat in a pocket of dead
@@ -460,7 +460,7 @@ struct SearchResultsContainer: View {
                 auraNavigationLink(value: mix,
                                    destination: { MixDetailView(mix: $0) },
                                    onTap: { history.arm(.mix(mix)) }) { mixRow(mix) }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: appSettings.listDensity.verticalPadding + 2, leading: 16,
                                               bottom: appSettings.listDensity.verticalPadding + 2, trailing: 16))
@@ -486,7 +486,7 @@ struct SearchResultsContainer: View {
 
             if results.isEmpty && matchingMixes.isEmpty && lyricMatches.isEmpty && !deezerShown && !isSearching && searchedQuery == trimmedQuery {
                 auraContentUnavailableSearch(text: trimmedQuery)
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
         }
@@ -508,7 +508,7 @@ struct SearchResultsContainer: View {
         return CoverArtists.distinctLeads(mixes).filter { mix in
             var names = [mix.title]
             if mix.kind == .radar {
-                names += [String(localized: "New releases"), "release radar", "nouveautés", "sorties"]
+                names += [auraLocalized("New releases"), "release radar", "nouveautés", "sorties"]
             }
             return names.contains { name in
                 let folded = SongQuery.fold(name)
@@ -522,10 +522,10 @@ struct SearchResultsContainer: View {
             EditorialMixCover(mix: mix, size: 48, cornerRadius: 6)
             VStack(alignment: .leading, spacing: 2) {
                 Text(mix.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                Text(mix.subtitle).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
+                Text(mix.subtitle).font(.caption).auraForegroundColor(.secondary).lineLimit(1)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.caption).auraForegroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.caption).auraForegroundColor(Color.auraTertiary)
         }
         .contentShape(Rectangle())
     }
@@ -565,7 +565,7 @@ struct SearchResultsContainer: View {
                     entityRow(value: album,
                               destination: { AlbumDetailView(albumId: $0.id) },
                               coverArt: album.coverArt, circular: false,
-                              title: album.name, subtitle: album.artist ?? String(localized: "Unknown")) {
+                              title: album.name, subtitle: album.artist ?? auraLocalized("Unknown")) {
                         SearchRanking.shared.recordTap(query: trimmedQuery, resultId: album.id)
                         history.arm(.album(album))
                     }
@@ -580,7 +580,7 @@ struct SearchResultsContainer: View {
                     entityRow(value: playlist,
                               destination: { PlaylistDetailView(playlistId: $0.id) },
                               coverArt: playlist.coverArt, circular: false,
-                              title: playlist.name, subtitle: playlist.songCount.map { String(localized: "\($0) songs") }) {
+                              title: playlist.name, subtitle: playlist.songCount.map { auraLocalized("\($0) songs") }) {
                         SearchRanking.shared.recordTap(query: trimmedQuery, resultId: playlist.id)
                         history.arm(.playlist(playlist))
                     }
@@ -604,13 +604,13 @@ struct SearchResultsContainer: View {
                 CoverArtImage(coverArt: coverArt, size: 44 * Pad.scale, cornerRadius: circular ? 22 * Pad.scale : 6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    if let subtitle { Text(subtitle).font(.caption).auraForegroundStyle(.secondary).lineLimit(1) }
+                    if let subtitle { Text(subtitle).font(.caption).auraForegroundColor(.secondary).lineLimit(1) }
                 }
                 Spacer()
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: appSettings.listDensity.verticalPadding + 2,
                                   leading: 16, bottom: appSettings.listDensity.verticalPadding + 2, trailing: 16))
@@ -626,13 +626,13 @@ struct SearchResultsContainer: View {
                               placeholderName: song.title, placeholderKind: .album)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(song.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Text(verbatim: "“\(line)”").font(.caption).auraForegroundStyle(.secondary).lineLimit(2)
+                    Text(verbatim: "“\(line)”").font(.caption).auraForegroundColor(.secondary).lineLimit(2)
                 }
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: appSettings.listDensity.verticalPadding,
                                   leading: 16, bottom: appSettings.listDensity.verticalPadding, trailing: 16))
@@ -644,13 +644,13 @@ struct SearchResultsContainer: View {
             player.playSong(song, source: .search(query: trimmedQuery))
             history.record(.song(song))
         }
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+        .auraSwipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { player.addToQueue(song) } label: { Image(systemName: "text.append") }
-                .accessibilityLabel("Add to Queue").auraTint(.orange)
+                .auraAccessibilityLabel("Add to Queue").auraTint(.orange)
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        .auraSwipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button { player.playNext(song) } label: { Image(systemName: "text.insert") }
-                .accessibilityLabel("Play Next").auraTint(.blue)
+                .auraAccessibilityLabel("Play Next").auraTint(.blue)
         }
         .listRowInsets(EdgeInsets(top: appSettings.listDensity.verticalPadding,
                                   leading: 16, bottom: appSettings.listDensity.verticalPadding, trailing: 16))
@@ -697,7 +697,7 @@ struct SearchSectionHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.bold())
+            Text(title).font(.auraTitle3.bold())
             Spacer(minLength: 12)
             if hidden > 0 {
                 Button {
@@ -705,18 +705,18 @@ struct SearchSectionHeader: View {
                 } label: {
                     Text(isExpanded ? "Show Less" : "See All")
                         .font(.subheadline.weight(.medium))
-                        .auraForegroundStyle(accentColor)
+                        .auraForegroundColor(accentColor)
                         // A word is a small target: it reaches past its letters without
                         // making the header any taller than the ones without it.
                         .contentShape(Rectangle().inset(by: -12))
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(isExpanded ? Text("Shows the first results only") : Text("Shows \(hidden) more"))
+                .auraButtonStyle(.plain)
+                .auraAccessibilityHint(isExpanded ? Text("Shows the first results only") : Text("Shows \(hidden) more"))
             }
         }
-        .auraForegroundStyle(Color.primary)
+        .auraForegroundColor(Color.primary)
         .scrollEnter()
-        .listRowSeparator(.hidden)
+        .auraListRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 4, trailing: 16))
     }

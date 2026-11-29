@@ -4,7 +4,7 @@ import WidgetKit
 
 /// A release being fetched: which step it's at, and how far along — on the Lock Screen and in
 /// the Dynamic Island.
-@available(iOS 16.1, *)
+@available(iOS 16.1, iOSApplicationExtension 16.1, *)
 struct ReleaseFetchLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReleaseFetchAttributes.self) { context in
@@ -60,7 +60,7 @@ struct ReleaseFetchLiveActivity: Widget {
                         .lineLimit(1)
                     // Frozen figures once the app sleeps; the countdown beside them runs on.
                     // `isStale` only exists from iOS 16.2; 16.1 keeps the live detail text.
-                    if #available(iOS 16.2, *) {
+                    if #available(iOS 16.2, iOSApplicationExtension 16.2, *) {
                         if context.isStale {
                             Text("Open Aura for the latest")
                                 .font(.caption)

@@ -33,10 +33,10 @@ enum RecentSearchEntry: Codable, Hashable, Identifiable {
 
     var subtitle: String? {
         switch self {
-        case .artist: return String(localized: "Artist")
-        case .album(let a): return a.artist ?? String(localized: "Album")
-        case .song(let s): return s.artist ?? String(localized: "Song")
-        case .playlist(let p): return p.songCount.map { String(localized: "\($0) songs") } ?? String(localized: "Playlist")
+        case .artist: return auraLocalized("Artist")
+        case .album(let a): return a.artist ?? auraLocalized("Album")
+        case .song(let s): return s.artist ?? auraLocalized("Song")
+        case .playlist(let p): return p.songCount.map { auraLocalized("\($0) songs") } ?? auraLocalized("Playlist")
         case .mix(let m): return m.subtitle
         }
     }

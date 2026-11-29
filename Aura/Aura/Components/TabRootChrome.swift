@@ -78,9 +78,6 @@ enum Pad {
     static let titleBottom: CGFloat = BottomChrome.isPad ? 24 : 8
     /// A tab title's size: on an iPad it holds its own in the room around it.
     static let titleSize: CGFloat = BottomChrome.isPad ? 54 : 40
-    /// The text size every tab title reads at on an iPad, rows of text or not, so all five match.
-    static let titleType: ClosedRange<DynamicTypeSize> =
-        BottomChrome.isPad ? .xxxLarge ... .accessibility5 : .xSmall ... .accessibility5
     /// How much further in from the screen's sides an iPad's tab roots stand.
     static let side: CGFloat = BottomChrome.isPad ? 24 : 0
 }
@@ -99,23 +96,23 @@ extension View {
                     // the tab root and leaves black gutters around its background. A clear
                     // safe-area inset still keeps rows off the edges but lets the canvas
                     // ignore the safe area and reach the screen's sides.
-                    safeAreaInset(edge: .leading, spacing: 0) {
+                    auraSafeAreaInset(edge: .leading, spacing: 0) {
                         Color.clear.frame(width: Pad.side).allowsHitTesting(false)
                     }
-                    .safeAreaInset(edge: .trailing, spacing: 0) {
+                    .auraSafeAreaInset(edge: .trailing, spacing: 0) {
                         Color.clear.frame(width: Pad.side).allowsHitTesting(false)
                     }
                 }
             }
-            .labelStyle(RoomyLabelStyle())
+            .auraLabelStyle(RoomyLabelStyle())
         } else {
             self
         }
     }
 }
 
-private struct RoomyLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
+private struct RoomyLabelStyle: AuraLabelStyle {
+    func makeBody(_ configuration: AuraLabelConfiguration) -> some View {
         HStack(spacing: 20) {
             configuration.icon.frame(width: 36)
             configuration.title
@@ -188,7 +185,7 @@ struct ListSummaryRow: View {
         let length = seconds ?? songs.compactMap(\.duration).reduce(0, +)
         return [
             year.map(String.init),
-            songs.count == 1 ? String(localized: "1 song") : String(localized: "\(songs.count) songs"),
+            songs.count == 1 ? auraLocalized("1 song") : auraLocalized("\(songs.count) songs"),
             length > 0 ? auraDurationUnits(seconds: max(length, 60)) : nil,
         ].compactMap { $0 }.joined(separator: " · ")
     }
@@ -196,11 +193,11 @@ struct ListSummaryRow: View {
     var body: some View {
         Text(text)
             .font(.footnote)
-            .auraForegroundStyle(.secondary)
+            .auraForegroundColor(.secondary)
             .padding(.top, DetailListLayout.gap)
             .frame(maxWidth: .infinity, minHeight: Self.listRowMinimum, alignment: .topLeading)
             .scrollEnter()
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
     }
@@ -218,7 +215,7 @@ extension View {
     /// The same room as `ListEndSpacer`, for a page that can't end on a row of its own — a
     /// `List(data)`, a grouped settings list, a scroll view of cards.
     func endsAboveBottomChrome(_ height: CGFloat = 80) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) { ListEndSpacer(height: height) }
+        auraSafeAreaInset(edge: .bottom, spacing: 0) { ListEndSpacer(height: height) }
     }
 }
 
@@ -307,7 +304,7 @@ struct TabRootGlow: View {
         let paused = reduceMotion || !isOnScreen || player.isShowingNowPlaying || scrolled >= Self.height
         Group {
             if #available(iOS 16.0, *) {
-                TimelineView(.animation(minimumInterval: Self.frameInterval, paused: paused)) { context in
+                auraTimeline(.animated(minimumInterval: Self.frameInterval, paused: paused)) { context in
                     // Paused, the timeline hands back the moment it stopped; the hour is read afresh.
                     let now = paused ? Date() : context.date
                     GlowField(hue: DayHue.hue(at: now),
@@ -325,7 +322,7 @@ struct TabRootGlow: View {
         .frame(height: Self.height)
         .offset(y: -scrolled)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .auraAccessibilityHidden(true)
         .auraOnChange(of: paused, initial: true) { _, isPaused in
             if isPaused { pausedAt = pausedAt ?? Date() }
             else if let start = pausedAt { lost += Date().timeIntervalSince(start); pausedAt = nil }
@@ -354,7 +351,7 @@ struct TabRootCanvas: ViewModifier {
             } action: { _, distance in
                 scrolled = distance
             }
-            .background {
+            .auraBackground {
                 ZStack(alignment: .top) {
                     page
                     TabRootGlow(scrolled: scrolled)
@@ -374,7 +371,7 @@ struct TabRootGlass: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .auraIgnoresSafeArea(.container, edges: .top)
+            .auraIgnoresSafeArea(region: .container, edges: .top)
             .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
             .auraOnScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
                 scrollY = y
@@ -400,7 +397,7 @@ extension View {
     /// rows (titles, search fields, grids, footnotes) inside a tab-root `List`.
     func clearRow() -> some View {
         listRowInsets(EdgeInsets())
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }
 }
@@ -421,7 +418,7 @@ struct TabTitleRow<Trailing: View>: View {
         ZStack(alignment: .trailing) {
             Text(title)
                 .auraDisplay(Pad.titleSize)
-                .auraForegroundStyle(.primary)
+                .auraForegroundColor(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }
@@ -444,18 +441,18 @@ struct SearchFieldBar: View {
     @AuraFocusState private var isFocused: Bool
     /// One height, typing or not. Sized by padding, the box grew by a third as soon as the
     /// Clear button — taller than a line of text — appeared with the first letter.
-    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 46
+    @AuraScaledMetric(relativeTo: .body) private var height: CGFloat = 46
 
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                 TextField(prompt, text: $text)
                     .auraFocused($isFocused)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .submitLabel(.search)
+                    .auraAutocorrectionDisabled()
+                    .auraTextInputAutocapitalization(.never)
+                    .auraSubmitLabel(.search)
             }
             .padding(.horizontal, 12)
             .frame(height: height)
@@ -474,13 +471,13 @@ struct SearchFieldBar: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 16, weight: .medium))
-                        .auraForegroundStyle(.primary)
+                        .auraForegroundColor(.primary)
                         .frame(width: height, height: height)
                         .auraGlass(in: Circle(), interactive: true)
                         .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(text.isEmpty ? "Cancel" : "Clear search")
+                .auraButtonStyle(.plain)
+                .auraAccessibilityLabel(text.isEmpty ? "Cancel" : "Clear search")
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
         }
@@ -499,7 +496,7 @@ struct SheetTitle: View {
     var body: some View {
         Text(text)
             .auraDisplay(34)
-            .auraForegroundStyle(.primary)
+            .auraForegroundColor(.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

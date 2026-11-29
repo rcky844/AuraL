@@ -23,7 +23,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        if connectingSceneSession.role == .carTemplateApplication {
+        if #available(iOS 14.0, *), connectingSceneSession.role == .carTemplateApplication {
             let config = UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
             config.delegateClass = CarPlaySceneDelegate.self
             return config
@@ -116,7 +116,7 @@ struct AuraRootView: View {
                     .auraTint(appSettings.activeTheme.accentColor)
                     .environment(\.appAccentColor, appSettings.activeTheme.accentColor)
                     .auraOnOpenURL { AuraURL.open($0) }
-                    .auraOnChange(of: phaseStore.phase) { oldPhase, newPhase in
+                    .auraOnChange(of: phaseStore.phase) { newPhase in
                         // No auto-open of NowPlayingView on return from background.
                         // Dynamic Island / Control Center / Lock Screen taps already
                         // trigger isShowingNowPlaying via remote command handlers.
@@ -170,13 +170,13 @@ struct AuraRootView: View {
                 await serverManager.settleModeOnOpen()
                 audioPlayer.resumeQueueFromServer()
                 // Ready before the first search, not started by it.
-                LibraryIndex.shared.refreshIfNeeded()
+                await LibraryIndex.shared.refreshIfNeeded()
                 await DownloadManager.shared.syncKeptPlaylists()
             }
-            .auraTask { await SharePlay.shared.observeSessions() }
-            .auraNoticeAlert(SharePlay.shared.notice ?? "", isPresented: Binding(
-                get: { SharePlay.shared.notice != nil },
-                set: { if !$0 { SharePlay.shared.notice = nil } }))
+            .auraTask {
+                if #available(iOS 15.0, *) { await SharePlay.shared.observeSessions() }
+            }
+            .auraSharePlayNotice()
             .auraTask {
                 // The welcome wall's covers load during the splash, so they are there when
                 // the first screen appears.
@@ -185,11 +185,11 @@ struct AuraRootView: View {
                 }
                 // Pinned playlists follow you between devices; start listening for the
                 // Mac's changes before anything can touch them here.
-                PinSync.shared.start()
+                await PinSync.shared.start()
                 // Looking for other Auras is what makes iOS ask for the local network: on a
                 // first launch it waits for the onboarding, which explains it first.
                 let onboarding = isFirstLaunchFlow || serverManager.currentServer == nil
-                if !onboarding { RemoteLink.shared.start() }
+                if !onboarding { await RemoteLink.shared.start() }
                 // Spoken shortcut phrases match a parameter only against values handed to
                 // the system in advance, so the vocabulary has to be refreshed whenever the
                 // library might have changed — a playlist made on the web will not be
@@ -286,7 +286,7 @@ struct SplashScreen: View {
             // different brand — and it is what the white wordmark would otherwise need.
             // These sit below the gold originals' opacities for that reason.
             if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
-                TimelineView(.animation) { timeline in
+                auraTimeline(.animation) { timeline in
                     Self.auroraBlobs(t: timeline.date.timeIntervalSinceReferenceDate,
                                      expanded: appeared)
                 }
@@ -305,7 +305,7 @@ struct SplashScreen: View {
             // "aura" text
             Text("aura")
                 .font(AppTypography.display(52, relativeTo: .largeTitle))
-                .auraForegroundStyle(.white)
+                .auraForegroundColor(.white)
                 .opacity(appeared ? 1.0 : 0.0)
                 .scaleEffect(appeared ? 1.0 : 0.85)
                 .auraAnimation(.easeOut(duration: 1.2).delay(0.3), value: appeared)
@@ -411,7 +411,7 @@ struct SplashScreen: View {
 struct GrainOverlay: View {
     var body: some View {
         if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
-            TimelineView(.animation(minimumInterval: 1.0 / 8.0)) { timeline in
+            auraTimeline(.animated(minimumInterval: 1.0 / 8.0)) { timeline in
                 grain(time: timeline.date.timeIntervalSince1970 * 1000)
             }
         } else {
@@ -519,7 +519,12 @@ final class SpokenRequestHandler: NSObject, INPlayMediaIntentHandling, INUpdateM
         AppLogger.shared.log("🗣 Siri asked for \(said ?? "music") (type \(search?.mediaType.rawValue ?? 0))")
         // Nothing named: "play Aura", "play my music on Aura".
         guard let said else {
-            let mine = search?.reference == .my
+            let mine: Bool
+            if #available(iOS 14.5, *) {
+                mine = search?.reference == .my
+            } else {
+                mine = false
+            }
             return [.success(with: Self.item(mine ? .favourites : .resume, id: "", title: "Aura"))]
         }
         guard let server = ServerManager.shared.currentServer else { return [.unsupported()] }
@@ -705,6 +710,21 @@ final class SpokenRequestHandler: NSObject, INPlayMediaIntentHandling, INUpdateM
 
     private static func isEmpty(_ r: SearchResult3) -> Bool {
         (r.artist ?? []).isEmpty && (r.album ?? []).isEmpty && (r.song ?? []).isEmpty
+    }
+}
+
+private extension View {
+    /// SharePlay needs iOS 15. On older phones there is nothing to report, so the view is
+    /// unchanged and no availability-restricted type is named outside the guarded branch.
+    @ViewBuilder
+    func auraSharePlayNotice() -> some View {
+        if #available(iOS 15.0, *) {
+            self.auraNoticeAlert(SharePlay.shared.notice ?? "", isPresented: Binding(
+                get: { SharePlay.shared.notice != nil },
+                set: { if !$0 { SharePlay.shared.notice = nil } }))
+        } else {
+            self
+        }
     }
 }
 

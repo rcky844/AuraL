@@ -135,10 +135,10 @@ final class RemoteLink: NSObject, ObservableObject {
     }
 
     var bandText: (text: String, symbol: String)? {
-        if let connected { return (String(localized: "Playing on \(connected.name)"), connected.symbol) }
+        if let connected { return (auraLocalized("Playing on \(connected.name)"), connected.symbol) }
         if let controller = controllers.first {
             let kind = devices.first { $0.name == controller.displayName }?.kind ?? "iphone"
-            return (String(localized: "Controlled from \(controller.displayName)"), Self.symbol(for: kind))
+            return (auraLocalized("Controlled from \(controller.displayName)"), Self.symbol(for: kind))
         }
         return nil
     }
@@ -525,15 +525,15 @@ struct RemoteDeviceItem: View {
     var body: some View {
         let link = RemoteLink.shared
         if AudioPlayer.shared.isPlaying, link.connected == nil {
-            Menu {
+            AuraMenu {
                 Button("Send This Song") { link.connect(to: device) }
                 Button("Control What It Plays") { link.connect(to: device, bringing: false) }
             } label: {
-                Label(device.name, systemImage: device.symbol)
+                AuraLabel(device.name, systemImage: device.symbol)
             }
         } else {
             Button { link.connect(to: device) } label: {
-                Label(device.name, systemImage: link.connected == device ? "checkmark" : device.symbol)
+                AuraLabel(device.name, systemImage: link.connected == device ? "checkmark" : device.symbol)
             }
         }
     }
@@ -551,22 +551,22 @@ struct RemoteBand: View {
         let tone = auraRGB(colour)
         // Dark text on a light accent (yellow, green), white on a deep one.
         let light = 0.2126 * tone.red + 0.7152 * tone.green + 0.0722 * tone.blue > 0.55
-        Label(text, systemImage: systemImage)
+        AuraLabel(text, systemImage: systemImage)
             .font(.system(size: 13, weight: .semibold))
-            .auraForegroundStyle(light ? .black : .white)
+            .auraForegroundColor(light ? .black : .white)
             .frame(maxWidth: .infinity)
             // On an Apple TV, its lyrics switch at the band's end.
-            .overlay(alignment: .trailing) {
+            .auraOverlay(alignment: .trailing) {
                 if let on = RemoteLink.shared.tvLyrics {
                     Button { RemoteLink.shared.send(.lyrics(!on)) } label: {
                         Image(systemName: on ? "quote.bubble.fill" : "quote.bubble")
                             .font(.system(size: 14, weight: .semibold))
-                            .auraForegroundStyle(light ? .black : .white)
+                            .auraForegroundColor(light ? .black : .white)
                             .padding(.horizontal, 16)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Lyrics on TV"))
+                    .auraButtonStyle(.plain)
+                    .auraAccessibilityLabel(Text("Lyrics on TV"))
                 }
             }
             .padding(.top, 5)
@@ -603,30 +603,30 @@ struct PlayingElsewhereRow: View {
                     Text(playing)
                         .font((pad ? Font.body : .subheadline).weight(.semibold))
                         .lineLimit(1)
-                    Label(device.name, systemImage: device.symbol)
+                    AuraLabel(device.name, systemImage: device.symbol)
                         .font((pad ? Font.subheadline : .caption).weight(.semibold))
-                        .auraForegroundStyle(accentColor)
+                        .auraForegroundColor(accentColor)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Button { link.connect(to: device, bringing: false) } label: {
                     Image(systemName: "dot.radiowaves.left.and.right")
                         .font(.system(size: pad ? 20 : 15, weight: .semibold))
-                        .auraForegroundStyle(.white)
+                        .auraForegroundColor(.white)
                         .frame(width: pad ? 48 : 36, height: pad ? 48 : 36)
-                        .background(accentColor, in: Circle())
+                        .auraBackground(accentColor, in: Circle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Control")
+                .auraButtonStyle(.plain)
+                .auraAccessibilityLabel("Control")
                 Button {
                     withAnimation(.easeInOut(duration: 0.3)) { dismissed = device.name }
                 } label: {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).auraForegroundStyle(.secondary)
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).auraForegroundColor(.secondary)
                         .frame(width: 26, height: 36)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss")
+                .auraButtonStyle(.plain)
+                .auraAccessibilityLabel("Dismiss")
             }
             .padding(.leading, pad ? 20 : 16).padding(.trailing, 10)
             .padding(.vertical, pad ? 14 : 12)

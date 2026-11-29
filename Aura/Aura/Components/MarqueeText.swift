@@ -16,9 +16,15 @@ struct MarqueeText: View {
 
     var body: some View {
         Marquee(key: text, alignment: alignment, isActive: isActive) {
-            Text(text)
-                .font(font)
-                .foregroundStyle(color)
+            if #available(iOS 15.0, iOSApplicationExtension 15.0, macOS 12.0, tvOS 15.0, *) {
+                Text(text)
+                    .font(font)
+                    .foregroundStyle(color)
+            } else {
+                Text(text)
+                    .font(font)
+                    .foregroundColor(color)
+            }
         }
     }
 }
@@ -49,7 +55,8 @@ struct Marquee<Content: View>: View {
     var isActive: Bool = true
     @ViewBuilder let content: () -> Content
 
-    @Environment(\.scenePhase) private var scenePhase
+    /// Kept local so this file stays self-contained for the widget target on iOS 13.
+    @State private var phase: MarqueePhase = .active
 
     /// Points per second — a reading pace, not a duration. A slightly-too-long title
     /// creeps and a very long one doesn't take a minute; both move at the same speed.
@@ -71,14 +78,14 @@ struct Marquee<Content: View>: View {
     private var overflow: CGFloat { max(0, textWidth - containerWidth) }
     /// A point of slack, so text that "overflows" by a rounding error doesn't animate.
     private var shouldScroll: Bool { overflow > 1 }
-    private var isMoving: Bool { isActive && scenePhase == .active }
+    private var isMoving: Bool { isActive && phase == .active }
 
     var body: some View {
         content()
             .lineLimit(1)
             .hidden()
             .auraMarqueeGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
-            .overlay(alignment: shouldScroll ? .leading : alignment) {
+            .auraMarqueeOverlay(alignment: shouldScroll ? .leading : alignment) {
                 content()
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
@@ -89,7 +96,8 @@ struct Marquee<Content: View>: View {
             .clipped()
             // Re-runs when the line, the fit, the available width or visibility changes,
             // cancelling the previous loop — so a song change never stacks two animations.
-            .task(id: "\(key)|\(shouldScroll)|\(Int(overflow))|\(isMoving)") { await loop() }
+            .auraMarqueeTask(id: "\(key)|\(shouldScroll)|\(Int(overflow))|\(isMoving)") { await loop() }
+            .auraMarqueePhase { phase = $0 }
     }
 
     private func loop() async {
@@ -143,14 +151,102 @@ struct Marquee<Content: View>: View {
 // MARK: - Widget-safe fallbacks
 
 /// MarqueeText is compiled into the widget target too, which does not include LegacyGlass.
-/// Keep the iOS 15 fallbacks here so both targets use the same measurement and sleep code.
+/// Keep the iOS 13/15 fallbacks here so both targets use the same measurement and sleep code.
+
+private enum MarqueePhase: Equatable {
+    case active, inactive, background
+}
+
 private extension View {
+    @ViewBuilder
+    func auraMarqueePhase(_ update: @escaping (MarqueePhase) -> Void) -> some View {
+        if #available(iOS 14.0, iOSApplicationExtension 14.0, macOS 11.0, tvOS 14.0, *) {
+            modifier(MarqueeScenePhaseModifier(update: update))
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func auraMarqueeTask<ID: Hashable>(
+        id: ID,
+        action: @escaping @Sendable () async -> Void
+    ) -> some View {
+        if #available(iOS 15.0, iOSApplicationExtension 15.0, macOS 12.0, tvOS 15.0, *) {
+            task(id: id) { await action() }
+        } else {
+            modifier(MarqueeTaskModifier(id: id, action: action))
+        }
+    }
+
+    @ViewBuilder
+    func auraMarqueeOverlay<Overlay: View>(
+        alignment: Alignment,
+        @ViewBuilder content: () -> Overlay
+    ) -> some View {
+        if #available(iOS 15.0, iOSApplicationExtension 15.0, macOS 12.0, tvOS 15.0, *) {
+            overlay(alignment: alignment, content: content)
+        } else {
+            overlay(content(), alignment: alignment)
+        }
+    }
+
     func auraMarqueeGeometryChange<Value: Equatable>(
         for type: Value.Type,
         of transform: @escaping (GeometryProxy) -> Value,
         action: @escaping (Value) -> Void
     ) -> some View {
         MarqueeGeometryChange(content: self, transform: transform, action: { _, new in action(new) })
+    }
+}
+
+@available(iOS 14.0, iOSApplicationExtension 14.0, macOS 11.0, tvOS 14.0, *)
+private struct MarqueeScenePhaseModifier: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+    let update: (MarqueePhase) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { update(Self.phase(scenePhase)) }
+            .onChange(of: scenePhase) { update(Self.phase($0)) }
+    }
+
+    private static func phase(_ phase: ScenePhase) -> MarqueePhase {
+        switch phase {
+        case .active: return .active
+        case .inactive: return .inactive
+        case .background: return .background
+        @unknown default: return .active
+        }
+    }
+}
+
+/// The iOS 13 stand-in for `.task(id:)`: an identity-keyed runner is replaced when the
+/// identity changes, so its old task cancels in `onDisappear` and the new one starts afresh.
+private struct MarqueeTaskModifier<ID: Hashable>: ViewModifier {
+    let id: ID
+    let action: @Sendable () async -> Void
+
+    func body(content: Content) -> some View {
+        content.background(
+            MarqueeTaskRunner(action: action)
+                .id(id)
+                .frame(width: 0, height: 0)
+        )
+    }
+}
+
+private struct MarqueeTaskRunner: View {
+    let action: @Sendable () async -> Void
+    @State private var task: Task<Void, Never>?
+
+    var body: some View {
+        Color.clear
+            .onAppear { task = Task { await action() } }
+            .onDisappear {
+                task?.cancel()
+                task = nil
+            }
     }
 }
 
@@ -162,12 +258,12 @@ private struct MarqueeGeometryChange<Value: Equatable, Content: View>: View {
 
     var body: some View {
         content
-            .background {
+            .background(
                 GeometryReader { geometry in
                     Color.clear.preference(key: MarqueeGeometryPreference<Value>.self,
                                            value: transform(geometry))
                 }
-            }
+            )
             .onPreferenceChange(MarqueeGeometryPreference<Value>.self) { newValue in
                 guard let newValue else { return }
                 guard newValue != last else { return }

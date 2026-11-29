@@ -32,7 +32,7 @@ enum DisplayFont: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .system: return String(localized: "System")
+        case .system: return auraLocalized("System")
         case .vavinCondensed: return "Vavin Condensed"
         case .vavinCondensedBold: return "Vavin Condensed Bold"
         }
@@ -108,7 +108,7 @@ enum AppTypography {
         guard let name = face.postScriptName, PlatformFont(name: name, size: scaled) != nil else {
             return .system(size: scaled, weight: .bold)
         }
-        return .custom(name, size: scaled, relativeTo: textStyle)
+        return .auraCustom(name, size: scaled, relativeTo: textStyle)
     }
 
     /// Vertical correction for the current face, in points, for a title drawn at `size`.

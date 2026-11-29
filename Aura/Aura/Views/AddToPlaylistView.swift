@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AddToPlaylistView: View {
     let song: Song
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @EnvironmentObject private var serverManager: ServerManager
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
@@ -46,14 +46,16 @@ struct AddToPlaylistView: View {
             }
             .auraScrollIndicatorsHidden()
             .auraScrollDismissesKeyboard(.interactively)
-            .searchable(text: $searchText, prompt: "Search playlists")
+            .auraSearchable(text: $searchText, prompt: "Search playlists")
             // The page's own colour under the rows, the search field and the bar alike.
             .background(Color.themeBg)
             .auraNavigationBarTitleDisplayMode(.inline)
             .auraToolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarLeading) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Done"))
+                        .auraAccessibilityLabel(Text("Done"))
+                }
                 }
             }
             .auraSettleTopBar()
@@ -129,14 +131,14 @@ struct AddToPlaylistView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Add to Playlist")
                     .font(.subheadline)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                 Text(song.title)
-                    .font(.title3.weight(.bold))
+                    .font(.auraTitle3.weight(.bold))
                     .lineLimit(1)
                 if let artist = song.artist {
                     Text(artist)
                         .font(.subheadline)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -150,10 +152,10 @@ struct AddToPlaylistView: View {
             .fill(LinearGradient(colors: [accentColor, accentColor.opacity(0.7)],
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
             .frame(width: size, height: size)
-            .overlay {
+            .auraOverlay {
                 Image(systemName: "heart.fill")
                     .font(.system(size: size * 0.38))
-                    .auraForegroundStyle(.white)
+                    .auraForegroundColor(.white)
             }
     }
 
@@ -163,10 +165,10 @@ struct AddToPlaylistView: View {
             Circle().strokeBorder(Color.primary.opacity(on ? 0 : 0.3), lineWidth: 1.5)
             if on {
                 Circle().fill(accentColor)
-                    .overlay {
+                    .auraOverlay {
                         Image(systemName: "checkmark")
                             .font(.system(size: size * 0.44, weight: .bold))
-                            .auraForegroundStyle(Color.themeBg)
+                            .auraForegroundColor(Color.themeBg)
                     }
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
@@ -179,21 +181,21 @@ struct AddToPlaylistView: View {
             TextField("Playlist Name", text: $newPlaylistName)
                 .font(.body.weight(.medium))
                 .auraFocused($nameFieldFocused)
-                .submitLabel(.done)
-                .onSubmit(submitNewPlaylist)
+                .auraSubmitLabel(.done)
+                .auraOnSubmit(submitNewPlaylist)
                 .onAppear { nameFieldFocused = true }
             Button("Create", action: submitNewPlaylist)
                 .font(.subheadline.weight(.semibold))
-                .auraForegroundStyle(accentColor)
+                .auraForegroundColor(accentColor)
                 .disabled(newPlaylistName.trimmingCharacters(in: .whitespaces).isEmpty)
             Button(action: cancelCreating) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.title3)
-                    .auraForegroundStyle(.secondary)
+                    .font(.auraTitle3)
+                    .auraForegroundColor(.secondary)
             }
-            .accessibilityLabel(Text("Cancel"))
+            .auraAccessibilityLabel(Text("Cancel"))
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 14).fill(Color.primary.opacity(0.08)))
@@ -214,7 +216,7 @@ struct AddToPlaylistView: View {
             if isLoading {
                 skeletonRows
             } else {
-                LazyVStack(spacing: 4) {
+                AuraLazyVStack(spacing: 4) {
                     if isCreating {
                         newPlaylistField.padding(.horizontal, 8)
                     } else if searchText.isEmpty {
@@ -223,24 +225,24 @@ struct AddToPlaylistView: View {
                                 RoundedRectangle(cornerRadius: 10)
                                     .fill(Color.primary.opacity(0.08))
                                     .frame(width: 56, height: 56)
-                                    .overlay {
+                                    .auraOverlay {
                                         Image(systemName: "plus")
-                                            .font(.title2.weight(.medium))
-                                            .auraForegroundStyle(accentColor)
+                                            .font(.auraTitle2.weight(.medium))
+                                            .auraForegroundColor(accentColor)
                                     }
                                 Text("New Playlist")
                                     .font(.body.weight(.semibold))
-                                    .auraForegroundStyle(accentColor)
+                                    .auraForegroundColor(accentColor)
                                 Spacer(minLength: 0)
                             }
                             .padding(8)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .auraButtonStyle(.plain)
                     }
 
                     if searchText.isEmpty
-                        || String(localized: "Favorite Songs").localizedCaseInsensitiveContains(searchText) {
+                        || auraLocalized("Favorite Songs").localizedCaseInsensitiveContains(searchText) {
                         tintedRow(on: isFavorited, action: tapFavorite) {
                             heartTile(size: 56, radius: 10)
                         } title: { Text("Favorite Songs") } subtitle: { Text("\(favoriteCount) songs") }
@@ -270,23 +272,23 @@ struct AddToPlaylistView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     title()
                         .font(.body.weight(.semibold))
-                        .auraForegroundStyle(on ? accentColor : .primary)
+                        .auraForegroundColor(on ? accentColor : .primary)
                         .lineLimit(1)
                     subtitle()
                         .font(.subheadline)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
                 Spacer(minLength: 8)
                 checkBadge(on, size: 26)
             }
             .padding(8)
-            .background {
+            .auraBackground {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(accentColor.opacity(on ? 0.16 : 0))
             }
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 
     private func toggleFavorite() async {
@@ -305,7 +307,7 @@ struct AddToPlaylistView: View {
                             player.queue[idx] = current
                         }
                     }
-                    ToastManager.shared.show(String(localized: "Removed from Favorites"), icon: "heart")
+                    ToastManager.shared.show(auraLocalized("Removed from Favorites"), icon: "heart")
                 }
             } else {
                 try await SubsonicClient.shared.star(server: server, id: song.id)
@@ -317,7 +319,7 @@ struct AddToPlaylistView: View {
                             player.queue[idx] = current
                         }
                     }
-                    ToastManager.shared.show(String(localized: "Added to Favorites"), icon: "heart.fill")
+                    ToastManager.shared.show(auraLocalized("Added to Favorites"), icon: "heart.fill")
                 }
             }
         } catch {
@@ -376,7 +378,7 @@ struct AddToPlaylistView: View {
             AppLogger.shared.log("Added '\(song.title)' to playlist '\(playlist.name)'")
             await MainActor.run {
                 PlaylistMembershipCache.shared.markSongInPlaylist(songId: song.id, playlistId: playlist.id)
-                ToastManager.shared.show(String(localized: "Added to \(playlist.name)"), icon: "text.badge.plus")
+                ToastManager.shared.show(auraLocalized("Added to \(playlist.name)"), icon: "text.badge.plus")
             }
         } catch {
             AppLogger.shared.log("Failed to add to playlist: \(error.localizedDescription)")
@@ -390,7 +392,7 @@ struct AddToPlaylistView: View {
             AppLogger.shared.log("Removed '\(song.title)' from playlist '\(playlist.name)'")
             await MainActor.run {
                 PlaylistMembershipCache.shared.unmarkSongFromPlaylist(songId: song.id, playlistId: playlist.id)
-                ToastManager.shared.show(String(localized: "Removed from \(playlist.name)"), icon: "minus.circle")
+                ToastManager.shared.show(auraLocalized("Removed from \(playlist.name)"), icon: "minus.circle")
             }
         } catch {
             AppLogger.shared.log("Failed to remove from playlist: \(error.localizedDescription)")
@@ -407,12 +409,12 @@ struct AddToPlaylistView: View {
             // Refresh playlist list to show the new one
             await loadPlaylists()
             await MainActor.run {
-                ToastManager.shared.show(String(localized: "Created \(name)"), icon: "plus.circle.fill")
+                ToastManager.shared.show(auraLocalized("Created \(name)"), icon: "plus.circle.fill")
             }
         } catch {
             AppLogger.shared.log("Failed to create playlist: \(error.localizedDescription)")
             await MainActor.run {
-                ToastManager.shared.show(String(localized: "Couldn't create the playlist"), icon: "exclamationmark.triangle.fill")
+                ToastManager.shared.show(auraLocalized("Couldn't create the playlist"), icon: "exclamationmark.triangle.fill")
             }
         }
     }

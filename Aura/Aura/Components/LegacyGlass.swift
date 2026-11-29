@@ -17,6 +17,7 @@ extension View {
         tint: Color? = nil,
         interactive: Bool = false
     ) -> some View {
+        #if compiler(>=6.2)
         #if os(iOS)
         if #available(iOS 26.0, *) {
             glass(in: shape, tint: tint, interactive: interactive)
@@ -36,6 +37,9 @@ extension View {
             legacyGlass(in: shape, tint: tint)
         }
         #endif
+        #else
+        legacyGlass(in: shape, tint: tint)
+        #endif
     }
 
     /// The 26 glass button style, with a plain material-backed button on 18 and 15.
@@ -45,6 +49,7 @@ extension View {
         in shape: S,
         padding: EdgeInsets = EdgeInsets()
     ) -> some View {
+        #if compiler(>=6.2)
         #if os(iOS)
         if #available(iOS 26.0, *) {
             buttonStyle(.glass)
@@ -63,6 +68,9 @@ extension View {
         } else {
             legacyGlassButton(in: shape, padding: padding)
         }
+        #endif
+        #else
+        legacyGlassButton(in: shape, padding: padding)
         #endif
     }
 
@@ -87,11 +95,15 @@ extension View {
     /// iOS 26 can hide the system's top scroll edge effect; older systems simply keep theirs.
     @ViewBuilder
     func auraScrollEdgeEffectHidden(_ hidden: Bool) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             scrollEdgeEffectHidden(hidden, for: .top)
         } else {
             self
         }
+        #else
+        self
+        #endif
     }
 
     /// iOS 26 gives each toolbar button its own glass, so there's no bar-wide backdrop
@@ -107,7 +119,7 @@ extension View {
                 TopBarSettler()
                     .frame(width: 0, height: 0)
                     .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                    .auraAccessibilityHidden(true)
             }
         } else {
             self
@@ -135,6 +147,7 @@ extension View {
     }
     #endif
 
+    #if compiler(>=6.2)
     @available(iOS 26.0, tvOS 26.0, macOS 26.0, *)
     @ViewBuilder
     private func glass<S: Shape>(
@@ -154,11 +167,12 @@ extension View {
             glassEffect(.regular, in: shape)
         }
     }
+    #endif
 
     @ViewBuilder
     private func legacyGlass<S: Shape>(in shape: S, tint: Color?) -> some View {
         background {
-            shape.fill(.ultraThinMaterial)
+            shape.auraFill(AuraMaterial.ultraThin)
             if let tint {
                 shape.fill(tint.opacity(0.14))
             }
@@ -170,8 +184,8 @@ extension View {
     private func legacyGlassButton<S: Shape>(in shape: S, padding: EdgeInsets) -> some View {
         buttonStyle(.plain)
             .padding(padding)
-            .background {
-                shape.fill(.ultraThinMaterial)
+            .auraBackground {
+                shape.auraFill(AuraMaterial.ultraThin)
                 shape.stroke(.white.opacity(0.16), lineWidth: 0.5)
             }
     }
@@ -428,7 +442,7 @@ private struct AuraEmptyState<Label: View, Description: View, Actions: View>: Vi
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(32)
-        .auraForegroundStyle(.secondary)
+        .auraForegroundColor(.secondary)
     }
 }
 
@@ -457,9 +471,9 @@ func auraContentUnavailable<Label: View>(@ViewBuilder label: () -> Label) -> som
 @ViewBuilder
 func auraContentUnavailable(_ title: LocalizedStringKey, systemImage: String, description: Text? = nil) -> some View {
     auraContentUnavailable {
-        Label(title, systemImage: systemImage)
-            .font(.title2)
-            .auraForegroundStyle(.primary)
+        AuraLabel(title, systemImage: systemImage)
+            .font(.auraTitle2)
+            .auraForegroundColor(.primary)
     } description: {
         if let description { description }
     } actions: {
@@ -510,7 +524,7 @@ extension View {
         if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
             LabeledContent(titleKey, value: value)
         } else {
-            AuraLabeledRow(label: Text(titleKey), content: Text(value).auraForegroundStyle(.secondary))
+            AuraLabeledRow(label: Text(titleKey), content: Text(value).auraForegroundColor(.secondary))
         }
     }
 
@@ -519,7 +533,7 @@ extension View {
         if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
             LabeledContent(title, value: value)
         } else {
-            AuraLabeledRow(label: Text(title), content: Text(value).auraForegroundStyle(.secondary))
+            AuraLabeledRow(label: Text(title), content: Text(value).auraForegroundColor(.secondary))
         }
     }
 
@@ -602,17 +616,17 @@ struct AuraPasteButton: View {
                 guard let pasted = strings.first else { return }
                 onPaste(pasted)
             }
-            .labelStyle(.iconOnly)
+            .auraLabelStyle(AuraIconOnlyLabelStyle())
             .buttonBorderShape(.capsule)
         } else {
             Button {
                 guard let pasted = UIPasteboard.general.string else { return }
                 onPaste(pasted)
             } label: {
-                Label("Paste", systemImage: "doc.on.clipboard")
+                AuraLabel("Paste", systemImage: "doc.on.clipboard")
                     .labelStyle(.iconOnly)
             }
-            .buttonStyle(.bordered)
+            .auraButtonStyle(.bordered)
         }
     }
 }
@@ -950,7 +964,7 @@ private struct AuraGeometryChange<Value: Equatable, Content: View>: View {
 
     var body: some View {
         content
-            .background {
+            .auraBackground {
                 GeometryReader { geometry in
                     Color.clear.preference(key: AuraGeometryPreference<Value>.self,
                                            value: [id: transform(geometry)])
@@ -1172,7 +1186,7 @@ struct AuraNavigationStack<Content: View>: View {
                         // A background is a sibling, not a child of the modified content, so
                         // it needs the same context explicitly. Without it the first value
                         // link traps in AuraNavChain when it tries to read the environment.
-                        .background { AuraNavChain(context: context, path: $path) }
+                        .auraBackground { AuraNavChain(context: context, path: $path) }
                 }
                 .navigationViewStyle(.stack)
             }
@@ -1224,7 +1238,7 @@ private struct AuraNavResolvedDestination: View {
             if let first = path.first, let destination = context.registry.view(for: first) {
                 destination
                     .environmentObject(context)
-                    .background {
+                    .auraBackground {
                         AuraNavChain(context: context,
                                      path: Binding(get: { path.tail },
                                                    set: { path.withTail($0) }))
@@ -1255,7 +1269,7 @@ private struct AuraItemNavDestination<D: Hashable, C: View>: ViewModifier {
                 destination(value).auraSettleTopBar()
             }
         } else {
-            content.background {
+            content.auraBackground {
                 NavigationLink(destination: Group {
                     if let item { destination(item).auraSettleTopBar().auraToolbarShownOnIOS15() }
                 }, isActive: Binding(get: { item != nil },
@@ -1393,6 +1407,38 @@ extension View {
     #endif
 }
 
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, *)
+private struct AuraFocusedBoolBridge<Content: View>: View {
+    @FocusState private var focused: Bool
+    let binding: Binding<Bool>
+    let content: Content
+
+    var body: some View {
+        content
+            .focused($focused)
+            .onAppear { focused = binding.wrappedValue }
+            .auraOnChange(of: focused) { newValue in binding.wrappedValue = newValue }
+            .auraOnChange(of: binding.wrappedValue) { newValue in focused = newValue }
+    }
+}
+
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, *)
+private struct AuraFocusedValueBridge<Value: Hashable, Content: View>: View {
+    @FocusState private var focused: Value?
+    let binding: Binding<Value?>
+    let value: Value
+    let content: Content
+
+    var body: some View {
+        content
+            .focused($focused, equals: value)
+            .onAppear { focused = binding.wrappedValue }
+            .auraOnChange(of: focused) { newValue in binding.wrappedValue = newValue }
+            .auraOnChange(of: binding.wrappedValue) { newValue in focused = newValue }
+    }
+}
+
+
 // MARK: - iOS 15 regex
 
 /// Swift's `Regex` and its `/…/` literals start on iOS 16. `NSRegularExpression` covers the
@@ -1474,7 +1520,7 @@ struct AuraRGB {
 
 func auraRGB(_ color: Color) -> AuraRGB {
     #if os(iOS) || os(tvOS)
-    let ui = UIColor(color)
+    let ui = auraUIColor(color)
     var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
     ui.getRed(&red, green: &green, blue: &blue, alpha: nil)
     return AuraRGB(red: Double(red), green: Double(green), blue: Double(blue))
@@ -1734,6 +1780,16 @@ struct AuraAppStorage<Value>: DynamicProperty {
         )
     }
 
+    init(wrappedValue: Value, _ key: String, store: UserDefaults = .standard) where Value == String {
+        self.init(
+            key: key,
+            store: store,
+            read: { defaults, key in defaults.string(forKey: key) },
+            write: { defaults, key, value in defaults.set(value, forKey: key) },
+            initial: wrappedValue
+        )
+    }
+
     init(wrappedValue: Value, _ key: String, store: UserDefaults = .standard) where Value == Bool {
         self.init(
             key: key,
@@ -1818,6 +1874,27 @@ extension View {
         }
         return AnyView(edgesIgnoringSafeArea(edges))
     }
+}
+
+enum AuraSafeAreaRegion {
+    case all
+    case container
+    case keyboard
+}
+
+extension View {
+    /// The region-taking overload cannot share the unlabelled spelling with `Edge.Set`
+    /// without an ambiguity on `.all`, so call sites use `region:`.
+    func auraIgnoresSafeArea(region: AuraSafeAreaRegion, edges: Edge.Set = .all) -> some View {
+        if #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) {
+            switch region {
+            case .all: return AnyView(ignoresSafeArea(.all, edges: edges))
+            case .container: return AnyView(ignoresSafeArea(.container, edges: edges))
+            case .keyboard: return AnyView(ignoresSafeArea(.keyboard, edges: edges))
+            }
+        }
+        return AnyView(edgesIgnoringSafeArea(edges))
+    }
 
     func auraNavigationTitle(_ title: LocalizedStringKey) -> some View {
         if #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) {
@@ -1853,11 +1930,33 @@ extension View {
         return AnyView(self)
     }
 
-    func auraToolbar<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    /// Toolbar items are collected by a custom builder so iOS 13 never has to name the
+    /// iOS 14 `ToolbarContent` protocol. Each item becomes a native `ToolbarItem` only
+    /// where the platform has it; older systems keep the uncluttered screen.
+    func auraToolbar(@AuraToolbarBuilder content: () -> [AuraToolbarItem]) -> some View {
         if #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) {
-            return AnyView(toolbar(content))
+            let items = content()
+            return AnyView(items.reduce(AnyView(self)) { view, item in
+                AnyView(view.toolbar {
+                    ToolbarItem(placement: item.placement.native) { item.label }
+                })
+            })
         }
         return AnyView(self)
+    }
+
+    /// `swipeActions` needs iOS 15. Older systems keep the row and its context menu.
+    @ViewBuilder
+    func auraSwipeActions<Actions: View>(
+        edge: HorizontalEdge = .trailing,
+        allowsFullSwipe: Bool = true,
+        @ViewBuilder actions: () -> Actions
+    ) -> some View {
+        if #available(iOS 15.0, macOS 13.0, tvOS 15.0, *) {
+            swipeActions(edge: edge, allowsFullSwipe: allowsFullSwipe, content: actions)
+        } else {
+            self
+        }
     }
 
     func auraTint(_ color: Color?) -> some View {
@@ -1880,32 +1979,32 @@ extension View {
         return AnyView(self)
     }
 
-    func auraFocused<Value: Hashable>(_ binding: Binding<Value>) -> some View {
+    func auraFocused(_ binding: Binding<Bool>) -> some View {
         if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
-            return AnyView(focused(binding))
+            return AnyView(AuraFocusedBoolBridge(binding: binding, content: self))
         }
         return AnyView(self)
     }
 
     func auraFocused<Value: Hashable>(_ binding: Binding<Value?>, equals value: Value) -> some View {
         if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
-            return AnyView(focused(binding, equals: value))
+            return AnyView(AuraFocusedValueBridge(binding: binding, value: value, content: self))
         }
         return AnyView(self)
     }
 
     func auraAnimation(_ animation: Animation?, value: some Equatable) -> some View {
         if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
-            return AnyView(self.auraAnimation(animation, value: value))
+            return AnyView(self.animation(animation, value: value))
         }
         return AnyView(self.animation(animation))
     }
 
     func auraDynamicTypeSize(isPad: Bool) -> some View {
         #if os(iOS)
-        if #available(iOS 14.0, *) {
+        if #available(iOS 15.0, *) {
             return AnyView(dynamicTypeSize(
-                isPad ? .xLarge ... .accessibility5 : .xSmall ... .accessibility5
+                isPad ? .xxxLarge ... .accessibility5 : .xSmall ... .accessibility5
             ))
         }
         #endif
@@ -1942,7 +2041,7 @@ private struct AuraTaskModifier: ViewModifier {
 extension View {
     func auraTask(priority: TaskPriority? = nil, _ action: @escaping @Sendable () async -> Void) -> some View {
         if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
-            return AnyView(task(priority: priority, action))
+            return AnyView(task(priority: priority ?? .medium, action))
         }
         return AnyView(modifier(AuraTaskModifier(action: action)))
     }

@@ -124,7 +124,7 @@ struct PlaylistFilterBar: View {
         return QuietChip(title: filter.rawValue, isOn: isOn, showsClear: true) {
             withAnimation(.easeInOut(duration: 0.2)) { selection = isOn ? .all : filter }
         }
-        .accessibilityHint(isOn ? "Shows every playlist" : "Shows only these playlists")
+        .auraAccessibilityHint(isOn ? "Shows every playlist" : "Shows only these playlists")
     }
 }
 
@@ -210,13 +210,13 @@ struct QuietChip: View {
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
             .frame(height: 30)
-            .auraForegroundStyle(isOn ? AnyShapeStyle(accentColor) : AnyShapeStyle(.secondary))
-            .background(isOn ? AnyShapeStyle(accentColor.opacity(0.16)) : AnyShapeStyle(Color.primary.opacity(0.06)),
+            .auraForegroundColor(isOn ? accentColor : Color.secondary)
+            .auraBackground(isOn ? accentColor.opacity(0.16) : Color.primary.opacity(0.06),
                         in: Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(LocalizedStringKey(title))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .auraButtonStyle(.plain)
+        .auraAccessibilityLabel(LocalizedStringKey(title))
+        .auraAccessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -242,13 +242,13 @@ struct PlaylistRowView: View {
                               placeholderName: playlist.name)
             VStack(alignment: .leading, spacing: pad ? 4 : 2) {
                 Text(title ?? playlist.name)
-                    .font((pad ? Font.title3 : .subheadline).weight(.medium))
-                    .auraForegroundStyle(.primary)
+                    .font((pad ? Font.auraTitle3 : .subheadline).weight(.medium))
+                    .auraForegroundColor(.primary)
                     .lineLimit(1)
                 if let subtitle {
                     Text(subtitle)
                         .font(pad ? .body : .caption)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -257,19 +257,19 @@ struct PlaylistRowView: View {
                 Button(action: onTogglePin) {
                     Image(systemName: isPinned ? "pin.fill" : "pin")
                         .font(.system(size: 12 * scale, weight: .medium))
-                        .auraForegroundStyle(isPinned ? .secondary : .quaternary)
+                        .auraForegroundColor(isPinned ? Color.secondary : Color.auraQuaternary)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
                 .padding(.trailing, -14)
-                .accessibilityLabel(isPinned ? "Unpin" : "Pin")
+                .auraAccessibilityLabel(isPinned ? "Unpin" : "Pin")
             } else if isPinned {
                 // A quiet mark, as on the grid's covers: in the accent it was the brightest
                 // thing in the row, louder than the name it belongs to.
                 Image(systemName: "pin.fill")
                     .font(.system(size: 10, weight: .medium))
-                    .auraForegroundStyle(.tertiary)
+                    .auraForegroundColor(Color.auraTertiary)
             }
         }
         .contentShape(Rectangle())
@@ -278,7 +278,7 @@ struct PlaylistRowView: View {
     private var subtitle: String? {
         var parts: [String] = []
         if let count = playlist.songCount {
-            parts.append(count == 1 ? String(localized: "1 song") : String(localized: "\(count) songs"))
+            parts.append(count == 1 ? auraLocalized("1 song") : auraLocalized("\(count) songs"))
         }
         if let seconds = playlist.duration, seconds > 0 {
             parts.append(Self.length(seconds))
@@ -289,7 +289,7 @@ struct PlaylistRowView: View {
     private static func length(_ seconds: Int) -> String {
         let hours = seconds / 3600
         let minutes = (seconds % 3600) / 60
-        return hours > 0 ? String(localized: "\(hours) h \(minutes) min") : String(localized: "\(max(minutes, 1)) min")
+        return hours > 0 ? auraLocalized("\(hours) h \(minutes) min") : auraLocalized("\(max(minutes, 1)) min")
     }
 }
 
@@ -307,7 +307,7 @@ struct PlaylistFormSheet: View {
     var startFolder = ""
     /// Saves the full name and the description; false when the server refused.
     let onSubmit: (String, String) async -> Bool
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
     @EnvironmentObject private var serverManager: ServerManager
     @State private var folders: [String] = []
@@ -334,24 +334,24 @@ struct PlaylistFormSheet: View {
                 header
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
                     .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
 
-                Section {
+                AuraSection {
                     auraMultilineTextField("Description (optional)", text: $comment, maxLines: 4)
                 }
 
-                Section {
-                    folderRow(path: "", title: String(localized: "No Folder"), depth: 0)
+                AuraSection {
+                    folderRow(path: "", title: auraLocalized("No Folder"), depth: 0)
                     ForEach(folders, id: \.self) { path in
                         let parts = path.split(separator: "/")
                         folderRow(path: path, title: String(parts.last ?? ""), depth: parts.count)
                     }
                     HStack(spacing: 12) {
                         Image(systemName: "folder.badge.plus")
-                            .auraForegroundStyle(accentColor)
+                            .auraForegroundColor(accentColor)
                             .frame(width: 24)
-                        TextField(folder.isEmpty ? String(localized: "New Folder")
-                                                 : String(localized: "New Folder in \(String(folder.dropLast()))"),
+                        TextField(folder.isEmpty ? auraLocalized("New Folder")
+                                                 : auraLocalized("New Folder in \(String(folder.dropLast()))"),
                                   text: $newFolder)
                     }
                 } header: {
@@ -366,21 +366,25 @@ struct PlaylistFormSheet: View {
             .auraScrollIndicatorsHidden()
             .auraSheet()
             .auraToolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarLeading) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                }
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarTrailing) {
                     if isSaving {
-                        ProgressView()
+                        AuraProgressView()
                     } else {
                         Button(isEditing ? "Save" : "Create") { save() }
                             .auraFontWeight(.semibold)
                             .disabled(cleanName.isEmpty)
                     }
                 }
+                }
             }
-            .alert(isEditing ? "Couldn't save the playlist" : "Couldn't create the playlist", isPresented: $failed) {
-                Button("OK", role: .cancel) {}
+            .auraAlert(isEditing ? "Couldn't save the playlist" : "Couldn't create the playlist", isPresented: $failed) {
+                Button("OK", role: AuraButtonRole.cancel) {}
             }
         }
         .onAppear {
@@ -408,19 +412,19 @@ struct PlaylistFormSheet: View {
                 } else {
                     Image(systemName: "music.note.list")
                         .font(.system(size: 48))
-                        .auraForegroundStyle(accentColor)
+                        .auraForegroundColor(accentColor)
                         .frame(width: 150, height: 150)
-                        .background(Color.themeGroupedBg, in: RoundedRectangle(cornerRadius: 12))
+                        .auraBackground(Color.themeGroupedBg, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
             .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
             TextField("Playlist Name", text: $name)
-                .font(.title2.bold())
+                .font(.auraTitle2.bold())
                 .multilineTextAlignment(.center)
                 .auraFocused($nameFocused)
-                .submitLabel(.done)
+                .auraSubmitLabel(.done)
                 .padding(.vertical, 12)
-                .background(Color.themeGroupedBg, in: RoundedRectangle(cornerRadius: 12))
+                .auraBackground(Color.themeGroupedBg, in: RoundedRectangle(cornerRadius: 12))
         }
     }
 
@@ -430,20 +434,20 @@ struct PlaylistFormSheet: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: path.isEmpty ? "tray" : "folder.fill")
-                    .auraForegroundStyle(accentColor)
+                    .auraForegroundColor(accentColor)
                     .frame(width: 24)
-                Text(title).auraForegroundStyle(.primary)
+                Text(title).auraForegroundColor(.primary)
                 Spacer()
                 if folder == path {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .auraForegroundStyle(accentColor)
+                        .auraForegroundColor(accentColor)
                 }
             }
             .padding(.leading, CGFloat(max(depth - 1, 0)) * 20)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 
     /// Every folder path on the server, subfolders included ("Mixes/", "Mixes/Summer/").

@@ -258,7 +258,7 @@ struct MacAlbumArtistsView: View {
         MacGrid(title: "Album Artists", items: artists, isLoading: isLoading, emptyMessage: "No artists") { artist in
             NavigationLink(value: artist) {
                 MacCoverTile(coverArt: artist.coverArt, title: artist.name,
-                             subtitle: artist.albumCount.map { String(localized: "\($0) albums") },
+                             subtitle: artist.albumCount.map { auraLocalized("\($0) albums") },
                              placeholderName: artist.name, circular: true)
             }
             .buttonStyle(MacPressStyle())
@@ -297,7 +297,7 @@ struct MacGenresView: View {
                 ContentUnavailableView("Nothing here", systemImage: "guitars")
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
+                    AuraLazyVGrid(columns: [AuraGridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
                         ForEach(genres, id: \.value) { genre in
                             NavigationLink(value: MacGenre(name: genre.value)) { tile(genre) }
                                 .buttonStyle(MacPressStyle())

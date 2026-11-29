@@ -37,7 +37,7 @@ struct TVCollectionPage<Cover: View>: View {
             .frame(width: 460)
 
             ScrollView {
-                LazyVStack(spacing: 6) {
+                AuraLazyVStack(spacing: 6) {
                     if songs.isEmpty { TVStatus(loading: loading) }
                     ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
                         TVSongRow(song: song, number: showsArtwork ? nil : (song.track ?? index + 1),
@@ -137,7 +137,7 @@ struct TVPlaylistView: View {
     @State private var loading = true
 
     var body: some View {
-        TVCollectionPage(title: playlist.name, subtitle: playlist.songCount.map { String(localized: "\($0) songs") },
+        TVCollectionPage(title: playlist.name, subtitle: playlist.songCount.map { auraLocalized("\($0) songs") },
                          songs: songs, source: .playlist(id: playlist.id, name: playlist.name),
                          loading: loading, showsArtwork: true) {
             CoverArtImage(coverArt: playlist.coverArt, size: 460, cornerRadius: 0, placeholderName: playlist.name)
@@ -190,7 +190,7 @@ struct TVArtistView: View {
                 if !top.isEmpty {
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Top Songs").font(.system(size: 36, weight: .bold))
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 40), GridItem(.flexible())], spacing: 6) {
+                        AuraLazyVGrid(columns: [AuraGridItem(.flexible(minimum: nil, maximum: nil), spacing: 40), AuraGridItem(.flexible(minimum: nil, maximum: nil))], spacing: 6) {
                             ForEach(Array(top.prefix(10).enumerated()), id: \.offset) { index, song in
                                 TVSongRow(song: song, showsArtwork: true) {
                                     TVPlayback.shared.play(top, from: index, source: source)

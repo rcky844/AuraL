@@ -8,7 +8,6 @@ struct RadarReleaseView: View {
 
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @Environment(\.openURL) private var openURL
     @AuraStateObject private var radarService = RadarService.shared
     @State private var tracks: [DeezerTrack]?
     @State private var unreachable = false
@@ -16,7 +15,7 @@ struct RadarReleaseView: View {
     /// The release's songs on the server, looked up in full once the page opens.
     @State private var held: [Song]?
 
-    private var source: PlaybackSource { .mix(id: "radar", name: String(localized: "Radar")) }
+    private var source: PlaybackSource { .mix(id: "radar", name: auraLocalized("Radar")) }
     /// The release in its own order: the server's copy of each song it has, the preview of
     /// the rest.
     private var songs: [Song] {
@@ -44,7 +43,7 @@ struct RadarReleaseView: View {
     var body: some View {
         List {
             header
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
 
@@ -62,11 +61,11 @@ struct RadarReleaseView: View {
                 ListSummaryRow(text: meta)
             } else if unreachable {
                 auraContentUnavailable {
-                    Label("Deezer couldn't be reached", systemImage: "wifi.exclamationmark")
+                    AuraLabel("Deezer couldn't be reached", systemImage: "wifi.exclamationmark")
                 } description: {
                     Text("Pull down to try again.")
                 }
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             } else {
                 SkeletonSongList(count: 6, showsArt: false)
@@ -75,7 +74,7 @@ struct RadarReleaseView: View {
             }
 
             ListEndSpacer()
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
@@ -85,24 +84,26 @@ struct RadarReleaseView: View {
         .auraNavigationTitle("")
         .auraNavigationBarTitleDisplayMode(.inline)
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
+                AuraMenu {
                     if let link = release.link.flatMap(URL.init(string:)) {
-                        Button { openURL(link) } label: { Label("Open in Deezer", systemImage: "arrow.up.right") }
+                        Button { auraOpen(link) } label: { AuraLabel("Open in Deezer", systemImage: "arrow.up.right") }
                     }
                     if let artistId = release.artist.libraryId {
                         Button { player.pendingArtistId = artistId } label: {
-                            Label("Go to Artist", systemImage: "person")
+                            AuraLabel("Go to Artist", systemImage: "person")
                         }
                     }
                 } label: {
                     Image(systemName: "ellipsis")
                 }
                 .auraTint(.primary)
-                .accessibilityLabel("More")
+                .auraAccessibilityLabel("More")
+            }
             }
         }
-        .refreshable { await load() }
+        .auraRefreshable { await load() }
         .auraTask { await load() }
         .auraTask {
             guard let cover = release.largeCover else { return }
@@ -119,44 +120,44 @@ struct RadarReleaseView: View {
                 .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
         } titles: { wide in
             Text(release.title)
-                .font(wide ? .title.bold() : .title2.bold())
+                .font(wide ? .title.bold() : .auraTitle2.bold())
             if let artistId = release.artist.libraryId {
                 Button { player.pendingArtistId = artistId } label: {
                     Text(release.byline)
                         .font(.subheadline.weight(.semibold))
-                        .auraForegroundStyle(accentColor)
+                        .auraForegroundColor(accentColor)
                 }
-                .buttonStyle(.borderless)
+                .auraButtonStyle(.borderless)
             } else {
                 Text(release.byline)
                     .font(.subheadline.weight(.semibold))
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
             }
         } controls: {
             HStack(spacing: 12) {
                 Button { play(nil) } label: {
-                    Label("Play", systemImage: "play.fill")
+                    AuraLabel("Play", systemImage: "play.fill")
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity).padding(.vertical, 11)
-                        .background(accentColor).auraForegroundStyle(.white)
+                        .background(accentColor).auraForegroundColor(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
-                .buttonStyle(.borderless)
+                .auraButtonStyle(.borderless)
                 .disabled(songs.isEmpty)
 
                 if canFetch && !isWhole {
                     getAllButton
                 } else {
                     Button { player.playShuffled(songs, source: source) } label: {
-                        Label("Shuffle", systemImage: "shuffle")
+                        AuraLabel("Shuffle", systemImage: "shuffle")
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity).padding(.vertical, 11)
-                            .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
+                            .background(Color.primary.opacity(0.08)).auraForegroundColor(.primary)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
-                    .buttonStyle(.borderless)
+                    .auraButtonStyle(.borderless)
                     .disabled(songs.isEmpty)
                 }
             }
@@ -169,11 +170,11 @@ struct RadarReleaseView: View {
     /// "Single · 25 Sept 2026 · 12 songs · 41 min"
     private var meta: String {
         var parts = [release.typeLabel]
-        if let date = release.releaseDate { parts.append(date.formatted(date: .abbreviated, time: .omitted)) }
+        if let date = release.releaseDate { parts.append(date.auraFormattedAbbreviatedDate()) }
         if let tracks {
-            parts.append(String(localized: "\(tracks.count) songs"))
+            parts.append(auraLocalized("\(tracks.count) songs"))
             let seconds = tracks.compactMap(\.duration).reduce(0, +)
-            if seconds > 0 { parts.append(String(localized: "\(max(1, seconds / 60)) min")) }
+            if seconds > 0 { parts.append(auraLocalized("\(max(1, seconds / 60)) min")) }
         }
         return parts.joined(separator: " · ")
     }
@@ -185,15 +186,15 @@ struct RadarReleaseView: View {
         let fetch = ReleaseFetcher.shared.fetch(for: release.id)
         let failed = fetch?.stage == .failed
         Button { ReleaseFetcher.shared.get(release) } label: {
-            Label(getAllTitle(fetch), systemImage: getAllIcon(fetch))
+            AuraLabel(getAllTitle(fetch), systemImage: getAllIcon(fetch))
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
                 .background(Color.primary.opacity(0.08))
-                .auraForegroundStyle(failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
+                .auraForegroundColor(failed ? Color.orange : Color.primary)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
-        .buttonStyle(.borderless)
+        .auraButtonStyle(.borderless)
         .disabled(fetch.map { $0.isActive || $0.stage == .ready } ?? false)
         #endif
     }
@@ -201,11 +202,11 @@ struct RadarReleaseView: View {
     #if !APPSTORE_BUILD
     private func getAllTitle(_ fetch: ReleaseFetch?) -> String {
         switch fetch?.stage {
-        case nil: return String(localized: "Get \(release.typeLabel)")
-        case .failed?: return String(localized: "Try Again")
-        case .ready?: return String(localized: "In Your Library")
+        case nil: return auraLocalized("Get \(release.typeLabel)")
+        case .failed?: return auraLocalized("Try Again")
+        case .ready?: return auraLocalized("In Your Library")
         case .downloading? where fetch!.progress > 0:
-            return "\(fetch!.headline) · \(fetch!.progress.formatted(.percent.precision(.fractionLength(0))))"
+            return "\(fetch!.headline) · \(fetch!.progress.auraFormattedPercent())"
         default: return fetch!.headline
         }
     }
@@ -239,8 +240,8 @@ struct RadarReleaseView: View {
             song = songs.first
         }
         guard let song else {
-            ToastManager.shared.show(track == nil ? String(localized: "No previews for this release")
-                                                  : String(localized: "No preview for this song"),
+            ToastManager.shared.show(track == nil ? auraLocalized("No previews for this release")
+                                                  : auraLocalized("No preview for this song"),
                                      icon: "speaker.slash")
             return
         }
@@ -298,18 +299,18 @@ private struct RadarTrackRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Text("\(number)")
-                .font(.subheadline.monospacedDigit())
-                .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.secondary))
+                .font(.subheadline.auraMonospacedDigit())
+                .auraForegroundColor(isCurrent ? accentColor : Color.secondary)
                 .frame(minWidth: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title)
                     .font(.subheadline.weight(.medium))
-                    .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                    .auraForegroundColor(isCurrent ? accentColor : Color.primary)
                     .lineLimit(1)
                 if !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -320,82 +321,82 @@ private struct RadarTrackRow: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: play)
         .opacity(track.previewURL == nil && librarySong == nil ? 0.5 : 1)
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+        .auraSwipeActions(edge: .leading, allowsFullSwipe: true) {
             if let song {
                 Button { player.addToQueue(song) } label: { Image(systemName: "text.append") }
-                    .accessibilityLabel("Add to Queue").auraTint(.orange)
+                    .auraAccessibilityLabel("Add to Queue").auraTint(.orange)
             }
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        .auraSwipeActions(edge: .trailing, allowsFullSwipe: true) {
             if let song {
                 Button { player.playNext(song) } label: { Image(systemName: "text.insert") }
-                    .accessibilityLabel("Play Next").auraTint(.blue)
+                    .auraAccessibilityLabel("Play Next").auraTint(.blue)
             }
             #if !APPSTORE_BUILD
             if canFetch && librarySong == nil {
                 Button { ReleaseFetcher.shared.get(release, track: SoulseekPick.Track(track)) } label: {
                     Image(systemName: "arrow.down.circle")
                 }
-                .accessibilityLabel("Get This Song").auraTint(accentColor)
+                .auraAccessibilityLabel("Get This Song").auraTint(accentColor)
             }
             #endif
         }
         // The library's song menu, in its order; a preview keeps what a preview can do.
         .contextMenu {
             if let song {
-                Button { player.playNext(song) } label: { Label("Play Next", systemImage: "text.insert") }
-                Button { player.addToQueue(song) } label: { Label("Add to Queue", systemImage: "text.append") }
+                Button { player.playNext(song) } label: { AuraLabel("Play Next", systemImage: "text.insert") }
+                Button { player.addToQueue(song) } label: { AuraLabel("Add to Queue", systemImage: "text.append") }
                 Divider()
             }
             Button(action: play) {
-                Label(librarySong == nil ? "Play Preview" : "Play", systemImage: "play.circle")
+                AuraLabel(librarySong == nil ? "Play Preview" : "Play", systemImage: "play.circle")
             }
             if let librarySong {
                 Button { showAddToPlaylist = true } label: {
-                    Label("Add to Playlist", systemImage: "text.badge.plus")
+                    AuraLabel("Add to Playlist", systemImage: "text.badge.plus")
                 }
                 Divider()
-                Button { showShare = true } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                Button { showShare = true } label: { AuraLabel("Share", systemImage: "square.and.arrow.up") }
                 Button { player.startRadioFromSong(librarySong) } label: {
-                    Label("Start Radio", systemImage: "antenna.radiowaves.left.and.right")
+                    AuraLabel("Start Radio", systemImage: "antenna.radiowaves.left.and.right")
                 }
                 if let albumId = librarySong.albumId {
                     Divider()
                     Button { player.pendingAlbumId = albumId } label: {
-                        Label("Go to Album", systemImage: "square.stack")
+                        AuraLabel("Go to Album", systemImage: "square.stack")
                     }
                 }
             }
             if let artistId = librarySong?.artistId ?? release.artist.libraryId {
-                Button { player.pendingArtistId = artistId } label: { Label("Go to Artist", systemImage: "person") }
+                Button { player.pendingArtistId = artistId } label: { AuraLabel("Go to Artist", systemImage: "person") }
             }
             #if !APPSTORE_BUILD
             if canFetch && librarySong == nil {
                 Button { ReleaseFetcher.shared.get(release, track: SoulseekPick.Track(track)) } label: {
-                    Label("Get This Song", systemImage: "arrow.down.circle")
+                    AuraLabel("Get This Song", systemImage: "arrow.down.circle")
                 }
             }
             #endif
         }
-        .accessibilityElement(children: .combine)
+        .auraAccessibilityElement(.combine)
         .sheet(isPresented: $showAddToPlaylist) {
             if let librarySong { AddToPlaylistView(song: librarySong) }
         }
         .sheet(isPresented: $showShare) {
             if let librarySong { SongShareSheet(song: librarySong) }
         }
-        .accessibilityLabel("\(number). \(track.title)")
-        .accessibilityHint(librarySong == nil ? "Plays its preview" : "Plays it from your library")
-        .accessibilityAddTraits(.isButton)
+        .auraAccessibilityLabel("\(number). \(track.title)")
+        .auraAccessibilityHint(librarySong == nil ? "Plays its preview" : "Plays it from your library")
+        .auraAccessibilityAddTraits(.isButton)
     }
 
     @ViewBuilder
     private var trailing: some View {
         if librarySong != nil {
             Image(systemName: "checkmark.circle.fill")
-                .font(.title3)
-                .auraForegroundStyle(accentColor)
-                .accessibilityLabel("In your library")
+                .font(.auraTitle3)
+                .auraForegroundColor(accentColor)
+                .auraAccessibilityLabel("In your library")
         } else if canFetch {
             #if !APPSTORE_BUILD
             getControl
@@ -431,19 +432,19 @@ struct SongGetControl: View {
             FetchRing(fetch: shown!)
         case .ready?:
             Image(systemName: "checkmark.circle.fill")
-                .font(.title3)
-                .auraForegroundStyle(accentColor)
-                .accessibilityLabel("In your library")
+                .font(.auraTitle3)
+                .auraForegroundColor(accentColor)
+                .auraAccessibilityLabel("In your library")
         default:
             Button { fetcher.get(release, track: track) } label: {
                 Image(systemName: own?.stage == .failed ? "arrow.clockwise.circle" : "arrow.down.circle")
-                    .font(.title3)
-                    .auraForegroundStyle(own?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .font(.auraTitle3)
+                    .auraForegroundColor(own?.stage == .failed ? Color.orange : Color.secondary)
                     .frame(width: 32, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Get This Song")
+            .auraButtonStyle(.borderless)
+            .auraAccessibilityLabel("Get This Song")
         }
     }
 }

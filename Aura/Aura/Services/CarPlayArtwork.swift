@@ -5,6 +5,7 @@ import SwiftUI
 /// The car's pictures: the server's covers from the phone's own cache, the Home's editorial
 /// mix covers drawn as the phone draws them, and a glyph on a tile where there is no cover.
 @MainActor
+@available(iOS 14.0, *)
 enum CarPlayArtwork {
     /// A server cover at the phone's thumbnail size, the list's rows being smaller still.
     static func cover(_ coverArt: String?) async -> UIImage? {
@@ -20,11 +21,15 @@ enum CarPlayArtwork {
         let spec = MixCoverSpec(mix)
         let art = photo ? await MixCoverArt.load(spec) : MixCoverArt.cached(spec)
         let box: CGSize
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             box = CPListImageRowItemRowElement.maximumImageSize
         } else {
             box = CPListImageRowItem.maximumImageSize
         }
+        #else
+        box = CPListImageRowItem.maximumImageSize
+        #endif
         let side = min(box.width, box.height)
         return auraRenderUIImage(
             EditorialMixCover.template(spec, art, size: side)

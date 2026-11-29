@@ -34,7 +34,7 @@ struct MacSongTable: View {
             .width(min: 180, ideal: 380)
 
             TableColumn("Artist") { song in
-                Text(song.artist ?? String(localized: "Unknown Artist")).auraForegroundStyle(.secondary).lineLimit(1)
+                Text(song.artist ?? auraLocalized("Unknown Artist")).auraForegroundStyle(.secondary).lineLimit(1)
             }
             .width(min: 110, ideal: 200, max: 280)
 
@@ -153,7 +153,7 @@ private extension MacDetailHeader {
         } else {
             CoverArtImage(coverArt: coverArt, size: coverSide, cornerRadius: 12,
                           placeholderName: placeholderName)
-                .overlay {
+                .auraOverlay {
                     if animatesCover {
                         AnimatedCoverOverlay(coverArt: coverArt).clipShape(RoundedRectangle(cornerRadius: 12))
                     }

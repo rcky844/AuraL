@@ -27,7 +27,7 @@ struct MacReleaseView: View {
     @State private var held: [Song]?
     @Environment(\.appAccentColor) private var accentColor
 
-    private var source: PlaybackSource { .mix(id: "radar", name: String(localized: "Radar")) }
+    private var source: PlaybackSource { .mix(id: "radar", name: auraLocalized("Radar")) }
     private var songs: [Song] {
         tracks?.compactMap { librarySong(for: $0) ?? $0.previewSong(of: release) } ?? []
     }
@@ -51,9 +51,9 @@ struct MacReleaseView: View {
         var parts = [release.byline, release.typeLabel]
         if let date = release.releaseDate { parts.append(date.formatted(date: .abbreviated, time: .omitted)) }
         if let tracks {
-            parts.append(String(localized: "\(tracks.count) songs"))
+            parts.append(auraLocalized("\(tracks.count) songs"))
             let seconds = tracks.compactMap(\.duration).reduce(0, +)
-            if seconds > 0 { parts.append(String(localized: "\(max(1, seconds / 60)) min")) }
+            if seconds > 0 { parts.append(auraLocalized("\(max(1, seconds / 60)) min")) }
         }
         return parts.joined(separator: " · ")
     }
@@ -93,7 +93,7 @@ struct MacReleaseView: View {
                 }
             }
         }
-        .background { ZStack { ArtworkCanvas(coverArt: release.largeCover, height: 640); MacFadingGrid() } }
+        .auraBackground { ZStack { ArtworkCanvas(coverArt: release.largeCover, height: 640); MacFadingGrid() } }
         .auraNavigationTitle(release.title)
         .auraTask { await load() }
     }
@@ -199,9 +199,9 @@ struct MacReleaseView: View {
 
     private func getAllTitle(_ fetch: ReleaseFetch?) -> String {
         switch fetch?.stage {
-        case nil: return String(localized: "Get \(release.typeLabel)")
-        case .failed?: return String(localized: "Try Again")
-        case .ready?: return String(localized: "In Your Library")
+        case nil: return auraLocalized("Get \(release.typeLabel)")
+        case .failed?: return auraLocalized("Try Again")
+        case .ready?: return auraLocalized("In Your Library")
         case .downloading? where fetch!.progress > 0:
             return "\(fetch!.headline) · \(fetch!.progress.formatted(.percent.precision(.fractionLength(0))))"
         default: return fetch!.headline
@@ -234,8 +234,8 @@ struct MacReleaseView: View {
             song = songs.first
         }
         guard let song else {
-            ToastManager.shared.show(track == nil ? String(localized: "No previews for this release")
-                                                  : String(localized: "No preview for this song"),
+            ToastManager.shared.show(track == nil ? auraLocalized("No previews for this release")
+                                                  : auraLocalized("No preview for this song"),
                                      icon: "speaker.slash")
             return
         }

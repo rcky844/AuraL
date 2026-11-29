@@ -165,11 +165,11 @@ enum SlskdError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: return String(localized: "Invalid slskd URL")
-        case .authFailed: return String(localized: "Authentication failed — check credentials")
+        case .invalidURL: return auraLocalized("Invalid slskd URL")
+        case .authFailed: return auraLocalized("Authentication failed — check credentials")
         case .authFailedDetail(let base, let code):
-            return String(localized: "Auth failed (HTTP \(code)) at \(base) — check host, port & credentials in Settings")
-        case .requestFailed: return String(localized: "Request failed")
+            return auraLocalized("Auth failed (HTTP \(code)) at \(base) — check host, port & credentials in Settings")
+        case .requestFailed: return auraLocalized("Request failed")
         }
     }
 }

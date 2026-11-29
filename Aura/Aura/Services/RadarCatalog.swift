@@ -36,10 +36,10 @@ struct RadarRelease: Codable, Hashable, Identifiable {
 
     var typeLabel: String {
         switch type {
-        case "single": return String(localized: "Single")
-        case "ep": return String(localized: "EP")
-        case "compile": return String(localized: "Compilation")
-        default: return String(localized: "Album")
+        case "single": return auraLocalized("Single")
+        case "ep": return auraLocalized("EP")
+        case "compile": return auraLocalized("Compilation")
+        default: return auraLocalized("Album")
         }
     }
 

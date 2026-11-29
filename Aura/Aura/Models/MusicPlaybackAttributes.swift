@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import UIKit
 
-@available(iOS 16.1, *)
+@available(iOS 16.1, iOSApplicationExtension 16.1, *)
 struct MusicPlaybackAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         var isPlaying: Bool
@@ -50,6 +50,8 @@ struct NowPlayingSnapshot: Codable, Equatable {
     }
 
     static func saveAccent(_ color: Color) {
+        // Widgets start on iOS 14; there is nothing on iOS 13 to write the accent for.
+        guard #available(iOS 14.0, iOSApplicationExtension 14.0, *) else { return }
         // This file is shared with the widget target, which does not compile the app's
         // LegacyGlass helpers.
         let ui = UIColor(color)

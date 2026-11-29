@@ -20,7 +20,7 @@ struct TVHomeView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 50) {
+            AuraLazyVStack(alignment: .leading, spacing: 50) {
                 if mixesPlacement == MixesPlacement.first.rawValue { madeForYou }
                 TVShelf(title: "Recently Played", items: recent) { TVAlbumLink(album: $0) }
                 TVShelf(title: "Recently Added", items: newest) { TVAlbumLink(album: $0) }
@@ -51,7 +51,7 @@ struct TVHomeView: View {
                     }
                     TVPlayback.shared.showNowPlaying = true
                 } label: {
-                    TVCoverCard(title: mix.title, subtitle: player.isNonstop ? String(localized: "Now Playing") : "") {
+                    TVCoverCard(title: mix.title, subtitle: player.isNonstop ? auraLocalized("Now Playing") : "") {
                         EditorialMixCover(mix: mix, size: 300, cornerRadius: 0)
                     }
                 }

@@ -86,18 +86,18 @@ struct MixCoverSpec {
                 .prefix(3).map(String.init)
             template = .genre(words: words.isEmpty ? [mix.title] : words)
         case .timeOfDay:
-            template = .mix(kicker: String(localized: "Mix"), title: Self.daypart(key))
+            template = .mix(kicker: auraLocalized("Mix"), title: Self.daypart(key))
         case .mood:
-            template = .mix(kicker: String(localized: "Mix"), title: Self.mood(key))
+            template = .mix(kicker: auraLocalized("Mix"), title: Self.mood(key))
         case .discovery:
-            template = .mix(kicker: String(localized: "For You"), title: String(localized: "Discoveries"))
+            template = .mix(kicker: auraLocalized("For You"), title: auraLocalized("Discoveries"))
         case .radar:
-            template = .mix(kicker: String(localized: "New Releases"), title: String(localized: "Radar"))
+            template = .mix(kicker: auraLocalized("New Releases"), title: auraLocalized("Radar"))
         case .retrospective:
             template = .year(period: mix.templateSeed ?? mix.title)
         case .generic:
             // Nonstop isn't a mix: its infinity stands alone where the label would be.
-            template = .mix(kicker: mix.id == "aura.nonstop" ? "" : String(localized: "Mix"), title: mix.title)
+            template = .mix(kicker: mix.id == "aura.nonstop" ? "" : auraLocalized("Mix"), title: mix.title)
         }
     }
 
@@ -122,19 +122,19 @@ struct MixCoverSpec {
 
     private static func daypart(_ key: String) -> String {
         switch key {
-        case "morning": return String(localized: "Morning")
-        case "afternoon": return String(localized: "Afternoon")
-        case "evening": return String(localized: "Evening")
-        default: return String(localized: "Late Night")
+        case "morning": return auraLocalized("Morning")
+        case "afternoon": return auraLocalized("Afternoon")
+        case "evening": return auraLocalized("Evening")
+        default: return auraLocalized("Late Night")
         }
     }
 
     private static func mood(_ key: String) -> String {
         switch key {
-        case "chill": return String(localized: "Chill")
-        case "focus": return String(localized: "Focus")
-        case "feel_good": return String(localized: "Feel Good")
-        default: return String(localized: "Energy")
+        case "chill": return auraLocalized("Chill")
+        case "focus": return auraLocalized("Focus")
+        case "feel_good": return auraLocalized("Feel Good")
+        default: return auraLocalized("Energy")
         }
     }
 }
@@ -218,7 +218,7 @@ struct EditorialMixCover: View {
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .auraAnimation(.easeOut(duration: 0.35), value: waiting)
             .auraAnimation(.easeOut(duration: 0.3), value: art?.portrait.artistId)
-            .task(id: "\(spec.taskKey)#\(ArtworkRetry.shared.generation)") {
+            .auraTask(id: "\(spec.taskKey)#\(ArtworkRetry.shared.generation)") {
                 guard loaded?.key != spec.taskKey else { return }
                 // A photo that didn't come is asked again a little later: Deezer turns calls
                 // away for a few seconds once its quota is reached, and a cover left flat
@@ -236,7 +236,7 @@ struct EditorialMixCover: View {
                     if !Task.isCancelled { tried = spec.taskKey }
                 }
             }
-            .accessibilityHidden(true)
+            .auraAccessibilityHidden(true)
     }
 
     private func cover(_ spec: MixCoverSpec, _ art: MixCoverArt?) -> some View {
@@ -254,11 +254,11 @@ struct EditorialMixCover: View {
         case .genre(let words):
             let pair = CoverPalette.duotone(for: spec.seed)
             GenreCoverTemplate(portrait: art?.portrait, duotone: art?.duotone, words: words,
-                               kicker: String(localized: "Mix"), dark: pair.dark, light: pair.light,
+                               kicker: auraLocalized("Mix"), dark: pair.dark, light: pair.light,
                                topIsLight: art?.duotoneTopIsLight ?? false, s: size)
         case .year(let period):
             YearCoverTemplate(portrait: art?.portrait, period: period,
-                              kicker: String(localized: "Wrapped"), s: size)
+                              kicker: auraLocalized("Wrapped"), s: size)
         }
     }
 
@@ -290,7 +290,7 @@ struct NonstopCover: View {
             LinearGradient(colors: [.white.opacity(0.22), .clear], startPoint: .top, endPoint: .center)
             Image(systemName: "infinity")
                 .font(.system(size: s * 0.48, weight: .black))
-                .auraForegroundStyle(.white)
+                .auraForegroundColor(.white)
                 .offset(y: -s * 0.05)
             CapText(text: "NONSTOP", font: CoverFont.wide, size: s * 0.058, color: .white)
                 .frame(maxHeight: .infinity, alignment: .bottom)
@@ -298,7 +298,7 @@ struct NonstopCover: View {
         }
         .frame(width: s, height: s)
         .clipped()
-        .overlay {
+        .auraOverlay {
             RoundedRectangle(cornerRadius: radius)
                 .strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.1)],
                                              startPoint: .top, endPoint: .bottom), lineWidth: max(1, s * 0.006))
@@ -447,15 +447,15 @@ struct EditorialRadioCover: View {
             .auraAnimation(.easeOut(duration: 0.3), value: shownSides.map(\.artistId))
             .auraAnimation(.easeOut(duration: 0.3), value: current?.band)
             .auraAnimation(.easeOut(duration: 0.3), value: current?.artistId)
-            .task(id: "\(seedKey)#\(ArtworkRetry.shared.generation)") {
+            .auraTask(id: "\(seedKey)#\(ArtworkRetry.shared.generation)") {
                 guard spec.seed != nil, lead?.key != seedKey else { return }
                 if let result = await spec.lead(), !Task.isCancelled { lead = (seedKey, result) }
             }
-            .task(id: "\(sidesKey)#\(ArtworkRetry.shared.generation)") {
+            .auraTask(id: "\(sidesKey)#\(ArtworkRetry.shared.generation)") {
                 guard sides.key != sidesKey || sides.portraits.count < 2 else { return }
                 let found = await spec.sides()
                 if !Task.isCancelled { sides = (sidesKey, found.portraits, found.names) }
             }
-            .accessibilityHidden(true)
+            .auraAccessibilityHidden(true)
     }
 }

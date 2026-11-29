@@ -80,7 +80,7 @@ struct MacQueueView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
+                    AuraLazyVStack(alignment: .leading, spacing: 2) {
                         if !player.userQueue.isEmpty {
                             sectionHeader("Next in Queue") {
                                 headerButton("xmark.circle", help: "Clear") { player.userQueue = [] }
@@ -136,7 +136,7 @@ struct MacQueueView: View {
         .overlay(alignment: .leading) {
             Rectangle().fill(.primary.opacity(0.07)).frame(width: 1)
         }
-        .auraIgnoresSafeArea(.container, edges: .top)
+        .auraIgnoresSafeArea(region: .container, edges: .top)
     }
 
     // MARK: Editing

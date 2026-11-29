@@ -180,26 +180,26 @@ struct AudioOutputButtonWrapper: View {
             // plays: this iPhone, a Mac, or AirPlay and Bluetooth through the system's picker.
             if link.devices.isEmpty && link.connected == nil {
                 AudioOutputButton(
-                    accentColor: UIColor(accentColor),
+                    accentColor: auraUIColor(accentColor),
                     routeIcon: routeMonitor.routeIcon,
                     isExternalRoute: routeMonitor.isExternalRoute
                 )
             } else {
-                Menu {
+                AuraMenu {
                     Button { link.playHere() } label: {
-                        Label("This iPhone", systemImage: link.connected == nil ? "checkmark" : "iphone")
+                        AuraLabel("This iPhone", systemImage: link.connected == nil ? "checkmark" : "iphone")
                     }
                     ForEach(link.devices, id: \.self) { RemoteDeviceItem(device: $0) }
                     Divider()
                     Button { AudioOutputContainerView.presentRoutePicker() } label: {
-                        Label("AirPlay & Bluetooth", systemImage: "airplayaudio")
+                        AuraLabel("AirPlay & Bluetooth", systemImage: "airplayaudio")
                     }
                 } label: {
                     Image(systemName: link.connected?.symbol ?? routeMonitor.routeIcon)
-                        .font(.title2)
-                        .auraForegroundStyle(link.connected != nil || routeMonitor.isExternalRoute ? accentColor : .white.opacity(0.6))
+                        .font(.auraTitle2)
+                        .auraForegroundColor(link.connected != nil || routeMonitor.isExternalRoute ? accentColor : .white.opacity(0.6))
                 }
-                .accessibilityLabel("Play on")
+                .auraAccessibilityLabel("Play on")
             }
         }
         .frame(width: 34, height: 34)

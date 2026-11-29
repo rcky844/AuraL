@@ -34,19 +34,25 @@ struct ImageCropView: View {
             }
             .auraNavigationBarTitleDisplayMode(.inline)
             .auraToolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { onCancel() }
-                        .auraForegroundStyle(.white)
+                        .auraForegroundColor(.white)
                 }
-                ToolbarItem(placement: .principal) {
+                }
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .principal) {
                     Text("Crop Cover Art")
                         .font(.headline)
-                        .auraForegroundStyle(.white)
+                        .auraForegroundColor(.white)
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                }
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .confirmationAction) {
                     Button("Done") { performCrop() }
                         .auraFontWeight(.semibold)
-                        .auraForegroundStyle(accentColor)
+                        .auraForegroundColor(accentColor)
+                }
                 }
             }
             .modifier(AuraToolbarBackground(style: .black, visibility: .visible))

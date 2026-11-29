@@ -15,7 +15,7 @@ struct CircularProgressView: View {
                 .auraAnimation(.linear(duration: 0.3), value: progress)
             Image(systemName: "xmark")
                 .font(.system(size: 8, weight: .bold))
-                .auraForegroundStyle(accentColor)
+                .auraForegroundColor(accentColor)
         }
     }
 }

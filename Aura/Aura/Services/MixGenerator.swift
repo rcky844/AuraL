@@ -280,19 +280,19 @@ final class MixGenerator: ObservableObject {
 
         var title: String {
             switch self {
-            case .morning: return String(localized: "Morning Mix")
-            case .afternoon: return String(localized: "Afternoon Mix")
-            case .evening: return String(localized: "Evening Mix")
-            case .night: return String(localized: "Late Night Mix")
+            case .morning: return auraLocalized("Morning Mix")
+            case .afternoon: return auraLocalized("Afternoon Mix")
+            case .evening: return auraLocalized("Evening Mix")
+            case .night: return auraLocalized("Late Night Mix")
             }
         }
 
         var mood: String {
             switch self {
-            case .morning: return String(localized: "An easy start to your day")
-            case .afternoon: return String(localized: "Keep the momentum going")
-            case .evening: return String(localized: "Wind down your evening")
-            case .night: return String(localized: "Mellow songs for late hours")
+            case .morning: return auraLocalized("An easy start to your day")
+            case .afternoon: return auraLocalized("Keep the momentum going")
+            case .evening: return auraLocalized("Wind down your evening")
+            case .night: return auraLocalized("Mellow songs for late hours")
             }
         }
 
@@ -327,19 +327,19 @@ final class MixGenerator: ObservableObject {
 
         var title: String {
             switch self {
-            case .chill: return String(localized: "Chill Mix")
-            case .focus: return String(localized: "Focus Mix")
-            case .feelGood: return String(localized: "Feel Good Mix")
-            case .energy: return String(localized: "Energy Mix")
+            case .chill: return auraLocalized("Chill Mix")
+            case .focus: return auraLocalized("Focus Mix")
+            case .feelGood: return auraLocalized("Feel Good Mix")
+            case .energy: return auraLocalized("Energy Mix")
             }
         }
 
         var subtitle: String {
             switch self {
-            case .chill: return String(localized: "Calm, laid-back songs")
-            case .focus: return String(localized: "Steady songs to concentrate")
-            case .feelGood: return String(localized: "Upbeat songs to lift your mood")
-            case .energy: return String(localized: "High-energy songs to get moving")
+            case .chill: return auraLocalized("Calm, laid-back songs")
+            case .focus: return auraLocalized("Steady songs to concentrate")
+            case .feelGood: return auraLocalized("Upbeat songs to lift your mood")
+            case .energy: return auraLocalized("High-energy songs to get moving")
             }
         }
 
@@ -549,8 +549,8 @@ final class MixGenerator: ObservableObject {
         let known = Set((recentSongs + starredSongs).map { $0.id })
         pool = dedupe(pool).filter { !known.contains($0.id) }.shuffled()
         guard pool.count >= 6 else { return nil }
-        let subtitle = recentSongs.isEmpty ? String(localized: "Fresh songs based on your favorites") : String(localized: "Fresh songs based on your recent plays")
-        return Mix(id: "discover", title: String(localized: "New Discoveries"), subtitle: subtitle,
+        let subtitle = recentSongs.isEmpty ? auraLocalized("Fresh songs based on your favorites") : auraLocalized("Fresh songs based on your recent plays")
+        return Mix(id: "discover", title: auraLocalized("New Discoveries"), subtitle: subtitle,
                    songs: rested(pool, served: served, limit: length) { Array($0.prefix($1)) }, kind: .discovery)
     }
 
@@ -581,8 +581,8 @@ final class MixGenerator: ObservableObject {
                 Array($0.shuffled().prefix($1))
             }
             guard final.count >= 8 else { continue }
-            mixes.append(Mix(id: "genre_\(genre.lowercased())", title: String(localized: "\(genre) Mix"),
-                             subtitle: String(localized: "Your \(genre.lowercased()) favorites"), songs: final,
+            mixes.append(Mix(id: "genre_\(genre.lowercased())", title: auraLocalized("\(genre) Mix"),
+                             subtitle: auraLocalized("Your \(genre.lowercased()) favorites"), songs: final,
                              kind: .genre, templateSeed: genre))
             used.formUnion(final.map { $0.id })
         }
@@ -592,7 +592,7 @@ final class MixGenerator: ObservableObject {
     private func fallbackMix(server: ServerConfig) async -> Mix? {
         guard let random = (try? await SubsonicClient.shared.getRandomSongs(server: server, size: 50))?
             .filter({ MixPreferences.allows($0) }), random.count >= 8 else { return nil }
-        return Mix(id: "fallback", title: String(localized: "Your Mix"), subtitle: String(localized: "A fresh shuffle from your library"), songs: random)
+        return Mix(id: "fallback", title: auraLocalized("Your Mix"), subtitle: auraLocalized("A fresh shuffle from your library"), songs: random)
     }
 
     // MARK: Seed helpers

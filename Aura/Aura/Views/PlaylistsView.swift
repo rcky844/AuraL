@@ -48,7 +48,7 @@ struct PlaylistsView: View {
         get { savedLayout.flatMap(PlaylistLayout.init) ?? (horizontalSizeClass == .regular ? .grid : .list) }
         nonmutating set { savedLayout = newValue.rawValue }
     }
-    let columns = [GridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)]
+    let columns = [AuraGridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)]
 
     private var filterContext: PlaylistFilterContext {
         PlaylistFilterContext(username: serverManager.currentServer?.username,
@@ -72,16 +72,16 @@ struct PlaylistsView: View {
     private var selectionLabel: some View {
         Text(selectionTitle)
             .font(.subheadline.weight(.medium))
-            .auraForegroundStyle(selectedPlaylistIds.isEmpty ? .secondary : .primary)
+            .auraForegroundColor(selectedPlaylistIds.isEmpty ? .secondary : .primary)
     }
 
     private var selectionPinButton: some View {
         Button { pinSelectedPlaylists() } label: {
             VStack(spacing: 2) {
                 Image(systemName: "pin.fill").font(.body)
-                Text("Pin").font(.caption2)
+                Text("Pin").font(.auraCaption2)
             }
-            .auraForegroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(accentColor))
+            .auraForegroundColor(selectedPlaylistIds.isEmpty ? Color.auraTertiary : accentColor)
         }
         .disabled(selectedPlaylistIds.isEmpty)
     }
@@ -93,9 +93,9 @@ struct PlaylistsView: View {
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: "trash.fill").font(.body)
-                Text("Delete").font(.caption2)
+                Text("Delete").font(.auraCaption2)
             }
-            .auraForegroundStyle(selectedPlaylistIds.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.red))
+            .auraForegroundColor(selectedPlaylistIds.isEmpty ? Color.auraTertiary : Color.red)
         }
         .disabled(selectedPlaylistIds.isEmpty)
     }
@@ -109,7 +109,7 @@ struct PlaylistsView: View {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+        .auraMaterialBackground(AuraMaterial.regular, in: RoundedRectangle(cornerRadius: 22))
         .padding(.horizontal, 16)
         .padding(.bottom, 20)
         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -119,7 +119,7 @@ struct PlaylistsView: View {
     private var deleteFolderAlertTitle: String {
         guard let deletingFolder else { return "" }
         let name = String(deletingFolder.dropLast().split(separator: "/").last ?? "")
-        return String(localized: "Delete the folder “\(name)”?")
+        return auraLocalized("Delete the folder “\(name)”?")
     }
 
     /// The folder-delete alert's message, out of the alert chain so the type checker doesn't
@@ -248,21 +248,21 @@ struct PlaylistsView: View {
                         selectedPlaylistIds.removeAll()
                     }
                 }
-                Menu {
+                AuraMenu {
                     Button {
                         Task { await findAndSelectDuplicates() }
                     } label: {
-                        Label(isFindingDuplicates ? "Scanning..." : "Select Duplicates", systemImage: "doc.on.doc")
+                        AuraLabel(isFindingDuplicates ? "Scanning..." : "Select Duplicates", systemImage: "doc.on.doc")
                     }
                     .disabled(isFindingDuplicates)
                     Button { selectedPlaylistIds = Set(playlists.map { $0.id }) } label: {
-                        Label("Select All", systemImage: "checkmark.circle.fill")
+                        AuraLabel("Select All", systemImage: "checkmark.circle.fill")
                     }
                     Button { selectedPlaylistIds.removeAll() } label: {
-                        Label("Deselect All", systemImage: "circle")
+                        AuraLabel("Deselect All", systemImage: "circle")
                     }
                 } label: {
-                    if isFindingDuplicates { ProgressView() } else { Image(systemName: "checklist") }
+                    if isFindingDuplicates { AuraProgressView() } else { Image(systemName: "checklist") }
                 }
                 // Pin/Delete now live in the floating bottom bar so they're reachable
                 // without scrolling back up to the title.
@@ -274,41 +274,41 @@ struct PlaylistsView: View {
                     withAnimation(.easeInOut(duration: 0.2)) { layout = layout.toggled }
                 } label: {
                     Image(systemName: layout.toggleIcon)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .frame(width: 36, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
                 // The 44pt tap areas overlap the gap, so the glyphs keep their old spacing.
                 .padding(.trailing, -15)
-                .accessibilityLabel(layout == .grid ? "Show as List" : "Show as Grid")
-                Menu {
+                .auraAccessibilityLabel(layout == .grid ? "Show as List" : "Show as Grid")
+                AuraMenu {
                     if !offline {
                         Button { showCreatePlaylist = true } label: {
-                            Label("Create Playlist", systemImage: "plus")
+                            AuraLabel("Create Playlist", systemImage: "plus")
                         }
                     }
                     if !appSettings.pinnedPlaylistIds.isEmpty {
                         Toggle(isOn: $pinnedOnTop.animation(.spring(response: 0.3, dampingFraction: 0.85))) {
-                            Label("Pinned on Top", systemImage: "pin")
+                            AuraLabel("Pinned on Top", systemImage: "pin")
                         }
                     }
                     if !pinnedPlaylists.isEmpty {
                         Button { showReorderPinned = true } label: {
-                            Label("Reorder Pinned", systemImage: "arrow.up.arrow.down")
+                            AuraLabel("Reorder Pinned", systemImage: "arrow.up.arrow.down")
                         }
                     }
                     if !offline {
                         Button {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { isSelecting = true }
                         } label: {
-                            Label("Select", systemImage: "checkmark.circle")
+                            AuraLabel("Select", systemImage: "checkmark.circle")
                         }
                     }
                     Divider()
                     Picker("Sort", selection: $sortOrder) {
                         ForEach(PlaylistSortOrder.allCases, id: \.self) { order in
-                            Label(LocalizedStringKey(order.rawValue), systemImage: order.icon).tag(order)
+                            AuraLabel(LocalizedStringKey(order.rawValue), systemImage: order.icon).tag(order)
                         }
                     }
                 } label: {
@@ -316,7 +316,7 @@ struct PlaylistsView: View {
                     // thin strip, so it gets a full 44pt frame.
                     Image(systemName: "ellipsis")
                         .rotationEffect(.degrees(90))
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .frame(width: 36, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -356,7 +356,7 @@ struct PlaylistsView: View {
     /// The scroll area and its index rail, out of `body` so the type checker never has to
     /// solve the reader's closures alongside the navigation and sheet/alert chain.
     private var scrollArea: some View {
-        ScrollViewReader { proxy in
+        AuraScrollViewReader { proxy in
             ScrollView {
                 scrollContent
             }
@@ -364,7 +364,7 @@ struct PlaylistsView: View {
             .auraScrollDismissesKeyboard(.immediately)
             .simultaneousGesture(backSwipeGesture)
             // No page colour here: `tabRootGlass` paints it, with the glow at its top.
-            .overlay(alignment: .trailing) {
+            .auraOverlay(alignment: .trailing) {
                 playlistIndexOverlay(proxy: proxy)
             }
         }
@@ -396,7 +396,7 @@ struct PlaylistsView: View {
         } else if filteredPlaylists.isEmpty {
             Text("No playlists here yet")
                 .font(.subheadline)
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 60)
         } else if !searchText.isEmpty {
@@ -419,7 +419,7 @@ struct PlaylistsView: View {
     }
 
     /// The index rail and its jump, kept out of the scroll modifier chain.
-    @ViewBuilder private func playlistIndexOverlay(proxy: ScrollViewProxy) -> some View {
+    @ViewBuilder private func playlistIndexOverlay(proxy: AuraScrollProxy) -> some View {
         if !indexTitles.isEmpty {
             AlphabetIndexBar(titles: indexTitles, tint: accentColor) { letter in
                 jumpPlaylists(to: letter, proxy: proxy)
@@ -429,7 +429,7 @@ struct PlaylistsView: View {
         }
     }
 
-    private func jumpPlaylists(to letter: String, proxy: ScrollViewProxy) {
+    private func jumpPlaylists(to letter: String, proxy: AuraScrollProxy) {
         guard let target = firstPlaylist(for: letter) else { return }
         proxy.scrollTo(target.id, anchor: .top)
     }
@@ -446,7 +446,7 @@ struct PlaylistsView: View {
             }
         }
         .tabRootGlass(scrollY: $scrollY)
-        .refreshable { await refreshTabContent { await loadPlaylists() } }
+        .auraRefreshable { await refreshTabContent { await loadPlaylists() } }
     }
 
     /// Destinations and the state read when the tab appears.
@@ -557,12 +557,12 @@ struct PlaylistsView: View {
     }
 
     private var unpinAlertTitle: String {
-        unpinCandidate.map { String(localized: "Unpin “\($0.name)”?") } ?? ""
+        unpinCandidate.map { auraLocalized("Unpin “\($0.name)”?") } ?? ""
     }
 
     @ViewBuilder private var deleteConfirmationActions: some View {
-        Button("Delete", role: .destructive) { deletePlaylists() }
-        Button("Cancel", role: .cancel) {}
+        Button("Delete", role: AuraButtonRole.destructive) { deletePlaylists() }
+        Button("Cancel", role: AuraButtonRole.cancel) {}
     }
 
     private var deleteConfirmationMessage: Text {
@@ -570,8 +570,8 @@ struct PlaylistsView: View {
     }
 
     @ViewBuilder private func unpinActions(_ playlist: Playlist) -> some View {
-        Button("Cancel", role: .cancel) {}
-        Button("Unpin", role: .destructive) {
+        Button("Cancel", role: AuraButtonRole.cancel) {}
+        Button("Unpin", role: AuraButtonRole.destructive) {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                 appSettings.togglePin(playlistId: playlist.id)
             }
@@ -580,11 +580,11 @@ struct PlaylistsView: View {
 
     @ViewBuilder private func deleteFolderActions(_ path: String) -> some View {
         Button("Keep the Playlists") { Task { await ungroupFolder(path) } }
-        Button("Delete the Playlists Too", role: .destructive) {
+        Button("Delete the Playlists Too", role: AuraButtonRole.destructive) {
             selectPlaylists(in: path)
             deletePlaylists()
         }
-        Button("Cancel", role: .cancel) {}
+        Button("Cancel", role: AuraButtonRole.cancel) {}
     }
 
     @ViewBuilder private var renameFolderActions: some View {
@@ -593,26 +593,26 @@ struct PlaylistsView: View {
             guard let path = renamingFolder else { return }
             Task { await renameFolder(path, to: folderNewName) }
         }
-        Button("Cancel", role: .cancel) {}
+        Button("Cancel", role: AuraButtonRole.cancel) {}
     }
 
     /// Alerts, centred: a confirmation dialog floats as a popover off the whole list.
     private var alertContent: some View {
         sheetContent
-            .alert("Delete \(selectedPlaylistIds.count) Playlist(s)?", isPresented: $showDeleteConfirmation) {
+            .auraAlert("Delete \(selectedPlaylistIds.count) Playlist(s)?", isPresented: $showDeleteConfirmation) {
                 deleteConfirmationActions
             } message: {
                 deleteConfirmationMessage
             }
-            .alert(unpinAlertTitle, isPresented: unpinBinding, presenting: unpinCandidate) { playlist in
+            .auraAlert(unpinAlertTitle, isPresented: unpinBinding, presenting: unpinCandidate) { playlist in
                 unpinActions(playlist)
             }
-            .alert(deleteFolderAlertTitle, isPresented: deletingFolderBinding, presenting: deletingFolder) { path in
+            .auraAlert(deleteFolderAlertTitle, isPresented: deletingFolderBinding, presenting: deletingFolder) { path in
                 deleteFolderActions(path)
             } message: { _ in
                 keepPlaylistsMessage
             }
-            .alert("Rename Folder", isPresented: renamingFolderBinding) {
+            .auraAlert("Rename Folder", isPresented: renamingFolderBinding) {
                 renameFolderActions
             }
     }
@@ -631,7 +631,7 @@ struct PlaylistsView: View {
     @ViewBuilder private var loadingPlaceholder: some View {
         switch layout {
         case .grid:
-            LazyVGrid(columns: columns, spacing: 16) {
+            AuraLazyVGrid(columns: columns, spacing: 16) {
                 ForEach(0..<8, id: \.self) { _ in
                     SkeletonPlaylistCard()
                 }
@@ -654,7 +654,7 @@ struct PlaylistsView: View {
     @ViewBuilder private func playlistCollection(_ list: [Playlist], reorderable: Bool = false, leadsWithFavorites: Bool = false) -> some View {
         switch layout {
         case .grid:
-            LazyVGrid(columns: columns, spacing: 16) {
+            AuraLazyVGrid(columns: columns, spacing: 16) {
                 if leadsWithFavorites { favoritesCell }
                 ForEach(list) { playlist in
                     playlistCell(playlist, isPinned: appSettings.isPinned(playlist.id))
@@ -665,7 +665,7 @@ struct PlaylistsView: View {
             }
             .padding(.horizontal)
         case .list:
-            LazyVStack(spacing: 0) {
+            AuraLazyVStack(spacing: 0) {
                 if leadsWithFavorites { favoritesCell }
                 ForEach(list) { playlist in
                     playlistCell(playlist, isPinned: appSettings.isPinned(playlist.id))
@@ -688,12 +688,12 @@ struct PlaylistsView: View {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.left").font(.headline)
                 Text(folder.split(separator: "/").last.map(String.init) ?? "")
-                    .font(.title3.weight(.semibold))
+                    .font(.auraTitle3.weight(.semibold))
                     .lineLimit(1)
             }
-            .auraForegroundStyle(.primary)
+            .auraForegroundColor(.primary)
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
         .padding(.horizontal)
     }
 
@@ -705,27 +705,27 @@ struct PlaylistsView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "folder.fill")
-                            .font(.title2)
-                            .auraForegroundStyle(accentColor)
+                            .font(.auraTitle2)
+                            .auraForegroundColor(accentColor)
                             .frame(width: 56, height: 56)
-                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                            .auraBackground(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.name)
                                 .font(.subheadline.weight(.medium))
-                                .auraForegroundStyle(.primary)
+                                .auraForegroundColor(.primary)
                                 .lineLimit(1)
                             Text("\(entry.count) playlists")
                                 .font(.caption)
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                         }
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
-                            .auraForegroundStyle(.tertiary)
+                            .auraForegroundColor(Color.auraTertiary)
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
                 .padding(.vertical, appSettings.listDensity.verticalPadding + 2)
                 .contextMenu { if !offline { folderMenu(path: folder + entry.name + "/", name: entry.name) } }
             }
@@ -750,7 +750,7 @@ struct PlaylistsView: View {
     @ViewBuilder
     private func folderMenu(path: String, name: String) -> some View {
         let inside = playlists.filter { $0.name.hasPrefix(path) }
-        Button { openFolder(path) } label: { Label("Open", systemImage: "folder") }
+        Button { openFolder(path) } label: { AuraLabel("Open", systemImage: "folder") }
         if inside.contains(where: { !appSettings.isPinned($0.id) }) {
             Button {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
@@ -758,18 +758,18 @@ struct PlaylistsView: View {
                         appSettings.togglePin(playlistId: playlist.id)
                     }
                 }
-            } label: { Label("Pin All", systemImage: "pin") }
+            } label: { AuraLabel("Pin All", systemImage: "pin") }
         }
         Button {
             folderNewName = name
             renamingFolder = path
-        } label: { Label("Rename Folder", systemImage: "pencil") }
+        } label: { AuraLabel("Rename Folder", systemImage: "pencil") }
         Button {
             selectedPlaylistIds = Set(inside.map(\.id))
             isSelecting = true
-        } label: { Label("Select Playlists", systemImage: "checkmark.circle") }
-        Button(role: .destructive) { deletingFolder = path } label: {
-            Label("Delete Folder", systemImage: "trash")
+        } label: { AuraLabel("Select Playlists", systemImage: "checkmark.circle") }
+        Button(role: AuraButtonRole.destructive) { deletingFolder = path } label: {
+            AuraLabel("Delete Folder", systemImage: "trash")
         }
     }
 
@@ -803,9 +803,9 @@ struct PlaylistsView: View {
     private func selectionMark(_ playlist: Playlist, onCover: Bool) -> some View {
         let isSelected = selectedPlaylistIds.contains(playlist.id)
         return Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-            .font(.title3)
-            .auraForegroundStyle(isSelected ? AnyShapeStyle(accentColor)
-                                        : onCover ? AnyShapeStyle(Color.white.opacity(0.7)) : AnyShapeStyle(.secondary))
+            .font(.auraTitle3)
+            .auraForegroundColor(isSelected ? accentColor
+                                        : onCover ? Color.white.opacity(0.7) : Color.secondary)
             .shadow(radius: onCover ? 2 : 0)
     }
 
@@ -814,7 +814,7 @@ struct PlaylistsView: View {
         switch layout {
         case .grid:
             PlaylistCardView(playlist: playlist, title: shownName(playlist), isPinned: isPinned, showSongCount: isSelecting)
-                .overlay(alignment: .topLeading) {
+                .auraOverlay(alignment: .topLeading) {
                     if isSelecting { selectionMark(playlist, onCover: true).padding(8) }
                 }
         case .list:
@@ -857,7 +857,7 @@ struct PlaylistsView: View {
                                    destination: { _ in SongsListView(title: "Favorite Songs", fetchType: .starred) }) {
                     content
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
             }
         }
         .contentShape(Rectangle())
@@ -880,7 +880,7 @@ struct PlaylistsView: View {
                     }
             } else {
                 auraNavigationLink(value: playlist, destination: { detail(for: $0.id) }) { content }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                     .contentShape(Rectangle())
             }
         }
@@ -903,8 +903,8 @@ struct PlaylistsView: View {
         let idsToDelete = selectedPlaylistIds
         isSelecting = false
         selectedPlaylistIds.removeAll()
-        ToastManager.shared.show(String(localized: "\(toDelete.count) playlist(s) deleted"), icon: "trash.fill",
-                                 duration: 5, action: (String(localized: "Undo"), undoDelete))
+        ToastManager.shared.show(auraLocalized("\(toDelete.count) playlist(s) deleted"), icon: "trash.fill",
+                                 duration: 5, action: (auraLocalized("Undo"), undoDelete))
 
         // Actually delete from server after a delay (undo window)
         Task {
@@ -937,7 +937,7 @@ struct PlaylistsView: View {
         appSettings.save()
         isSelecting = false
         selectedPlaylistIds.removeAll()
-        ToastManager.shared.show(String(localized: "Pinned \(count) playlist(s)"), icon: "pin.fill")
+        ToastManager.shared.show(auraLocalized("Pinned \(count) playlist(s)"), icon: "pin.fill")
     }
 
     private func findAndSelectDuplicates() async {
@@ -956,7 +956,7 @@ struct PlaylistsView: View {
         let duplicateGroups = groups.filter { $0.value.count > 1 }
         guard !duplicateGroups.isEmpty else {
             await MainActor.run {
-                ToastManager.shared.show(String(localized: "No duplicates found"), icon: "checkmark")
+                ToastManager.shared.show(auraLocalized("No duplicates found"), icon: "checkmark")
             }
             return
         }
@@ -1028,9 +1028,9 @@ struct PlaylistsView: View {
         await MainActor.run {
             selectedPlaylistIds = idsToSelect
             if idsToSelect.isEmpty {
-                ToastManager.shared.show(String(localized: "No true duplicates found"), icon: "checkmark")
+                ToastManager.shared.show(auraLocalized("No true duplicates found"), icon: "checkmark")
             } else {
-                ToastManager.shared.show(String(localized: "Selected \(idsToSelect.count) duplicate(s)"), icon: "doc.on.doc")
+                ToastManager.shared.show(auraLocalized("Selected \(idsToSelect.count) duplicate(s)"), icon: "doc.on.doc")
             }
         }
     }
@@ -1055,7 +1055,7 @@ struct PlaylistsView: View {
                     await MainActor.run { player.playSong(songs[0], fromQueue: songs, source: .playlist(id: playlist.id, name: playlist.name)) }
                 }
             }
-        } label: { Label("Play", systemImage: "play.fill") }
+        } label: { AuraLabel("Play", systemImage: "play.fill") }
 
         Button {
             Task {
@@ -1066,7 +1066,7 @@ struct PlaylistsView: View {
                     }
                 }
             }
-        } label: { Label("Shuffle", systemImage: "shuffle") }
+        } label: { AuraLabel("Shuffle", systemImage: "shuffle") }
 
         Button {
             Task {
@@ -1076,14 +1076,14 @@ struct PlaylistsView: View {
                     await MainActor.run { player.addToQueue(shuffled) }
                 }
             }
-        } label: { Label("Add to Queue", systemImage: "text.append") }
+        } label: { AuraLabel("Add to Queue", systemImage: "text.append") }
 
         Divider()
 
         Button {
             appSettings.togglePin(playlistId: playlist.id)
         } label: {
-            Label(appSettings.isPinned(playlist.id) ? "Unpin" : "Pin",
+            AuraLabel(appSettings.isPinned(playlist.id) ? "Unpin" : "Pin",
                   systemImage: appSettings.isPinned(playlist.id) ? "pin.slash" : "pin")
         }
 
@@ -1091,7 +1091,7 @@ struct PlaylistsView: View {
             Button {
                 editingPlaylist = playlist
             } label: {
-                Label("Edit", systemImage: "pencil")
+                AuraLabel("Edit", systemImage: "pencil")
             }
 
             Divider()
@@ -1100,16 +1100,16 @@ struct PlaylistsView: View {
                 selectedPlaylistIds = [playlist.id]
                 isSelecting = true
             } label: {
-                Label("Select", systemImage: "checkmark.circle")
+                AuraLabel("Select", systemImage: "checkmark.circle")
             }
 
             Divider()
 
-            Button(role: .destructive) {
+            Button(role: AuraButtonRole.destructive) {
                 selectedPlaylistIds = [playlist.id]
                 showDeleteConfirmation = true
             } label: {
-                Label("Delete Playlist", systemImage: "trash")
+                AuraLabel("Delete Playlist", systemImage: "trash")
             }
         }
     }
@@ -1187,17 +1187,17 @@ struct PlaylistCardView: View {
                     // see-through disc reads on any cover and says no more than it has to.
                     Image(systemName: "pin.fill")
                         .font(.system(size: 9, weight: .semibold))
-                        .auraForegroundStyle(Color.white.opacity(0.85))
+                        .auraForegroundColor(Color.white.opacity(0.85))
                         .padding(5)
-                        .background(Color.black.opacity(0.35), in: Circle())
+                        .auraBackground(Color.black.opacity(0.35), in: Circle())
                         .padding(6)
                 }
             }
-            Text(title ?? playlist.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundStyle(.primary)
+            Text(title ?? playlist.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundColor(.primary)
             if showSongCount {
                 Text("\(playlist.songCount ?? 0) songs")
-                    .font(.caption2)
-                    .auraForegroundStyle(.secondary)
+                    .font(.auraCaption2)
+                    .auraForegroundColor(.secondary)
             }
         }
         .scrollEnter()
@@ -1212,18 +1212,23 @@ private struct PinDragModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if enabled {
-            content
-                .onDrag {
-                    dragged = id
-                    return NSItemProvider(object: id as NSString)
-                }
-                .onDrop(of: [.text], delegate: PinDropDelegate(target: id, dragged: $dragged))
+            if #available(iOS 15.0, *) {
+                content
+                    .onDrag {
+                        dragged = id
+                        return NSItemProvider(object: id as NSString)
+                    }
+                    .onDrop(of: [.text], delegate: PinDropDelegate(target: id, dragged: $dragged))
+            } else {
+                content
+            }
         } else {
             content
         }
     }
 }
 
+@available(iOS 13.4, *)
 private struct PinDropDelegate: DropDelegate {
     let target: String
     @Binding var dragged: String?
@@ -1249,7 +1254,7 @@ private struct PinDropDelegate: DropDelegate {
 struct ReorderPinnedView: View {
     let playlists: [Playlist]
     @AuraStateObject private var appSettings = AppSettings.shared
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
 
     var orderedPinned: [Playlist] {
         let pinned = playlists.filter { appSettings.isPinned($0.id) }
@@ -1283,8 +1288,10 @@ struct ReorderPinnedView: View {
             .auraNavigationTitle("reorder pinned")
             .auraNavigationBarTitleDisplayMode(.inline)
             .auraToolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarTrailing) {
                     Button("Done") { dismiss() }
+                }
                 }
             }
         }

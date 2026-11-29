@@ -39,7 +39,7 @@ struct RadioPlaylistView: View {
             } titles: { wide in
                 // The count closes the list, as it does an album's.
                 Text(player.radioPlaylistName)
-                    .font(wide ? .title.bold() : .title2.bold())
+                    .font(wide ? .title.bold() : .auraTitle2.bold())
                     .lineLimit(2)
             } controls: {
                 // Play/Shuffle and Save share one spaced stack so Save never
@@ -50,28 +50,28 @@ struct RadioPlaylistView: View {
                             guard !player.radioPlaylistSongs.isEmpty else { return }
                             player.playRadioPlaylistFromIndex(0)
                         } label: {
-                            Label("Play", systemImage: "play.fill")
+                            AuraLabel("Play", systemImage: "play.fill")
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(accentColor).auraForegroundStyle(.white)
+                                .background(accentColor).auraForegroundColor(.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
-                        .buttonStyle(.borderless)
+                        .auraButtonStyle(.borderless)
                         .disabled(player.radioPlaylistSongs.isEmpty)
                         Button {
                             guard !player.radioPlaylistSongs.isEmpty else { return }
                             player.playShuffled(player.radioPlaylistSongs, source: .radio(name: player.radioPlaylistName))
                             player.isRadioMode = true
                         } label: {
-                            Label("Shuffle", systemImage: "shuffle")
+                            AuraLabel("Shuffle", systemImage: "shuffle")
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
+                                .background(Color.primary.opacity(0.08)).auraForegroundColor(.primary)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
-                        .buttonStyle(.borderless)
+                        .auraButtonStyle(.borderless)
                         .disabled(player.radioPlaylistSongs.isEmpty)
                     }
 
@@ -86,7 +86,7 @@ struct RadioPlaylistView: View {
             .padding(.top, 12)
             .padding(.bottom, DetailListLayout.gap)
             .frame(maxWidth: .infinity)
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
 
@@ -94,14 +94,14 @@ struct RadioPlaylistView: View {
                 // Nothing to list yet: rows in the list's shape stand in for it.
                 SkeletonSongList(count: 8)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
             } else {
                 // More songs on their way for a list that already has some (a refresh, or
                 // an artist mix that opens with the artist's own top songs).
                 if player.isFetchingRadioSongs {
                     SkeletonSongList(count: 2)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                        .listRowSeparator(.hidden)
+                        .auraListRowSeparator(.hidden)
                 }
 
                 // Song list
@@ -122,13 +122,13 @@ struct RadioPlaylistView: View {
             // The fetch card's room too, while it shows — a fixed clearance left the last
             // songs under it.
             ListEndSpacer(height: miniPlayerClearance)
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint?.seed == radioSeed?.id ? tint?.color : nil))
-        .task(id: radioSeed?.id) {
+        .auraTask(id: radioSeed?.id) {
             guard let seed = radioSeed else { return }
             // A portrait read before gives the colour at once.
             if let band = CoverPortraits.cached(seed.id, subject: false)?.band { tint = (seed.id, PageTint.tone(band)) }
@@ -146,13 +146,14 @@ struct RadioPlaylistView: View {
             }
         }
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
+                AuraMenu {
                     Button {
                         player.refreshRadioQueue()
                         isSaved = false   // refreshed songs → offer saving the new version again
                     } label: {
-                        Label("Refresh Songs", systemImage: "arrow.trianglehead.2.clockwise")
+                        AuraLabel("Refresh Songs", systemImage: "arrow.trianglehead.2.clockwise")
                     }
                     .disabled(player.radioPlaylistSongs.isEmpty)
                 } label: {
@@ -160,6 +161,7 @@ struct RadioPlaylistView: View {
                         .rotationEffect(.degrees(90))
                 }
                 .auraTint(.primary)
+            }
             }
         }
     }
@@ -170,11 +172,11 @@ struct RadioPlaylistView: View {
         isSaving = true
         defer { isSaving = false }
         guard let playlistId = await player.saveRadioPlaylist() else {
-            ToastManager.shared.show(String(localized: "Couldn’t save radio"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn’t save radio"), icon: "exclamationmark.triangle.fill")
             return
         }
         isSaved = true
-        ToastManager.shared.show(String(localized: "Saved to your playlists"))
+        ToastManager.shared.show(auraLocalized("Saved to your playlists"))
         let spec = RadioCoverSpec(songs: player.radioPlaylistSongs,
                                   fallbackName: player.radioPlaylistName.replacingOccurrences(of: "Radio: ", with: ""))
         guard let cover = await spec.jpeg(), let server = ServerManager.shared.currentServer else { return }
@@ -201,17 +203,17 @@ struct NonstopView: View {
                     .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
             } titles: { wide in
                 Text(AudioPlayer.nonstopName)
-                    .font(wide ? .title.bold() : .title2.bold())
+                    .font(wide ? .title.bold() : .auraTitle2.bold())
                 Text("What you like, and more around it. Without end.")
                     .font(.subheadline)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
             } controls: {
                 EmptyView()
             }
             .padding(.top, 12)
             .padding(.bottom, DetailListLayout.gap)
             .frame(maxWidth: .infinity)
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
 
@@ -222,13 +224,13 @@ struct NonstopView: View {
                                               bottom: AppSettings.shared.listDensity.verticalPadding, trailing: 16))
             }
             ListEndSpacer(height: 80)
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
         .auraScrollContentBackgroundHidden()
         .background(TintedCanvas(tint: tint))
-        .task(id: player.nonstopCoverArtists?.first?.id) {
+        .auraTask(id: player.nonstopCoverArtists?.first?.id) {
             guard let lead = player.nonstopCoverArtists?.first ?? songs.first.flatMap(CoverArtists.lead(of:)) else { return }
             if tint == nil, let band = CoverPortraits.cached(lead.id, subject: false)?.band { tint = PageTint.tone(band) }
             let portrait = await CoverPortraits.load(lead, subject: false)
@@ -256,7 +258,7 @@ struct SaveAsPlaylistButton: View {
                     Image(systemName: "checkmark.circle.fill")
                     Text("Saved")
                 } else if isSaving {
-                    ProgressView().controlSize(.small).auraTint(accent)
+                    AuraProgressView().auraControlSize(.small).auraTint(accent)
                     Text("Saving…")
                 } else {
                     Image(systemName: "plus.circle")
@@ -267,13 +269,13 @@ struct SaveAsPlaylistButton: View {
             .font(.subheadline.weight(.medium))
             .frame(maxWidth: .infinity).padding(.vertical, 11)
             .background(accent.opacity(isSaving && !isSaved ? (breathing ? 0.24 : 0.08) : isSaved ? 0.14 : 0))
-            .background(Color.primary.opacity(0.06)).auraForegroundStyle(accent)
+            .background(Color.primary.opacity(0.06)).auraForegroundColor(accent)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .auraContentTransition(.opacity)
             .auraAnimation(.easeInOut(duration: 0.25), value: isSaved)
             .auraAnimation(.easeInOut(duration: 0.25), value: isSaving)
         }
-        .buttonStyle(.borderless)
+        .auraButtonStyle(.borderless)
         .disabled(isSaving || isSaved)
         .auraOnChange(of: isSaving, initial: true) { _, saving in
             guard saving else { breathing = false; return }

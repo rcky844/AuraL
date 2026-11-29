@@ -15,12 +15,12 @@ struct MacServerEditView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Form {
-                Section("Server Info") {
+                AuraSection("Server Info") {
                     TextField("Display Name", text: $name)
                     LabeledContent("URL") { Text(server.url).textSelection(.enabled) }
                     LabeledContent("Username") { Text(server.username).textSelection(.enabled) }
                 }
-                Section {
+                AuraSection {
                     TextField("Home Address", text: $localURL, prompt: Text(verbatim: "http://192.168.1.10:4533"))
                 } header: {
                     Text("Home Address")
@@ -28,17 +28,17 @@ struct MacServerEditView: View {
                     Text("Optional. While this address answers, on your home network, Aura uses it instead of the main one.")
                         .font(.caption).auraForegroundStyle(.secondary)
                 }
-                Section {
+                AuraSection {
                     TextField("Custom Headers", text: $headers, prompt: Text("Name: value, one per line"), axis: .vertical)
                         .lineLimit(1...6)
-                        .font(.callout.monospaced())
+                        .font(.callout.auraMonospaced())
                 } header: {
                     Text("Custom Headers")
                 } footer: {
                     Text("Optional. Sent with every request to this server, for a reverse proxy or a sign-in gateway in front of it.")
                         .font(.caption).auraForegroundStyle(.secondary)
                 }
-                Section("Connection") {
+                AuraSection("Connection") {
                     LabeledContent("Status") {
                         Text(serverManager.isConnected ? "Online" : "Offline")
                             .auraForegroundStyle(serverManager.isConnected ? .green : .red)

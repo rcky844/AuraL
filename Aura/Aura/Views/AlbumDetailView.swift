@@ -34,12 +34,12 @@ struct AlbumDetailView: View {
                         // A song's own art when the album's has none (its art taken from a track without any).
                         CoverArtAsyncImage(coverArt: album.coverArt, size: wide ? 220 * Pad.scale : 260,
                                            fallbackCoverArt: album.song?.lazy.compactMap(\.coverArt).first { $0 != album.coverArt })
-                            .overlay {
+                            .auraOverlay {
                                 AnimatedCoverOverlay(coverArt: album.coverArt)
                                     .clipShape(RoundedRectangle(cornerRadius: 12))
                             }
                             .coverMenu(cornerRadius: 12, actions: [
-                                CoverMenuAction(title: String(localized: "Save Cover Art"),
+                                CoverMenuAction(title: auraLocalized("Save Cover Art"),
                                                 systemImage: "square.and.arrow.down") {
                                     CoverArtSaver.save(coverArt: album.coverArt)
                                 },
@@ -49,17 +49,17 @@ struct AlbumDetailView: View {
                         VStack(alignment: wide ? .leading : .center, spacing: 12) {
                         VStack(alignment: wide ? .leading : .center, spacing: wide ? 4 : 12) {
                         Text(album.name)
-                            .font(wide ? .title.bold() : .title2.bold())
+                            .font(wide ? .title.bold() : .auraTitle2.bold())
                             .multilineTextAlignment(wide ? .leading : .center)
                             .lineLimit(3)
                             .padding(.horizontal, wide ? 0 : 24)
 
                         TappableArtistText(
-                            artistString: album.artist ?? String(localized: "Unknown Artist"),
+                            artistString: album.artist ?? auraLocalized("Unknown Artist"),
                             primaryArtistId: album.artistId,
                             font: .subheadline,
-                            foregroundStyle: AnyShapeStyle(.secondary),
-                            tappableStyle: AnyShapeStyle(accentColor)
+                            foregroundStyle: Color.secondary,
+                            tappableStyle: accentColor
                         )
                         albumFacts(album)
                         }
@@ -68,13 +68,13 @@ struct AlbumDetailView: View {
                         HStack(spacing: 12) {
                             Button { toggleAlbumStar() } label: {
                                 Image(systemName: isStarred ? "heart.fill" : "heart")
-                                    .font(.title3)
-                                    .auraForegroundStyle(accentColor)
+                                    .font(.auraTitle3)
+                                    .auraForegroundColor(accentColor)
                                     .frame(width: 50, height: 40)
                                     .background(Color.themeGroupedBg)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                             }
-                            .buttonStyle(.borderless)
+                            .auraButtonStyle(.borderless)
 
                             Button {
                                 if let songs = album.song, !songs.isEmpty {
@@ -82,12 +82,12 @@ struct AlbumDetailView: View {
                                 }
                             } label: {
                                 Image(systemName: "shuffle")
-                                    .font(.title3)
+                                    .font(.auraTitle3)
                                     .frame(width: 50, height: 40)
                                     .background(Color.themeGroupedBg)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                             }
-                            .buttonStyle(.borderless)
+                            .auraButtonStyle(.borderless)
 
                             Button {
                                 if let songs = album.song, !songs.isEmpty {
@@ -105,10 +105,10 @@ struct AlbumDetailView: View {
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 40)
                                     .background(accentColor)
-                                    .auraForegroundStyle(.white)
+                                    .auraForegroundColor(.white)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                             }
-                            .buttonStyle(.borderless)
+                            .auraButtonStyle(.borderless)
 
                             Button {
                                 if let songs = album.song, !songs.isEmpty {
@@ -116,12 +116,12 @@ struct AlbumDetailView: View {
                                 }
                             } label: {
                                 Image(systemName: "antenna.radiowaves.left.and.right")
-                                    .font(.title3)
+                                    .font(.auraTitle3)
                                     .frame(width: 50, height: 40)
                                     .background(Color.themeGroupedBg)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                             }
-                            .buttonStyle(.borderless)
+                            .auraButtonStyle(.borderless)
 
                             Button {
                                 if let songs = album.song, !songs.isEmpty {
@@ -139,16 +139,16 @@ struct AlbumDetailView: View {
                                                 .frame(width: 22, height: 22)
                                         }
                                     } else if let songs = album.song, DownloadManager.shared.allDownloaded(songs.map { $0.id }) {
-                                        Image(systemName: "arrow.down.circle.fill").font(.title3)
+                                        Image(systemName: "arrow.down.circle.fill").font(.auraTitle3)
                                     } else {
-                                        Image(systemName: "arrow.down.circle").font(.title3)
+                                        Image(systemName: "arrow.down.circle").font(.auraTitle3)
                                     }
                                 }
                                     .frame(width: 50, height: 40)
                                     .background(Color.themeGroupedBg)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                             }
-                            .buttonStyle(.borderless)
+                            .auraButtonStyle(.borderless)
                         }
                         .frame(maxWidth: wide ? 420 : nil)
                         .padding(.horizontal, wide ? 0 : 16)
@@ -161,7 +161,7 @@ struct AlbumDetailView: View {
                     .padding(.top, 12)
                     .padding(.bottom, DetailListLayout.gap)
                     .frame(maxWidth: .infinity)
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
 
@@ -175,9 +175,9 @@ struct AlbumDetailView: View {
                                index == 0 || songs[index - 1].discNumber != disc {
                                 Text("Disc \(disc)")
                                     .font(.headline)
-                                    .auraForegroundStyle(.secondary)
+                                    .auraForegroundColor(.secondary)
                                     .padding(.top, index == 0 ? 0 : 12)
-                                    .listRowSeparator(.hidden)
+                                    .auraListRowSeparator(.hidden)
                                     .listRowBackground(Color.clear)
                             }
                             SongRowView(
@@ -208,7 +208,7 @@ struct AlbumDetailView: View {
                     #endif
 
                     ListEndSpacer()
-                        .listRowSeparator(.hidden)
+                        .auraListRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
@@ -218,7 +218,7 @@ struct AlbumDetailView: View {
             } else if isLoading {
                 List {
                     SkeletonAlbumHeader()
-                        .listRowSeparator(.hidden)
+                        .auraListRowSeparator(.hidden)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
 
@@ -239,7 +239,7 @@ struct AlbumDetailView: View {
         .modifier(QueueAllMenu(songs: album?.song ?? [], name: album?.name ?? ""))
         .auraTask { await loadAlbum() }
         #if !APPSTORE_BUILD
-        .task(id: album?.id) {
+        .auraTask(id: album?.id) {
             guard let album, ReleaseFetcher.shared.isAvailable else { return }
             edition = await AlbumCompletion.edition(of: album)
         }
@@ -263,7 +263,7 @@ struct AlbumDetailView: View {
             }
         }
         .font(.caption.weight(.semibold))
-        .auraForegroundStyle(.secondary)
+        .auraForegroundColor(.secondary)
         .lineLimit(1)
     }
 
@@ -285,7 +285,7 @@ struct AlbumDetailView: View {
     /// so navigating in never leaves a blank screen.
     private var loadFailedView: some View {
         auraContentUnavailable {
-            Label("Couldn't load album",
+            AuraLabel("Couldn't load album",
                   systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
         } description: {
             Text("Check your connection or server, then try again.")
@@ -293,7 +293,7 @@ struct AlbumDetailView: View {
             Button("Retry") {
                 Task { await loadAlbum() }
             }
-            .buttonStyle(.borderedProminent)
+            .auraButtonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.themeBg)

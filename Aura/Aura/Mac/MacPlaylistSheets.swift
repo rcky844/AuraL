@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 struct MacAddSongsSheet: View {
     let playlistSongs: [Song]
     let onAdd: (Song) async -> Void
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
     @State private var query = ""
     @State private var results: [Song] = []
@@ -21,12 +21,12 @@ struct MacAddSongsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add Songs").font(.title2.bold())
+            Text("Add Songs").font(.auraTitle2.bold())
             TextField("Songs, artists, albums", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.large)
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                AuraLazyVStack(alignment: .leading, spacing: 0) {
                     if searching {
                         if results.isEmpty && !isSearching {
                             Text("No results").auraForegroundStyle(.secondary)
@@ -34,7 +34,7 @@ struct MacAddSongsSheet: View {
                         }
                         ForEach(results) { row($0) }
                     } else if !suggestions.isEmpty {
-                        Text("Suggestions").font(.title3.bold()).padding(.vertical, 6)
+                        Text("Suggestions").font(.auraTitle3.bold()).padding(.vertical, 6)
                         ForEach(suggestions) { row($0) }
                     } else {
                         ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
@@ -74,7 +74,7 @@ struct MacAddSongsSheet: View {
                 Task { await onAdd(song) }
             } label: {
                 Image(systemName: isIn ? "checkmark.circle.fill" : "plus.circle")
-                    .font(.title3)
+                    .font(.auraTitle3)
                     .auraForegroundStyle(accentColor)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 36, height: 36)
@@ -94,7 +94,7 @@ struct MacPlaylistEditSheet: View {
     let currentComment: String
     /// Called with the new name and description once the server took them.
     let onSaved: (String, String) -> Void
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @State private var name = ""
     @State private var comment = ""
     @State private var isSaving = false
@@ -134,7 +134,7 @@ struct MacPlaylistEditSheet: View {
             try await SubsonicClient.shared.updatePlaylist(server: server, id: playlistId,
                                                            name: cleanName, comment: typedComment)
         } catch {
-            ToastManager.shared.show(String(localized: "Couldn't save the playlist"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn't save the playlist"), icon: "exclamationmark.triangle.fill")
             return
         }
         // Now Playing names what plays by its source; a renamed playlist renames it there too.
@@ -182,7 +182,7 @@ enum MacCoverFile {
             let size = ArtworkCache.fullSize
             guard let image = await ArtworkCache.shared.fetchImage(coverArt: coverArt, requestSize: size,
                                                                    key: "\(coverArt)_\(size)") else {
-                ToastManager.shared.show(String(localized: "Couldn’t load the cover"), icon: "exclamationmark.triangle.fill")
+                ToastManager.shared.show(auraLocalized("Couldn’t load the cover"), icon: "exclamationmark.triangle.fill")
                 return
             }
             save(image, name: name)
@@ -199,7 +199,7 @@ enum MacCoverFile {
             try data.write(to: url)
         } catch {
             AppLogger.shared.log("❌ Save cover art failed: \(error.localizedDescription)")
-            ToastManager.shared.show(String(localized: "Couldn’t save the cover"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn’t save the cover"), icon: "exclamationmark.triangle.fill")
         }
     }
 }

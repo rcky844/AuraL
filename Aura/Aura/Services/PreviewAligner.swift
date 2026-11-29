@@ -31,14 +31,27 @@ enum PreviewAligner {
     }
 
     private static func download(_ url: URL) async -> URL? {
-        guard let (temporary, response) = try? await URLSession.shared.download(from: url),
-              let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode)
-        else { return nil }
-        // Decoders go by the extension.
-        let named = FileManager.default.temporaryDirectory
-            .appendingPathComponent("preview-\(UUID().uuidString).mp3")
-        guard (try? FileManager.default.moveItem(at: temporary, to: named)) != nil else { return nil }
-        return named
+        // `download(from:)` with async/await starts on iOS 15; the callback task exists on 13.
+        await withCheckedContinuation { continuation in
+            URLSession.shared.dataTask(with: url) { data, response, error in
+                guard error == nil,
+                      let data,
+                      let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode)
+                else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                // Decoders go by the extension.
+                let named = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("preview-\(UUID().uuidString).mp3")
+                guard (try? data.write(to: named)) != nil else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                continuation.resume(returning: named)
+            }.resume()
+        }
     }
 
     private static func offset(of preview: URL, in song: URL) -> TimeInterval? {

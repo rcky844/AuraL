@@ -42,7 +42,7 @@ final class DownloadManager: NSObject, ObservableObject {
             let name: String, songs: [Song]
             if id == Self.favoritesId {
                 guard let starred = try? await SubsonicClient.shared.getStarred2(server: server) else { continue }
-                (name, songs) = (String(localized: "Favorite Songs"), starred.song ?? [])
+                (name, songs) = (auraLocalized("Favorite Songs"), starred.song ?? [])
             } else {
                 guard let playlist = try? await SubsonicClient.shared.getPlaylist(server: server, id: id) else { continue }
                 (name, songs) = (playlist.name, playlist.entry ?? [])
@@ -296,7 +296,7 @@ final class DownloadManager: NSObject, ObservableObject {
                 networkPausedIds.insert(item.id)
                 if let idx = queueItems.firstIndex(where: { $0.id == item.id }) {
                     queueItems[idx].state = .paused
-                    queueItems[idx].error = String(localized: "Network unavailable")
+                    queueItems[idx].error = auraLocalized("Network unavailable")
                 }
             }
             AppLogger.shared.log("📴 Parked \(waiting.count) download(s) — network unavailable")
@@ -352,14 +352,14 @@ final class DownloadManager: NSObject, ObservableObject {
             if songs.isEmpty { break }
             allSongs.append(contentsOf: songs)
             offset += songs.count
-            await progress(String(localized: "Found \(allSongs.count) songs..."))
+            await progress(auraLocalized("Found \(allSongs.count) songs..."))
             if songs.count < batchSize { break }
         }
         return allSongs
     }
 
     func downloadEntireLibrary(server: ServerConfig, progress: @escaping @MainActor (String?) -> Void) async {
-        await progress(String(localized: "Scanning library..."))
+        await progress(auraLocalized("Scanning library..."))
         do {
             let allSongs = try await allServerSongs(server: server, progress: progress)
             // Filter out already-downloaded songs
@@ -369,34 +369,34 @@ final class DownloadManager: NSObject, ObservableObject {
             if toDownload.isEmpty {
                 await MainActor.run {
                     progress(nil)
-                    ToastManager.shared.show(String(localized: "All songs already downloaded!"), icon: "checkmark.circle.fill")
+                    ToastManager.shared.show(auraLocalized("All songs already downloaded!"), icon: "checkmark.circle.fill")
                 }
                 return
             }
-            await progress(String(localized: "Downloading \(toDownload.count) songs..."))
-            await downloadAlbum(toDownload, groupId: "library-all", name: String(localized: "Library"))
+            await progress(auraLocalized("Downloading \(toDownload.count) songs..."))
+            await downloadAlbum(toDownload, groupId: "library-all", name: auraLocalized("Library"))
             await MainActor.run {
                 progress(nil)
-                ToastManager.shared.show(String(localized: "Download complete!"), icon: "checkmark.circle.fill")
+                ToastManager.shared.show(auraLocalized("Download complete!"), icon: "checkmark.circle.fill")
             }
         } catch {
             AppLogger.shared.log("Download All failed: \(error.localizedDescription)")
             await MainActor.run {
                 progress(nil)
-                ToastManager.shared.show(String(localized: "Download failed"), icon: "xmark.circle")
+                ToastManager.shared.show(auraLocalized("Download failed"), icon: "xmark.circle")
             }
         }
     }
 
     /// Every song's original file, written into `folderURL`, which the caller has access to.
     func exportEntireLibrary(server: ServerConfig, to folderURL: URL, progress: @escaping @MainActor (String?) -> Void) async {
-        await progress(String(localized: "Scanning library..."))
+        await progress(auraLocalized("Scanning library..."))
         do {
             let allSongs = try await allServerSongs(server: server, progress: progress)
             if allSongs.isEmpty {
                 await MainActor.run {
                     progress(nil)
-                    ToastManager.shared.show(String(localized: "No songs found"), icon: "xmark.circle")
+                    ToastManager.shared.show(auraLocalized("No songs found"), icon: "xmark.circle")
                 }
                 return
             }
@@ -404,7 +404,7 @@ final class DownloadManager: NSObject, ObservableObject {
             var exported = 0
             var failed = 0
             for song in allSongs {
-                await progress(String(localized: "Exporting \(exported + 1)/\(allSongs.count): \(song.title)"))
+                await progress(auraLocalized("Exporting \(exported + 1)/\(allSongs.count): \(song.title)"))
                 do {
                     guard let url = buildExportURL(server: server, id: song.id) else { continue }
                     let (data, _) = try await URLSession.shared.data(for: ServerHeaders.request(url))
@@ -425,16 +425,16 @@ final class DownloadManager: NSObject, ObservableObject {
             await MainActor.run { [exported, failed] in
                 progress(nil)
                 if failed == 0 {
-                    ToastManager.shared.show(String(localized: "Exported \(exported) songs!"), icon: "checkmark.circle.fill")
+                    ToastManager.shared.show(auraLocalized("Exported \(exported) songs!"), icon: "checkmark.circle.fill")
                 } else {
-                    ToastManager.shared.show(String(localized: "Exported \(exported), \(failed) failed"), icon: "exclamationmark.triangle")
+                    ToastManager.shared.show(auraLocalized("Exported \(exported), \(failed) failed"), icon: "exclamationmark.triangle")
                 }
             }
         } catch {
             AppLogger.shared.log("Export All failed: \(error.localizedDescription)")
             await MainActor.run {
                 progress(nil)
-                ToastManager.shared.show(String(localized: "Export failed"), icon: "xmark.circle")
+                ToastManager.shared.show(auraLocalized("Export failed"), icon: "xmark.circle")
             }
         }
     }
@@ -525,11 +525,11 @@ final class DownloadManager: NSObject, ObservableObject {
             AppLogger.shared.log("❌ Download blocked (low disk space): \(song.title)")
             if let idx = queueItems.firstIndex(where: { $0.id == song.id }) {
                 queueItems[idx].state = .failed
-                queueItems[idx].error = String(localized: "Not enough free storage")
+                queueItems[idx].error = auraLocalized("Not enough free storage")
             } else {
-                queueItems.append(DownloadQueueItem(id: song.id, song: song, state: .failed, progress: 0, error: String(localized: "Not enough free storage")))
+                queueItems.append(DownloadQueueItem(id: song.id, song: song, state: .failed, progress: 0, error: auraLocalized("Not enough free storage")))
             }
-            ToastManager.shared.show(String(localized: "Not enough free storage to download"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Not enough free storage to download"), icon: "exclamationmark.triangle.fill")
             return
         }
 
@@ -893,7 +893,7 @@ final class DownloadManager: NSObject, ObservableObject {
         guard ServerManager.shared.currentServer != nil else { return }
         guard hasSufficientDiskSpace() else {
             AppLogger.shared.log("❌ Album download blocked (low disk space): \(songs.count) songs")
-            ToastManager.shared.show(String(localized: "Not enough free storage to download"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Not enough free storage to download"), icon: "exclamationmark.triangle.fill")
             return
         }
         let gid = groupId ?? UUID().uuidString

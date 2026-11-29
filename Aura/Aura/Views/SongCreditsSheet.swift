@@ -6,7 +6,7 @@ import SwiftUI
 /// page colour — rating, the song, its credits, the release and the file.
 struct SongCreditsSheet: View {
     let song: Song
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
     @State private var mbCredits: SongCredits?
     @State private var isLoadingCredits = true
@@ -23,8 +23,8 @@ struct SongCreditsSheet: View {
                         card(group.title, rows: group.rows)
                     }
                     Text("Credits data from MusicBrainz")
-                        .font(.caption2)
-                        .auraForegroundStyle(.tertiary)
+                        .font(.auraCaption2)
+                        .auraForegroundColor(Color.auraTertiary)
                         .frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 16)
@@ -34,9 +34,11 @@ struct SongCreditsSheet: View {
             .background(Color.themeBg)
             .auraNavigationBarTitleDisplayMode(.inline)
             .auraToolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarLeading) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Done"))
+                        .auraAccessibilityLabel(Text("Done"))
+                }
                 }
             }
             .auraSettleTopBar()
@@ -63,14 +65,14 @@ struct SongCreditsSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Song Info")
                     .font(.subheadline)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                 Text(song.title)
-                    .font(.title3.weight(.bold))
+                    .font(.auraTitle3.weight(.bold))
                     .lineLimit(2)
                 if let artist = song.artist {
                     Text(artist)
                         .font(.subheadline)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -88,20 +90,20 @@ struct SongCreditsSheet: View {
                     ratings.set(rating == star ? 0 : star, for: song)
                 } label: {
                     Image(systemName: star <= rating ? "star.fill" : "star")
-                        .font(.title2)
-                        .auraForegroundStyle(star <= rating ? accentColor : Color.primary.opacity(0.3))
+                        .font(.auraTitle2)
+                        .auraForegroundColor(star <= rating ? accentColor : Color.primary.opacity(0.3))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
             }
         }
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.08)))
         .auraSensoryFeedback(.selection, trigger: rating)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rating")
-        .accessibilityValue("\(rating) of 5")
+        .auraAccessibilityElement(.ignore)
+        .auraAccessibilityLabel("Rating")
+        .auraAccessibilityValue("\(rating) of 5")
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: ratings.set(min(rating + 1, 5), for: song)
@@ -126,22 +128,22 @@ struct SongCreditsSheet: View {
     private var credits: some View {
         if isLoadingCredits {
             HStack(spacing: 10) {
-                ProgressView()
-                Text("Looking up credits…").font(.subheadline).auraForegroundStyle(.secondary)
+                AuraProgressView()
+                Text("Looking up credits…").font(.subheadline).auraForegroundColor(.secondary)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
         } else if let c = mbCredits, c.hasAnyCredits {
             let people: [(LocalizedStringKey, [(String, String)])] = [
-                ("Written By", c.writers.map { ($0, String(localized: "Writer")) }),
-                ("Composed By", c.composers.map { ($0, String(localized: "Composer")) }),
-                ("Lyrics By", c.lyricists.map { ($0, String(localized: "Lyricist")) }),
-                ("Produced By", c.producers.map { ($0, String(localized: "Producer")) }),
+                ("Written By", c.writers.map { ($0, auraLocalized("Writer")) }),
+                ("Composed By", c.composers.map { ($0, auraLocalized("Composer")) }),
+                ("Lyrics By", c.lyricists.map { ($0, auraLocalized("Lyricist")) }),
+                ("Produced By", c.producers.map { ($0, auraLocalized("Producer")) }),
                 ("Performers", c.performers.map { ($0.name, $0.role) }),
-                ("Mixed By", c.mixers.map { ($0, String(localized: "Mixing")) }),
-                ("Engineering", c.engineers.map { ($0, String(localized: "Engineer")) }),
-                ("Arranged By", c.arrangers.map { ($0, String(localized: "Arranger")) }),
-                ("Remixed By", c.remixers.map { ($0, String(localized: "Remixer")) }),
+                ("Mixed By", c.mixers.map { ($0, auraLocalized("Mixing")) }),
+                ("Engineering", c.engineers.map { ($0, auraLocalized("Engineer")) }),
+                ("Arranged By", c.arrangers.map { ($0, auraLocalized("Arranger")) }),
+                ("Remixed By", c.remixers.map { ($0, auraLocalized("Remixer")) }),
             ]
             ForEach(Array(people.enumerated()), id: \.offset) { _, group in
                 if !group.1.isEmpty { peopleCard(group.0, group.1) }
@@ -165,7 +167,7 @@ struct SongCreditsSheet: View {
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
                                 .background(accentColor.opacity(0.15))
-                                .auraForegroundStyle(accentColor)
+                                .auraForegroundColor(accentColor)
                                 .clipShape(Capsule())
                         }
                     }
@@ -174,7 +176,7 @@ struct SongCreditsSheet: View {
         } else {
             Text("No additional credits found")
                 .font(.subheadline)
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .frame(maxWidth: .infinity)
         }
     }
@@ -184,7 +186,7 @@ struct SongCreditsSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .padding(.leading, 4)
             content()
         }
@@ -199,9 +201,9 @@ struct SongCreditsSheet: View {
                         Text(LocalizedStringKey(row.label))
                         Spacer(minLength: 8)
                         Text(row.value)
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                             .multilineTextAlignment(.trailing)
-                            .textSelection(.enabled)
+                            .auraTextSelection(.enabled)
                     }
                     .font(.subheadline)
                     .padding(.horizontal, 16)
@@ -219,7 +221,7 @@ struct SongCreditsSheet: View {
                     if i > 0 { Divider().padding(.leading, 16) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(person.0).font(.subheadline.weight(.semibold))
-                        Text(person.1).font(.caption).auraForegroundStyle(.secondary)
+                        Text(person.1).font(.caption).auraForegroundColor(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)

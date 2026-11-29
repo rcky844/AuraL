@@ -1,20 +1,23 @@
 import Foundation
-import GroupActivities
 import Combine
 import SwiftUI
+
+#if canImport(GroupActivities)
+import GroupActivities
 
 /// Listening together over FaceTime or Messages.
 ///
 /// Everyone needs Aura and an account on the same server: SharePlay keeps the queue, the
 /// song, the position and play or pause in step, and each phone streams the music from
 /// the server itself. Nobody's audio crosses the call.
+@available(iOS 15.0, macOS 12.0, *)
 struct ListenTogether: GroupActivity {
     /// The server the queue lives on; a phone signed in elsewhere can't play its songs.
     let serverHost: String
 
     var metadata: GroupActivityMetadata {
         var metadata = GroupActivityMetadata()
-        metadata.title = String(localized: "Listen Together on Aura")
+        metadata.title = auraLocalized("Listen Together on Aura")
         metadata.type = .listenTogether
         return metadata
     }
@@ -34,8 +37,7 @@ struct ListenTogetherInvite: Transferable {
 #endif
 
 @MainActor
-
-
+@available(iOS 15.0, macOS 12.0, *)
 final class SharePlay: ObservableObject {
     static let shared = SharePlay()
 
@@ -73,7 +75,7 @@ final class SharePlay: ObservableObject {
 
     private func join(_ session: GroupSession<ListenTogether>) {
         guard session.activity.serverHost == Self.currentHost else {
-            notice = String(localized: "This SharePlay plays from another server. Everyone needs an account on the same one.")
+            notice = auraLocalized("This SharePlay plays from another server. Everyone needs an account on the same one.")
             session.leave()
             return
         }
@@ -171,3 +173,4 @@ final class SharePlay: ObservableObject {
         }
     }
 }
+#endif

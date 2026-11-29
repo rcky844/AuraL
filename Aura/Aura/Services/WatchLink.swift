@@ -94,7 +94,7 @@ final class WatchLink: NSObject {
         return WatchNowPlaying(
             songId: song.id,
             title: song.title,
-            artist: song.artist ?? String(localized: "Unknown Artist"),
+            artist: song.artist ?? auraLocalized("Unknown Artist"),
             artworkId: song.coverArt,
             isPlaying: player.isPlaying,
             position: player.reportedTime,
@@ -110,13 +110,13 @@ final class WatchLink: NSObject {
     }
 
     private func upcoming(_ song: Song, slot: Int, isQueued: Bool) -> WatchNowPlaying.Upcoming {
-        .init(songId: song.id, title: song.title, artist: song.artist ?? String(localized: "Unknown Artist"),
+        .init(songId: song.id, title: song.title, artist: song.artist ?? auraLocalized("Unknown Artist"),
               slot: slot, isQueued: isQueued)
     }
 
     private var accent: [Double] {
         var red: CGFloat = 1, green: CGFloat = 1, blue: CGFloat = 1, alpha: CGFloat = 1
-        UIColor(AppSettings.shared.activeTheme.accentColor).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        auraUIColor(AppSettings.shared.activeTheme.accentColor).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         return [red, green, blue].map(Double.init)
     }
 
@@ -171,7 +171,7 @@ final class WatchLink: NSObject {
         var tone = WatchTone(veil: measured.veil)
         if let vibrant = measured.vibrant {
             var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-            UIColor(vibrant).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            auraUIColor(vibrant).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
             tone.vibrant = [red, green, blue].map(Double.init)
         }
         return tone
@@ -216,6 +216,21 @@ final class WatchLink: NSObject {
         }
     }
 
+    private func download(_ request: URLRequest) async throws -> URL {
+        try await withCheckedThrowingContinuation { continuation in
+            let task = URLSession.shared.downloadTask(with: request) { url, _, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if let url {
+                    continuation.resume(returning: url)
+                } else {
+                    continuation.resume(throwing: URLError(.badServerResponse))
+                }
+            }
+            task.resume()
+        }
+    }
+
     private func watchFile(for song: Song) async -> URL? {
         if let local = DownloadManager.shared.localURL(for: song.id),
            Self.lossy.contains(local.pathExtension.lowercased()), (song.bitRate ?? 0) <= 320 {
@@ -225,7 +240,7 @@ final class WatchLink: NSObject {
               let url = URL(string: "\(server.baseURL)/rest/stream?\(SubsonicClient.authQuery(for: server))"
                             + "&id=\(song.id)&format=mp3&maxBitRate=128") else { return nil }
         do {
-            let (temp, _) = try await URLSession.shared.download(for: ServerHeaders.request(url))
+            let temp = try await download(ServerHeaders.request(url))
             try FileManager.default.createDirectory(at: Self.transfers, withIntermediateDirectories: true)
             let file = Self.transfers.appendingPathComponent("\(UUID().uuidString).mp3")
             try FileManager.default.moveItem(at: temp, to: file)

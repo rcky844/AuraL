@@ -42,7 +42,11 @@ final class EqualizerManager: @unchecked Sendable {
     func attach(to item: AVPlayerItem, fadeOut: TimeInterval? = nil) async {
         let tracks: [AVAssetTrack]
         do {
-            tracks = try await item.asset.loadTracks(withMediaType: .audio)
+            if #available(iOS 15.0, *) {
+                tracks = try await item.asset.loadTracks(withMediaType: .audio)
+            } else {
+                tracks = item.asset.tracks(withMediaType: .audio)
+            }
         } catch {
             AppLogger.shared.log("⚠️ EQ: loadTracks error: \(error.localizedDescription)")
             return
@@ -58,7 +62,7 @@ final class EqualizerManager: @unchecked Sendable {
         var callbacks = MTAudioProcessingTapCallbacks(
             version: kMTAudioProcessingTapCallbacksVersion_0,
             clientInfo: context,
-            `init`: eqTapInit,
+            init: eqTapInit,
             finalize: eqTapFinalize,
             prepare: eqTapPrepare,
             unprepare: eqTapUnprepare,

@@ -8,9 +8,9 @@ enum MacCoverSize: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .small: return String(localized: "Small")
-        case .medium: return String(localized: "Medium")
-        case .large: return String(localized: "Large")
+        case .small: return auraLocalized("Small")
+        case .medium: return auraLocalized("Medium")
+        case .large: return auraLocalized("Large")
         }
     }
 

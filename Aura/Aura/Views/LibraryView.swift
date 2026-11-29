@@ -35,12 +35,12 @@ struct LibraryView: View {
                         showCategoriesEditor = true
                     } label: {
                         Image(systemName: "slider.horizontal.3")
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                 }
                 .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
 
                 // A menu of destinations, so it reads as one card rather than a run of
@@ -55,13 +55,13 @@ struct LibraryView: View {
                         // both meant every row was accent-coloured, and a colour that
                         // applies to everything ranks nothing — it stops reading as
                         // emphasis and starts reading as the text colour.
-                        Label {
-                            Text(LocalizedStringKey(category.rawValue)).auraForegroundStyle(.primary)
+                        AuraLabel {
+                            Text(LocalizedStringKey(category.rawValue)).auraForegroundColor(.primary)
                         } icon: {
-                            Image(systemName: category.icon).auraForegroundStyle(accentColor)
+                            Image(systemName: category.icon).auraForegroundColor(accentColor)
                         }
                         // An iPad's rows read at the size of its larger covers and headers.
-                        .font(BottomChrome.isPad ? .title2 : .body)
+                        .font(BottomChrome.isPad ? .auraTitle2 : .body)
                         .padding(.vertical, BottomChrome.isPad ? 10 : 0)
                     }
                     .scrollEnter()
@@ -211,20 +211,20 @@ struct LibraryCategoriesEditor: View {
     private func categoryActionIcon(_ name: String, color: Color,
                                     action: @escaping () -> Void) -> some View {
         Image(systemName: name)
-            .auraForegroundStyle(color)
+            .auraForegroundColor(color)
             .frame(width: 30, height: 30)
             .contentShape(Rectangle())
             .onTapGesture(perform: action)
-            .accessibilityAddTraits(.isButton)
+            .auraAccessibilityAddTraits(.isButton)
     }
 
     var body: some View {
         List {
-            Section("Enabled") {
+            AuraSection("Enabled") {
                 ForEach(appSettings.enabledLibraryCategories) { category in
                     HStack {
                         Image(systemName: category.icon)
-                            .auraForegroundStyle(accentColor)
+                            .auraForegroundColor(accentColor)
                             .frame(width: 28)
                         Text(LocalizedStringKey(category.rawValue))
                         Spacer()
@@ -241,15 +241,15 @@ struct LibraryCategoriesEditor: View {
             }
 
             if !disabledCategories.isEmpty {
-                Section("Available") {
+                AuraSection("Available") {
                     ForEach(availableRows) { row in
                         let category = row.category
                         HStack {
                             Image(systemName: category.icon)
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                                 .frame(width: 28)
                             Text(LocalizedStringKey(category.rawValue))
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                             Spacer()
                             categoryActionIcon("plus.circle.fill", color: accentColor) {
                                 appSettings.enabledLibraryCategories.append(category)
@@ -262,7 +262,7 @@ struct LibraryCategoriesEditor: View {
         }
         .environment(\.editMode, .constant(.active))
         .auraScrollIndicatorsHidden()
-        .safeAreaInset(edge: .bottom) {
+        .auraSafeAreaInset(edge: .bottom) {
             ListEndSpacer()
         }
         .auraNavigationTitle("library categories")
@@ -291,7 +291,7 @@ struct AlbumsGridView: View {
     ]
 
     let columns = [
-        GridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)
+        AuraGridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)
     ]
 
     var body: some View {
@@ -307,7 +307,7 @@ struct AlbumsGridView: View {
                 }
                 .padding(.top, 100)
             } else {
-                LazyVGrid(columns: columns, spacing: 16) {
+                AuraLazyVGrid(columns: columns, spacing: 16) {
                     ForEach(albums) { album in
                         AlbumCardView(album: album)
                     }
@@ -321,8 +321,9 @@ struct AlbumsGridView: View {
         .auraNavigationTitle("albums")
         .auraNavigationBarTitleDisplayMode(.inline)
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
+                AuraMenu {
                     Picker("Sort By", selection: $sortType) {
                         ForEach(orders, id: \.type) { Text($0.label).tag($0.type) }
                     }
@@ -330,8 +331,9 @@ struct AlbumsGridView: View {
                     Image(systemName: "arrow.up.arrow.down")
                 }
             }
+            }
         }
-        .task(id: sortType) { await loadAlbums() }
+        .auraTask(id: sortType) { await loadAlbums() }
     }
 
     private func loadAlbums() async {
@@ -401,7 +403,7 @@ struct GenresListView: View {
                             Text(genre.value)
                             Spacer()
                             if let count = genre.songCount {
-                                Text("\(count) songs").font(.caption).auraForegroundStyle(.secondary)
+                                Text("\(count) songs").font(.caption).auraForegroundColor(.secondary)
                             }
                         }
                     }
@@ -492,7 +494,8 @@ struct GenreSongsView: View {
         .auraNavigationTitle(genre.value)
         .auraNavigationBarTitleDisplayMode(.inline)
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
                 Button {
                     guard !songs.isEmpty else { return }
                     player.playSong(songs[0], fromQueue: songs, startIndex: 0, source: .genre(name: genre.value))
@@ -501,7 +504,9 @@ struct GenreSongsView: View {
                 }
                 .disabled(songs.isEmpty)
             }
-            ToolbarItem(placement: .topBarTrailing) {
+            }
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
                 Button {
                     guard !songs.isEmpty else { return }
                     player.playShuffled(songs, source: .genre(name: genre.value))
@@ -509,6 +514,7 @@ struct GenreSongsView: View {
                     Image(systemName: "shuffle")
                 }
                 .disabled(songs.isEmpty)
+            }
             }
         }
         .auraTask { await loadSongs() }
@@ -605,10 +611,10 @@ struct ArtistsFullListView: View {
                                 Text(artist.name).font(.subheadline.weight(.medium))
                                 HStack(spacing: 4) {
                                     if let count = artist.albumCount {
-                                        Text("\(count) albums").font(.caption).auraForegroundStyle(.secondary)
+                                        Text("\(count) albums").font(.caption).auraForegroundColor(.secondary)
                                     }
                                     if appSettings.showPlayCounts, let pc = artist.playCount, pc > 0 {
-                                        Text("· \(pc) plays").font(.caption).auraForegroundStyle(.secondary)
+                                        Text("· \(pc) plays").font(.caption).auraForegroundColor(.secondary)
                                     }
                                 }
                             }
@@ -622,24 +628,26 @@ struct ArtistsFullListView: View {
                 .background(Color.themeBg)
                 .auraScrollIndicatorsHidden()
                 .endsAboveBottomChrome()
-                .searchable(text: $searchText, prompt: "Search artists")
+                .auraSearchable(text: $searchText, prompt: "Search artists")
             }
         }
         .auraNavigationTitle(albumArtistsOnly ? "Album Artists" : "Artists")
         .auraNavigationBarTitleDisplayMode(.inline)
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
+                AuraMenu {
                     ForEach(ArtistSortOrder.allCases, id: \.self) { order in
                         Button {
                             sortOrder = order
                         } label: {
-                            Label(LocalizedStringKey(order.rawValue), systemImage: sortOrder == order ? "checkmark" : order.icon)
+                            AuraLabel(LocalizedStringKey(order.rawValue), systemImage: sortOrder == order ? "checkmark" : order.icon)
                         }
                     }
                 } label: {
                     Image(systemName: "arrow.up.arrow.down")
                 }
+            }
             }
         }
         .auraTask { await loadArtists() }

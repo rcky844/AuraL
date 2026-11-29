@@ -70,7 +70,7 @@ struct SkeletonSongRow: View {
             Spacer()
         }
         .padding(.vertical, 4)
-        .redacted(reason: .placeholder)
+        .auraRedactedPlaceholder()
         .shimmering()
         // In a plain List an unstyled row is painted pure black, under the canvas.
         .listRowBackground(Color.clear)
@@ -103,7 +103,7 @@ struct SkeletonAlbumCard: View {
                 .fill(Color(.systemGray6))
                 .frame(width: 60 * s, height: 12 * s)
         }
-        .redacted(reason: .placeholder)
+        .auraRedactedPlaceholder()
         .shimmering()
     }
 }
@@ -113,7 +113,7 @@ struct SkeletonAlbumGrid: View {
     var count: Int = 6
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)], spacing: 16) {
+        AuraLazyVGrid(columns: [AuraGridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)], spacing: 16) {
             ForEach(0..<count, id: \.self) { _ in
                 SkeletonAlbumCard()
             }
@@ -136,7 +136,7 @@ struct SkeletonPlaylistCard: View {
                 .fill(Color(.systemGray6))
                 .frame(width: 50 * s, height: 11 * s)
         }
-        .redacted(reason: .placeholder)
+        .auraRedactedPlaceholder()
         .shimmering()
     }
 }
@@ -159,7 +159,7 @@ struct SkeletonArtistRow: View {
             Spacer()
         }
         .padding(.vertical, 4)
-        .redacted(reason: .placeholder)
+        .auraRedactedPlaceholder()
         .shimmering()
         // In a plain List an unstyled row is painted pure black, under the canvas.
         .listRowBackground(Color.clear)
@@ -179,7 +179,7 @@ struct SkeletonGenreRow: View {
                 .frame(width: 30 * s, height: 14 * s)
         }
         .padding(.vertical, 8)
-        .redacted(reason: .placeholder)
+        .auraRedactedPlaceholder()
         .shimmering()
         // In a plain List an unstyled row is painted pure black, under the canvas.
         .listRowBackground(Color.clear)
@@ -207,7 +207,7 @@ struct SkeletonPlaylistRow: View {
                 .frame(width: 24 * s, height: 24 * s)
         }
         .padding(.vertical, 4)
-        .redacted(reason: .placeholder)
+        .auraRedactedPlaceholder()
         .shimmering()
         // In a plain List an unstyled row is painted pure black, under the canvas.
         .listRowBackground(Color.clear)

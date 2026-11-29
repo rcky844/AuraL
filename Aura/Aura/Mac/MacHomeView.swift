@@ -24,7 +24,7 @@ struct MacHomeView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            AuraLazyVStack(alignment: .leading, spacing: 0) {
                 greeting
                 wrappedCard
                 quickPicks
@@ -79,10 +79,10 @@ struct MacHomeView: View {
 
     private var salutation: String {
         switch Calendar.current.component(.hour, from: Date()) {
-        case 0..<5: return String(localized: "Still up")
-        case 5..<12: return String(localized: "Good morning")
-        case 12..<18: return String(localized: "Good afternoon")
-        default: return String(localized: "Good evening")
+        case 0..<5: return auraLocalized("Still up")
+        case 5..<12: return auraLocalized("Good morning")
+        case 12..<18: return auraLocalized("Good afternoon")
+        default: return auraLocalized("Good evening")
         }
     }
 
@@ -132,8 +132,8 @@ struct MacHomeView: View {
         let picks = Array(recent.prefix(6))
         return Group {
             if !picks.isEmpty {
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3),
+                AuraLazyVGrid(
+                    columns: Array(repeating: AuraGridItem(.flexible(minimum: nil, maximum: nil), spacing: 12), count: 3),
                     spacing: 12
                 ) {
                     ForEach(picks) { album in
@@ -268,7 +268,7 @@ struct MacHomeView: View {
                 MacPlayableCard(
                     coverArt: playlist.coverArt,
                     title: playlist.name,
-                    subtitle: playlist.songCount.map { String(localized: "\($0) songs") },
+                    subtitle: playlist.songCount.map { auraLocalized("\($0) songs") },
                     placeholderName: playlist.name,
                     play: { Task { await playPlaylist(playlist) } }
                 )

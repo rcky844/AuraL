@@ -95,7 +95,7 @@ private struct FetchDeck: View {
                     // Only a neighbour ever slides into view; the rest keep out of the way.
                     .opacity(abs(place) < 1.5 ? 1 : 0)
                     .allowsHitTesting(onScreen)
-                    .accessibilityHidden(!onScreen)
+                    .auraAccessibilityHidden(!onScreen)
                     .accessibilityAdjustableAction { direction in
                         switch direction {
                         case .increment: settle(on: index + 1)
@@ -149,7 +149,6 @@ private struct FetchCard: View {
 
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @Environment(\.openURL) private var openURL
     @State private var isOpening = false
     @State private var dragY: CGFloat = 0
 
@@ -180,10 +179,16 @@ private struct FetchCard: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            AsyncImage(url: fetch.release.cover.flatMap(URL.init(string:))) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                Color.primary.opacity(0.08)
+            Group {
+                if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+                    AnyView(AsyncImage(url: fetch.release.cover.flatMap(URL.init(string:))) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        Color.primary.opacity(0.08)
+                    })
+                } else {
+                    AnyView(Color.primary.opacity(0.08))
+                }
             }
             .frame(width: 32, height: 32)
             .clipShape(RoundedRectangle(cornerRadius: 7))
@@ -195,15 +200,15 @@ private struct FetchCard: View {
                         .lineLimit(1)
                     if let position {
                         Text(position)
-                            .font(.caption2.weight(.semibold))
-                            .auraForegroundStyle(.secondary)
+                            .font(.auraCaption2.weight(.semibold))
+                            .auraForegroundColor(.secondary)
                     }
                 }
                 // The import's countdown moves with the clock, not with any update.
-                TimelineView(.periodic(from: .now, by: 20)) { _ in
+                auraTimeline(.periodic(from: Date(), by: 20)) { _ in
                     Text(fetch.detail.isEmpty ? fetch.headline : "\(fetch.headline) · \(fetch.detail)")
-                        .font(.caption2)
-                        .auraForegroundStyle(fetch.stage == .failed ? .orange : .secondary)
+                        .font(.auraCaption2)
+                        .auraForegroundColor(fetch.stage == .failed ? .orange : .secondary)
                         .lineLimit(1)
                 }
             }
@@ -218,21 +223,21 @@ private struct FetchCard: View {
         .onTapGesture { if fetch.stage == .ready { Task { await play() } } }
         .contextMenu {
             if let link = fetch.release.link.flatMap(URL.init(string:)) {
-                Button { openURL(link) } label: { Label("Open in Deezer", systemImage: "arrow.up.right") }
+                Button { auraOpen(link) } label: { AuraLabel("Open in Deezer", systemImage: "arrow.up.right") }
             }
             Button { hideCard() } label: {
-                Label(fetch.isActive ? "Hide" : "Dismiss", systemImage: fetch.isActive ? "eye.slash" : "xmark")
+                AuraLabel(fetch.isActive ? "Hide" : "Dismiss", systemImage: fetch.isActive ? "eye.slash" : "xmark")
             }
         }
-        .auraForegroundStyle(.primary)
+        .auraForegroundColor(.primary)
         .auraGlass(in: Capsule())
         .clipShape(Capsule())
         .padding(.horizontal, 16)
         .offset(y: max(dragY, 0))
         .opacity(1 - min(max(dragY, 0) / 80, 0.7))
         .simultaneousGesture(swipeDown)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(fetch.title), \(fetch.headline). \(fetch.detail)")
+        .auraAccessibilityElement(.combine)
+        .auraAccessibilityLabel("\(fetch.title), \(fetch.headline). \(fetch.detail)")
     }
 
     @ViewBuilder
@@ -241,15 +246,15 @@ private struct FetchCard: View {
         case .ready:
             Button { Task { await play() } } label: {
                 Group {
-                    if isOpening { ProgressView().auraTint(.white) } else { Image(systemName: "play.fill") }
+                    if isOpening { AuraProgressView().auraTint(.white) } else { Image(systemName: "play.fill") }
                 }
                 .font(.footnote.weight(.bold))
-                .auraForegroundStyle(.white)
+                .auraForegroundColor(.white)
                 .frame(width: 30, height: 30)
-                .background(accentColor, in: Circle())
+                .auraBackground(accentColor, in: Circle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Play")
+            .auraButtonStyle(.plain)
+            .auraAccessibilityLabel("Play")
         case .failed:
             HStack(spacing: 4) {
                 Button { fetcher.retry(fetch.id) } label: {
@@ -257,31 +262,31 @@ private struct FetchCard: View {
                         .font(.footnote.weight(.semibold))
                         .frame(width: 30, height: 30)
                 }
-                .accessibilityLabel("Retry")
+                .auraAccessibilityLabel("Retry")
                 Button { fetcher.dismiss(fetch.id) } label: {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.bold))
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .frame(width: 26, height: 30)
                 }
-                .accessibilityLabel("Dismiss")
+                .auraAccessibilityLabel("Dismiss")
             }
-            .buttonStyle(.plain)
+            .auraButtonStyle(.plain)
         default:
             HStack(spacing: 4) {
                 FetchStepsRing(fetch: fetch, tint: accentColor)
                     .frame(width: 30, height: 30)
                 // Past the server's usual pace, the wait may be for nothing — a release filed
                 // under another name, say: it can be let go without a long press.
-                if fetch.stage == .importing, let end = fetch.importEnd, end < .now {
+                if fetch.stage == .importing, let end = fetch.importEnd, end < Date() {
                     Button { hideCard() } label: {
                         Image(systemName: "xmark")
                             .font(.caption.weight(.bold))
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                             .frame(width: 26, height: 30)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Hide")
+                    .auraButtonStyle(.plain)
+                    .auraAccessibilityLabel("Hide")
                 }
             }
         }
@@ -329,13 +334,13 @@ struct FetchStepsRing: View {
             }
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .auraContentTransition(.symbolEffectReplace)
         }
         .padding(Self.lineWidth / 2 + 2)
         .auraAnimation(.easeInOut(duration: 0.4), value: fetch.progress)
         .auraAnimation(.easeInOut(duration: 0.4), value: fetch.stage)
-        .accessibilityHidden(true)
+        .auraAccessibilityHidden(true)
     }
 
     private var stroke: StrokeStyle { StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round) }

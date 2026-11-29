@@ -92,7 +92,7 @@ struct TintedCanvas: View {
         ZStack(alignment: .top) {
             Color.themeBg
             if let tint {
-                let color = Color(uiColor: tint)
+                let color = auraColor(tint)
                 LinearGradient(stops: [.init(color: color, location: 0),
                                        .init(color: color.opacity(0.55), location: 0.45),
                                        .init(color: color.opacity(0), location: 1)],
@@ -116,7 +116,7 @@ struct ArtworkCanvas: View {
     var body: some View {
         let tint = coverArt.flatMap { key in loaded?.key == key ? loaded?.color : PageTint.cached(key) }
         TintedCanvas(tint: tint, height: height)
-            .task(id: coverArt) {
+            .auraTask(id: coverArt) {
                 guard let coverArt, loaded?.key != coverArt,
                       let color = await PageTint.load(coverArt), !Task.isCancelled else { return }
                 loaded = (coverArt, color)

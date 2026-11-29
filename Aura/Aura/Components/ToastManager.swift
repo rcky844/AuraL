@@ -50,7 +50,7 @@ struct ToastOverlay: View {
                 HStack(spacing: 8) {
                     Image(systemName: message.icon)
                         .font(.subheadline.weight(.semibold))
-                        .auraForegroundStyle(Color.appAccent)
+                        .auraForegroundColor(Color.appAccent)
                     Text(message.text)
                         .font(.subheadline.weight(.medium))
                         .lineLimit(1)
@@ -61,17 +61,17 @@ struct ToastOverlay: View {
                         } label: {
                             Text(action.title)
                                 .font(.subheadline.bold())
-                                .auraForegroundStyle(Color.appAccent)
+                                .auraForegroundColor(Color.appAccent)
                                 .padding(.leading, 6)
                                 .frame(minHeight: 32)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .auraButtonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .background(.ultraThinMaterial, in: Capsule())
+                .auraMaterialBackground(AuraMaterial.ultraThin, in: Capsule())
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
                 .padding(.top, 8)
 

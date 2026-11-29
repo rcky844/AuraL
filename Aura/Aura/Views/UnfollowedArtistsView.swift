@@ -6,14 +6,14 @@ struct UnfollowedArtistsView: View {
 
     var body: some View {
         List {
-            Section {
+            AuraSection {
                 ForEach(radar.unfollowed) { artist in
                     HStack {
                         Text(artist.name)
                         Spacer()
                         Button("Follow") { withAnimation { radar.follow(artist) } }
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
+                            .auraButtonStyle(.bordered)
+                            .auraButtonBorderShape(.capsule)
                     }
                 }
             } footer: {

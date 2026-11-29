@@ -21,7 +21,7 @@ struct MacRadioView: View {
             MacDetailHeader(
                 coverArt: player.radioPlaylistCoverArt,
                 title: player.radioPlaylistName,
-                subtitle: String(localized: "\(songs.count) songs"),
+                subtitle: auraLocalized("\(songs.count) songs"),
                 placeholderName: player.radioPlaylistName
             ) {
                 Button { player.playRadioPlaylistFromIndex(0) } label: { Label("Play", systemImage: "play.fill") }
@@ -66,11 +66,11 @@ struct MacRadioView: View {
         isSaving = true
         defer { isSaving = false }
         guard let playlistId = await player.saveRadioPlaylist() else {
-            ToastManager.shared.show(String(localized: "Couldn’t save radio"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn’t save radio"), icon: "exclamationmark.triangle.fill")
             return
         }
         isSaved = true
-        ToastManager.shared.show(String(localized: "Saved to your playlists"))
+        ToastManager.shared.show(auraLocalized("Saved to your playlists"))
         let spec = RadioCoverSpec(songs: songs,
                                   fallbackName: player.radioPlaylistName.replacingOccurrences(of: "Radio: ", with: ""))
         guard let cover = await spec.jpeg(), let server = ServerManager.shared.currentServer else { return }

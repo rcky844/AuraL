@@ -85,7 +85,7 @@ struct DeezerSearchRows: View {
                                 isExpanded: showsAllReleases) { showsAllReleases.toggle() }
             ForEach(showsAllReleases ? finds.releases : Array(finds.releases.prefix(collapsedLimit))) { release in
                 Button { navPath.append(release) } label: { DeezerReleaseRow(release: release) }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: density + 2, leading: 16, bottom: density + 2, trailing: 16))
             }
@@ -95,7 +95,7 @@ struct DeezerSearchRows: View {
     private func play(_ find: DeezerFind) {
         let queue = finds.songs.compactMap(\.preview)
         guard let song = find.preview, let index = queue.firstIndex(where: { $0.id == song.id }) else {
-            ToastManager.shared.show(String(localized: "No preview for this song"), icon: "speaker.slash")
+            ToastManager.shared.show(auraLocalized("No preview for this song"), icon: "speaker.slash")
             return
         }
         player.playSong(song, fromQueue: queue, startIndex: index, source: .search(query: finds.query))
@@ -128,11 +128,11 @@ private struct DeezerSongRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(find.hit.title)
                     .font(.subheadline.weight(.medium))
-                    .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                    .auraForegroundColor(isCurrent ? accentColor : Color.primary)
                     .lineLimit(1)
                 Text("\(find.hit.artist.name) · \(find.release.title)")
                     .font(.caption)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -143,20 +143,20 @@ private struct DeezerSongRow: View {
         .onTapGesture(perform: play)
         .opacity(find.preview == nil ? 0.5 : 1)
         .contextMenu {
-            Button(action: play) { Label("Play Preview", systemImage: "play.circle") }
-            Button(action: openAlbum) { Label("Go to Album", systemImage: "square.stack") }
+            Button(action: play) { AuraLabel("Play Preview", systemImage: "play.circle") }
+            Button(action: openAlbum) { AuraLabel("Go to Album", systemImage: "square.stack") }
             #if !APPSTORE_BUILD
             if canFetch {
                 Button { ReleaseFetcher.shared.get(find.release, track: SoulseekPick.Track(find.hit.track)) } label: {
-                    Label("Get This Song", systemImage: "arrow.down.circle")
+                    AuraLabel("Get This Song", systemImage: "arrow.down.circle")
                 }
             }
             #endif
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(find.hit.title), \(find.hit.artist.name)")
-        .accessibilityHint("Plays its preview")
-        .accessibilityAddTraits(.isButton)
+        .auraAccessibilityElement(.combine)
+        .auraAccessibilityLabel("\(find.hit.title), \(find.hit.artist.name)")
+        .auraAccessibilityHint("Plays its preview")
+        .auraAccessibilityAddTraits(.isButton)
     }
 
     @ViewBuilder
@@ -167,8 +167,8 @@ private struct DeezerSongRow: View {
             #endif
         } else {
             Image(systemName: "play.circle")
-                .font(.title3)
-                .auraForegroundStyle(.tertiary)
+                .font(.auraTitle3)
+                .auraForegroundColor(Color.auraTertiary)
         }
     }
 }
@@ -183,10 +183,10 @@ private struct DeezerReleaseRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(release.title).font(.subheadline.weight(.medium)).lineLimit(1)
                 Text("\(release.artist.name) · \(release.typeLabel)")
-                    .font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
+                    .font(.caption).auraForegroundColor(.secondary).lineLimit(1)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.caption).auraForegroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.caption).auraForegroundColor(Color.auraTertiary)
         }
         .contentShape(Rectangle())
     }

@@ -67,9 +67,9 @@ struct MacNowPlayingView: View {
             CoverArtImage(coverArt: player.currentSong?.coverArt, size: cover, cornerRadius: 16)
                 .shadow(color: .black.opacity(0.5), radius: 30, y: 14)
                 // The player bar's song menu, sleep timer included.
-                .overlay { MacRightClick { player.currentSong.map(MacCurrentSongMenu.make) } }
+                .auraOverlay { MacRightClick { player.currentSong.map(MacCurrentSongMenu.make) } }
             VStack(spacing: 6) {
-                Text(player.currentSong?.title ?? String(localized: "Nothing playing"))
+                Text(player.currentSong?.title ?? auraLocalized("Nothing playing"))
                     .auraDisplay(cover > 460 ? 38 : 30)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -78,7 +78,7 @@ struct MacNowPlayingView: View {
                     .auraForegroundStyle(.white.opacity(0.7))
             }
             .frame(width: cover)
-            .overlay { MacRightClick { player.currentSong.map(MacCurrentSongMenu.make) } }
+            .auraOverlay { MacRightClick { player.currentSong.map(MacCurrentSongMenu.make) } }
             Spacer()
         }
         .frame(width: cover + 120)
@@ -120,7 +120,7 @@ struct MacNowPlayingView: View {
         .buttonStyle(.plain)
         .auraForegroundStyle(.white.opacity(on ? 0.9 : 0.6))
         .padding(24)
-        .help(translator.failure ?? String(localized: on ? "Hide translation" : "Translate lyrics"))
+        .help(translator.failure ?? auraLocalized(on ? "Hide translation" : "Translate lyrics"))
     }
 
     private var lyricsPane: some View {
@@ -132,7 +132,7 @@ struct MacNowPlayingView: View {
                     Image(systemName: "quote.bubble")
                         .font(.system(size: 26))
                         .auraForegroundStyle(.white.opacity(0.35))
-                    Text(player.lyricsStatus.isEmpty ? String(localized: "No lyrics for this song") : player.lyricsStatus)
+                    Text(player.lyricsStatus.isEmpty ? auraLocalized("No lyrics for this song") : player.lyricsStatus)
                         .font(.system(size: 13))
                         .auraForegroundStyle(.white.opacity(0.55))
                     Button("Try again") { player.refetchLyrics() }

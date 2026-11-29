@@ -2,6 +2,9 @@
 #include <SwiftUI/SwiftUI_Metal.h>
 using namespace metal;
 
+// SwiftUI's layer effect needs MSL 2.3 (iOS 14+). Builds that target iOS 13 use the
+// older language standard, so the shader is omitted there; the view keeps its sharp grid.
+#if __METAL_VERSION__ >= 230
 /// Shows the layer as blocks of `size` points, each the colour of its centre. Used by the
 /// onboarding's "library found" screen, where the covers sharpen as the size falls to 1.
 [[ stitchable ]] half4 auraPixellate(float2 position, SwiftUI::Layer layer, float size) {
@@ -9,3 +12,4 @@ using namespace metal;
     float2 centre = floor(position / size) * size + size * 0.5;
     return layer.sample(centre);
 }
+#endif

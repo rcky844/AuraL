@@ -5,6 +5,7 @@ import UIKit
 /// The car's screen: the phone's library to browse (`CarPlayBrowser`) and the system's Now
 /// Playing, set up as Aura's.
 @MainActor
+@available(iOS 14.0, *)
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPInterfaceControllerDelegate {
     private var interfaceController: CPInterfaceController?
     private var browser: CarPlayBrowser?
@@ -38,6 +39,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 /// Now Playing as the car shows it: the favourite heart, shuffle and repeat below the
 /// transport; Up Next opens the queue, the album button the album that's playing.
 @MainActor
+@available(iOS 14.0, *)
 final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
     private let template = CPNowPlayingTemplate.shared
     private let browser: CarPlayBrowser
@@ -48,7 +50,7 @@ final class CarPlayNowPlaying: NSObject, CPNowPlayingTemplateObserver {
     init(browser: CarPlayBrowser) {
         self.browser = browser
         super.init()
-        template.upNextTitle = String(localized: "Up Next")
+        template.upNextTitle = auraLocalized("Up Next")
         template.add(self)
         observe()
     }

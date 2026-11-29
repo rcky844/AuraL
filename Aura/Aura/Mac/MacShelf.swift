@@ -21,7 +21,7 @@ struct MacShelf<Item: Identifiable, Card: View>: View {
                 .padding(.horizontal, 28)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 18) {
+                    AuraLazyHStack(alignment: .top, spacing: 18) {
                         ForEach(items) { card($0) }
                     }
                     .padding(.horizontal, 28)

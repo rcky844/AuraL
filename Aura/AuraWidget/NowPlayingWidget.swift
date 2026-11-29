@@ -4,6 +4,7 @@ import AppIntents
 
 /// Home Screen widget: the song Aura is on, its cover, and (medium size) the transport.
 /// The app writes the song to the App Group and reloads this widget at each change.
+@available(iOS 14.0, iOSApplicationExtension 14.0, *)
 struct NowPlayingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: NowPlayingSnapshot.widgetKind, provider: NowPlayingProvider()) { entry in
@@ -15,15 +16,17 @@ struct NowPlayingWidget: Widget {
     }
 }
 
+@available(iOS 14.0, iOSApplicationExtension 14.0, *)
 struct NowPlayingEntry: TimelineEntry {
     let date: Date
     let snapshot: NowPlayingSnapshot?
     let cover: UIImage?
 }
 
+@available(iOS 14.0, iOSApplicationExtension 14.0, *)
 struct NowPlayingProvider: TimelineProvider {
     func placeholder(in context: Context) -> NowPlayingEntry {
-        NowPlayingEntry(date: .now, snapshot: nil, cover: nil)
+        NowPlayingEntry(date: Date(), snapshot: nil, cover: nil)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (NowPlayingEntry) -> Void) {
@@ -36,10 +39,11 @@ struct NowPlayingProvider: TimelineProvider {
 
     private func currentEntry() -> NowPlayingEntry {
         let cover = NowPlayingSnapshot.coverURL.flatMap { UIImage(contentsOfFile: $0.path) }
-        return NowPlayingEntry(date: .now, snapshot: NowPlayingSnapshot.load(), cover: cover)
+        return NowPlayingEntry(date: Date(), snapshot: NowPlayingSnapshot.load(), cover: cover)
     }
 }
 
+@available(iOS 14.0, iOSApplicationExtension 14.0, *)
 struct NowPlayingWidgetView: View {
     let entry: NowPlayingEntry
     @Environment(\.widgetFamily) private var family
@@ -94,22 +98,22 @@ struct NowPlayingWidgetView: View {
     @ViewBuilder
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(entry.snapshot?.title ?? String(localized: "Nothing playing"))
+            Text(entry.snapshot?.title ?? NSLocalizedString("Nothing playing", comment: ""))
                 .font(.subheadline.bold())
                 .lineLimit(2)
             if let artist = entry.snapshot?.artist {
                 Text(artist)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundColor(.secondary)
                     .lineLimit(1)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundColor(.white)
     }
 
     @ViewBuilder
     private var transport: some View {
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, iOSApplicationExtension 17.0, *) {
             HStack(spacing: 22) {
                 Button(intent: PreviousTrackIntent()) {
                     Image(systemName: "backward.fill").font(.title3)
@@ -124,7 +128,7 @@ struct NowPlayingWidgetView: View {
                 heart.font(.title3)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.white)
+            .foregroundColor(.white)
             .disabled(entry.snapshot == nil)
         } else {
             HStack(spacing: 22) {
@@ -134,7 +138,7 @@ struct NowPlayingWidgetView: View {
                 Image(systemName: "forward.fill").font(.title3)
                 heart.font(.title3)
             }
-            .foregroundStyle(.white)
+            .foregroundColor(.white)
             .opacity(entry.snapshot == nil ? 0.5 : 1)
         }
     }
@@ -142,17 +146,17 @@ struct NowPlayingWidgetView: View {
     @ViewBuilder
     private var heart: some View {
         let on = entry.snapshot?.isFavorite == true
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, iOSApplicationExtension 17.0, *) {
             Button(intent: FavoriteIntent()) {
                 Image(systemName: on ? "heart.fill" : "heart")
-                    .foregroundStyle(on ? NowPlayingSnapshot.accent : .white)
+                    .foregroundColor(on ? NowPlayingSnapshot.accent : .white)
             }
             .buttonStyle(.plain)
             .disabled(entry.snapshot == nil)
             .accessibilityLabel("Favourite")
         } else {
             Image(systemName: on ? "heart.fill" : "heart")
-                .foregroundStyle(on ? NowPlayingSnapshot.accent : .white)
+                .foregroundColor(on ? NowPlayingSnapshot.accent : .white)
                 .opacity(entry.snapshot == nil ? 0.5 : 1)
                 .accessibilityLabel("Favourite")
         }
@@ -168,7 +172,7 @@ struct NowPlayingWidgetView: View {
                     Color.white.opacity(0.1)
                     Image(systemName: "music.note")
                         .font(.system(size: size * 0.35))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundColor(.white.opacity(0.5))
                 }
             }
         }
@@ -185,7 +189,7 @@ extension View {
     func auraWidgetBackground<Background: View>(
         @ViewBuilder content: () -> Background
     ) -> some View {
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, iOSApplicationExtension 17.0, *) {
             containerBackground(for: .widget, content: content)
         } else {
             background(content())

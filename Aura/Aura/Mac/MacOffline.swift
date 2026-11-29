@@ -30,13 +30,13 @@ struct MacOfflineView: View {
             })
         case .genres:
             MacOfflineGroups(title: section.label, groups: library.genres.map {
-                MacOfflineGroup(id: $0.name, title: $0.name, subtitle: String(localized: "\($0.songs.count) songs"),
+                MacOfflineGroup(id: $0.name, title: $0.name, subtitle: auraLocalized("\($0.songs.count) songs"),
                                 coverArt: $0.songs.first?.coverArt, songs: $0.songs, source: .genre(name: $0.name))
             })
         case .playlists:
             MacOfflineGroups(title: section.label, groups: library.playlists.map {
                 MacOfflineGroup(id: $0.snapshot.id, title: $0.snapshot.name,
-                                subtitle: String(localized: "\($0.available.count) songs"), coverArt: $0.snapshot.coverArt,
+                                subtitle: auraLocalized("\($0.available.count) songs"), coverArt: $0.snapshot.coverArt,
                                 songs: $0.available, source: .playlist(id: $0.snapshot.id, name: $0.snapshot.name))
             })
         case .mixes:
@@ -49,7 +49,7 @@ struct MacOfflineView: View {
         case .home:
             MacOfflineSongs(title: section.label, songs: library.songs, source: .songs)
         default:
-            MacOfflineSongs(title: String(localized: "Songs"), songs: library.songsByTitle, source: .songs)
+            MacOfflineSongs(title: auraLocalized("Songs"), songs: library.songsByTitle, source: .songs)
         }
     }
 }
@@ -133,7 +133,7 @@ private struct MacOfflineSongs: View {
         } else {
             VStack(spacing: 0) {
                 MacDetailHeader(coverArt: coverArt ?? songs.first?.coverArt, title: title,
-                                subtitle: String(localized: "\(songs.count) songs"), placeholderName: title, mix: mix) {
+                                subtitle: auraLocalized("\(songs.count) songs"), placeholderName: title, mix: mix) {
                     Button { player.playSong(songs[0], fromQueue: songs, startIndex: 0, source: source) } label: {
                         Label("Play", systemImage: "play.fill")
                     }

@@ -103,9 +103,9 @@ enum OfflineSongList: Hashable {
 
     var title: String {
         switch self {
-        case .all: return String(localized: "Songs")
-        case .favourites: return String(localized: "Favorite Songs")
-        case .random: return String(localized: "Random")
+        case .all: return auraLocalized("Songs")
+        case .favourites: return auraLocalized("Favorite Songs")
+        case .random: return auraLocalized("Random")
         case .genre(let name): return name
         }
     }
@@ -191,13 +191,13 @@ struct OfflineStatusLine: View {
     @State private var isRetrying = false
 
     private var text: String {
-        if !serverManager.hasNetwork { return String(localized: "Offline · No internet connection") }
+        if !serverManager.hasNetwork { return auraLocalized("Offline · No internet connection") }
         if !serverManager.isConnected {
-            guard let lastSeen = serverManager.lastSeen else { return String(localized: "Offline · Server unreachable") }
-            let seen = lastSeen.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
-            return String(localized: "Server unreachable · seen \(seen)")
+            guard let lastSeen = serverManager.lastSeen else { return auraLocalized("Offline · Server unreachable") }
+            let seen = lastSeen.auraFormattedRelativeNamed()
+            return auraLocalized("Server unreachable · seen \(seen)")
         }
-        return String(localized: "Offline · Server reachable")
+        return auraLocalized("Offline · Server reachable")
     }
 
     var body: some View {
@@ -219,7 +219,7 @@ struct OfflineStatusLine: View {
             }
         }
         .font(.caption)
-        .auraForegroundStyle(.tertiary)
+        .auraForegroundColor(Color.auraTertiary)
         .padding(.horizontal, 16)
     }
 
@@ -230,14 +230,14 @@ struct OfflineStatusLine: View {
                 if let title {
                     Text(title).font(.caption.weight(.semibold))
                 } else {
-                    ProgressView().controlSize(.mini)
+                    AuraProgressView().auraControlSize(.mini)
                 }
             }
-            .auraForegroundStyle(accentColor)
+            .auraForegroundColor(accentColor)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(accentColor.opacity(0.14), in: Capsule())
+            .auraBackground(accentColor.opacity(0.14), in: Capsule())
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 }

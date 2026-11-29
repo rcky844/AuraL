@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 import AppIntents
 
-@available(iOS 16.1, *)
+@available(iOS 16.1, iOSApplicationExtension 16.1, *)
 struct MusicLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MusicPlaybackAttributes.self) { context in
@@ -75,7 +75,7 @@ struct MusicLiveActivity: Widget {
 
     @ViewBuilder
     private func expandedTransport(state: MusicPlaybackAttributes.ContentState) -> some View {
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, iOSApplicationExtension 17.0, *) {
             HStack(spacing: 12) {
                 Button(intent: PreviousTrackIntent()) {
                     Image(systemName: "backward.fill").font(.body)
@@ -95,7 +95,7 @@ struct MusicLiveActivity: Widget {
 
     @ViewBuilder
     private func lockScreenTransport(state: MusicPlaybackAttributes.ContentState) -> some View {
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, iOSApplicationExtension 17.0, *) {
             HStack(spacing: 16) {
                 Button(intent: PreviousTrackIntent()) {
                     Image(systemName: "backward.fill").font(.body)
@@ -115,7 +115,7 @@ struct MusicLiveActivity: Widget {
 
     @ViewBuilder
     private func compactTransport(state: MusicPlaybackAttributes.ContentState) -> some View {
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, iOSApplicationExtension 17.0, *) {
             Button(intent: PlayPauseIntent()) {
                 Image(systemName: state.isPlaying ? "pause.fill" : "play.fill").font(.caption)
             }

@@ -33,14 +33,14 @@ struct MiniPlayerView: View {
                                     isActive: !player.isShowingNowPlaying)
                         // While this plays on another device, or another plays on this one, the line says so.
                         if let band = RemoteLink.shared.bandText {
-                            Label(band.text, systemImage: band.symbol)
+                            AuraLabel(band.text, systemImage: band.symbol)
                                 .font((pad ? Font.subheadline : .caption).weight(.semibold))
-                                .auraForegroundStyle(RemoteLink.shared.accent ?? accentColor)
+                                .auraForegroundColor(RemoteLink.shared.accent ?? accentColor)
                                 .lineLimit(1)
                         } else {
-                            Text(song.artist ?? String(localized: "Unknown Artist"))
+                            Text(song.artist ?? auraLocalized("Unknown Artist"))
                                 .font(pad ? .subheadline : .caption)
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                                 .lineLimit(1)
                         }
                     }
@@ -55,39 +55,39 @@ struct MiniPlayerView: View {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred(); player.previous()
                         } label: {
                             Image(systemName: "backward.fill")
-                                .font(.title2)
-                                .auraForegroundStyle(.primary)
+                                .font(.auraTitle2)
+                                .auraForegroundColor(.primary)
                                 .frame(width: 48, height: 48)
                         }
-                        .accessibilityLabel("Previous track")
+                        .auraAccessibilityLabel("Previous track")
                     }
 
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred(); player.togglePlayPause()
                     } label: {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(pad ? .title : .title2)
-                            .auraForegroundStyle(.primary)
+                            .font(pad ? .title : .auraTitle2)
+                            .auraForegroundColor(.primary)
                             .frame(width: pad ? 48 : nil, height: pad ? 48 : nil)
                     }
-                    .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                    .auraAccessibilityLabel(player.isPlaying ? "Pause" : "Play")
 
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred(); player.next()
                     } label: {
                         Image(systemName: "forward.fill")
-                            .font(pad ? .title2 : .title3)
-                            .auraForegroundStyle(.primary)
+                            .font(pad ? .auraTitle2 : .auraTitle3)
+                            .auraForegroundColor(.primary)
                             .frame(width: pad ? 48 : nil, height: pad ? 48 : nil)
                     }
-                    .accessibilityLabel("Next track")
+                    .auraAccessibilityLabel("Next track")
                 }
                 .padding(.horizontal, pad ? 20 : 16)
                 .padding(.vertical, pad ? 14 : 12)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .auraForegroundStyle(.primary)
+            .auraButtonStyle(.plain)
+            .auraForegroundColor(.primary)
             .auraGlass(in: RoundedRectangle(cornerRadius: pad ? 28 : 22))
             .clipShape(RoundedRectangle(cornerRadius: pad ? 28 : 22))
             .padding(.horizontal, pad ? 24 : 16)

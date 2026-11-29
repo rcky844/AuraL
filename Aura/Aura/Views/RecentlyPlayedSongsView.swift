@@ -21,7 +21,7 @@ struct RecentlyPlayedSongsView: View {
                                           trailing: 16))
             }
             ListEndSpacer()
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
@@ -30,7 +30,7 @@ struct RecentlyPlayedSongsView: View {
         .auraScrollIndicatorsHidden()
         .auraNavigationTitle("Recently Played")
         .auraNavigationBarTitleDisplayMode(.inline)
-        .overlay {
+        .auraOverlay {
             if isLoading && songs.isEmpty {
                 List {
                     ForEach(0..<12, id: \.self) { _ in

@@ -7,7 +7,7 @@ import SwiftUI
 struct WrappedStoryView: View {
     let stats: ListeningStats
     let habits: ListeningHabits?
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @Environment(\.appAccentColor) private var accent
 
     @State private var index = 0
@@ -106,9 +106,9 @@ struct WrappedStoryView: View {
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 36, height: 36)
                 }
-                .accessibilityLabel("Close")
+                .auraAccessibilityLabel("Close")
             }
-            .auraForegroundStyle(.white)
+            .auraForegroundColor(.white)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -129,7 +129,7 @@ struct WrappedStoryView: View {
                     }
                 }
             } else {
-                ProgressView().auraTint(.white).padding()
+                AuraProgressView().auraTint(.white).padding()
             }
         }
         .padding(.horizontal, 28)
@@ -140,10 +140,10 @@ struct WrappedStoryView: View {
     }
 
     private var shareLabel: some View {
-        Label("Share", systemImage: "square.and.arrow.up")
-            .font(.headline).auraForegroundStyle(.black)
+        AuraLabel("Share", systemImage: "square.and.arrow.up")
+            .font(.headline).auraForegroundColor(.black)
             .frame(maxWidth: .infinity).padding()
-            .background(.white, in: RoundedRectangle(cornerRadius: 16))
+            .auraBackground(.white, in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// The approved top veil, in the slide's own colour.
@@ -171,7 +171,7 @@ struct WrappedStoryView: View {
                 Text(stats.period.coverLabel).font(AppTypography.display(88, relativeTo: .largeTitle))
                     .minimumScaleFactor(0.5).lineLimit(1)
                 Text(isYear ? "Your year in music" : "Your month in music")
-                    .font(.title3).auraForegroundStyle(.white.opacity(0.75))
+                    .font(.auraTitle3).auraForegroundColor(.white.opacity(0.75))
                 if stats.totalMinutes > 0 {
                     bigNumber(listeningTime, caption: stats.totalMinutes >= 120 ? "hours of music" : "minutes of music")
                         .padding(.top, 28)
@@ -184,7 +184,7 @@ struct WrappedStoryView: View {
                 artwork(id: "artist0", circle: true, size: 240)
                 Text(artist.name).font(AppTypography.display(40, relativeTo: .largeTitle))
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
-                Text("\(artist.plays) plays").font(.headline).auraForegroundStyle(.white.opacity(0.7))
+                Text("\(artist.plays) plays").font(.headline).auraForegroundColor(.white.opacity(0.7))
             }
         case .songs:
             VStack(alignment: .leading, spacing: 14) {
@@ -195,7 +195,7 @@ struct WrappedStoryView: View {
                         artwork(id: "song\(i)", size: 56)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(song.title).font(.headline).lineLimit(1)
-                            Text(song.artist).font(.subheadline).auraForegroundStyle(.white.opacity(0.65)).lineLimit(1)
+                            Text(song.artist).font(.subheadline).auraForegroundColor(.white.opacity(0.65)).lineLimit(1)
                         }
                     }
                 }
@@ -209,7 +209,7 @@ struct WrappedStoryView: View {
                 VStack(spacing: 4) {
                     Text(album.name).font(AppTypography.display(32, relativeTo: .title))
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
-                    Text(album.artist).font(.headline).auraForegroundStyle(.white.opacity(0.7))
+                    Text(album.artist).font(.headline).auraForegroundColor(.white.opacity(0.7))
                 }
             }
         case .habits:
@@ -220,10 +220,10 @@ struct WrappedStoryView: View {
                         habitRow("Favorite day", Calendar.current.standaloneWeekdaySymbols[day - 1].capitalized)
                     }
                     if let hour = habits.favoriteHour,
-                       let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) {
-                        habitRow("Favorite time", date.formatted(.dateTime.hour()))
+                       let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) {
+                        habitRow("Favorite time", date.auraFormattedHour())
                     }
-                    habitRow("Longest streak", String(localized: "\(habits.longestStreak) days in a row"))
+                    habitRow("Longest streak", auraLocalized("\(habits.longestStreak) days in a row"))
                     if let discovery = habits.discovery { habitRow("Your discovery", discovery) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -235,7 +235,7 @@ struct WrappedStoryView: View {
                     .multilineTextAlignment(.center).minimumScaleFactor(0.6)
                 VStack(spacing: 8) {
                     ForEach(stats.topGenres.prefix(3)) { genre in
-                        Text(genre.name).font(.title3.weight(.semibold)).auraForegroundStyle(.white.opacity(0.8))
+                        Text(genre.name).font(.auraTitle3.weight(.semibold)).auraForegroundColor(.white.opacity(0.8))
                     }
                 }
                 .padding(.top, 8)
@@ -249,23 +249,23 @@ struct WrappedStoryView: View {
     private var isYear: Bool { if case .year = stats.period { true } else { false } }
 
     private var listeningTime: String {
-        stats.totalMinutes >= 120 ? (stats.totalMinutes / 60).formatted() : stats.totalMinutes.formatted()
+        stats.totalMinutes >= 120 ? (stats.totalMinutes / 60).auraFormattedNumber() : stats.totalMinutes.auraFormattedNumber()
     }
 
     private func caption(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.title3.weight(.semibold)).auraForegroundStyle(.white.opacity(0.75))
+        Text(text).font(.auraTitle3.weight(.semibold)).auraForegroundColor(.white.opacity(0.75))
     }
 
     private func bigNumber(_ value: String, caption: LocalizedStringKey) -> some View {
         VStack(spacing: 4) {
-            Text(verbatim: value).font(AppTypography.display(64, relativeTo: .largeTitle)).monospacedDigit()
-            Text(caption).font(.headline).auraForegroundStyle(.white.opacity(0.7))
+            Text(verbatim: value).font(AppTypography.display(64, relativeTo: .largeTitle)).auraMonospacedDigit()
+            Text(caption).font(.headline).auraForegroundColor(.white.opacity(0.7))
         }
     }
 
     private func habitRow(_ title: LocalizedStringKey, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.subheadline).auraForegroundStyle(.white.opacity(0.6))
+            Text(title).font(.subheadline).auraForegroundColor(.white.opacity(0.6))
             Text(verbatim: value).font(AppTypography.display(32, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
@@ -275,7 +275,7 @@ struct WrappedStoryView: View {
             if let image = images[id] {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
-                Color.white.opacity(0.08).overlay(Image(systemName: "music.note").auraForegroundStyle(.white.opacity(0.4)))
+                Color.white.opacity(0.08).overlay(Image(systemName: "music.note").auraForegroundColor(.white.opacity(0.4)))
             }
         }
         .frame(width: size, height: size)
@@ -363,15 +363,15 @@ struct WrappedSummaryCard: View {
             HStack(alignment: .bottom) {
                 if stats.totalMinutes > 0 {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Listening Time").font(.system(size: 11)).auraForegroundStyle(.white.opacity(0.6))
-                        Text(verbatim: "\((stats.totalMinutes / 60).formatted()) h")
+                        Text("Listening Time").font(.system(size: 11)).auraForegroundColor(.white.opacity(0.6))
+                        Text(verbatim: "\((stats.totalMinutes / 60).auraFormattedNumber()) h")
                             .font(AppTypography.display(28, relativeTo: .title))
                     }
                 }
                 Spacer()
                 if let genre = stats.topGenres.first {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text("Top Genre").font(.system(size: 11)).auraForegroundStyle(.white.opacity(0.6))
+                        Text("Top Genre").font(.system(size: 11)).auraForegroundColor(.white.opacity(0.6))
                         Text(verbatim: genre.name).font(AppTypography.display(22, relativeTo: .title)).lineLimit(1)
                     }
                 }
@@ -379,22 +379,22 @@ struct WrappedSummaryCard: View {
             .padding(.horizontal, 22)
 
             Text(verbatim: "aura").font(AppTypography.display(16, relativeTo: .caption))
-                .auraForegroundStyle(.white.opacity(0.5))
+                .auraForegroundColor(.white.opacity(0.5))
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 14)
         }
         .frame(width: 360, height: 640)
         .background(Color(white: 0.07))
-        .auraForegroundStyle(.white)
+        .auraForegroundColor(.white)
         .environment(\.colorScheme, .dark)
     }
 
     private func column(_ title: LocalizedStringKey, _ names: [String]) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(title).font(.system(size: 12, weight: .semibold)).auraForegroundStyle(.white.opacity(0.6))
+            Text(title).font(.system(size: 12, weight: .semibold)).auraForegroundColor(.white.opacity(0.6))
             ForEach(Array(names.enumerated()), id: \.offset) { i, name in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(verbatim: "\(i + 1)").font(.system(size: 13, weight: .bold)).auraForegroundStyle(.white.opacity(0.5))
+                    Text(verbatim: "\(i + 1)").font(.system(size: 13, weight: .bold)).auraForegroundColor(.white.opacity(0.5))
                     Text(verbatim: name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                 }
             }

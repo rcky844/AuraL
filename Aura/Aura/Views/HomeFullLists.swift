@@ -12,7 +12,7 @@ struct AlbumsFullListView: View {
     @State private var offset = 0
     private let pageSize = 40
 
-    let columns = [GridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)]
+    let columns = [AuraGridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)]
 
     var body: some View {
         ScrollView {
@@ -20,7 +20,7 @@ struct AlbumsFullListView: View {
                 SkeletonAlbumGrid(count: 8)
                     .padding(.top, 16)
             } else {
-                LazyVGrid(columns: columns, spacing: 16) {
+                AuraLazyVGrid(columns: columns, spacing: 16) {
                     ForEach(albums) { album in
                         AlbumCardView(album: album)
                         .onAppear {
@@ -102,7 +102,7 @@ struct ArtistsListView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(artist.name).font(.subheadline.weight(.medium))
                                 if let count = artist.albumCount {
-                                    Text("\(count) albums").font(.caption).auraForegroundStyle(.secondary)
+                                    Text("\(count) albums").font(.caption).auraForegroundColor(.secondary)
                                 }
                             }
                         }

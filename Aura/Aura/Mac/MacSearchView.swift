@@ -104,7 +104,7 @@ struct MacSearchView: View {
                     row(results.playlists) { playlist in
                         NavigationLink(value: playlist) {
                             MacCoverTile(coverArt: playlist.coverArt, title: playlist.name,
-                                         subtitle: playlist.songCount.map { String(localized: "\($0) songs") },
+                                         subtitle: playlist.songCount.map { auraLocalized("\($0) songs") },
                                          placeholderName: playlist.name)
                                 .frame(width: preferences.coverSize.shelfWidth)
                         }
@@ -118,7 +118,7 @@ struct MacSearchView: View {
                     header("Songs")
                     // Columns of a set width, as many as fit, from the left: a full-screen
                     // window adds columns rather than stretching a title and its album apart.
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 440, maximum: 500), spacing: 32, alignment: .leading)],
+                    AuraLazyVGrid(columns: [AuraGridItem(.adaptive(minimum: 440, maximum: 500), spacing: 32, alignment: .leading)],
                               alignment: .leading, spacing: 2) {
                         ForEach(results.songs) { song in
                             // One song and the music around it, as on the phone: the other
@@ -160,7 +160,7 @@ struct MacSearchView: View {
 
     /// The songs' set-width columns, for Deezer's rows as for the library's.
     private func songColumns<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 440, maximum: 500), spacing: 32, alignment: .leading)],
+        AuraLazyVGrid(columns: [AuraGridItem(.adaptive(minimum: 440, maximum: 500), spacing: 32, alignment: .leading)],
                   alignment: .leading, spacing: 2, content: content)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 28)
@@ -171,7 +171,7 @@ struct MacSearchView: View {
     private func playPreview(_ find: MacDeezerFind) {
         let queue = finds.songs.compactMap(\.preview)
         guard let song = find.preview, let index = queue.firstIndex(where: { $0.id == song.id }) else {
-            ToastManager.shared.show(String(localized: "No preview for this song"), icon: "speaker.slash")
+            ToastManager.shared.show(auraLocalized("No preview for this song"), icon: "speaker.slash")
             return
         }
         AudioPlayer.shared.playSong(song, fromQueue: queue, startIndex: index, source: .search(query: finds.query))
@@ -220,7 +220,7 @@ struct MacSearchView: View {
         return CoverArtists.distinctLeads(mixes).filter { mix in
             var names = [mix.title]
             if mix.kind == .radar {
-                names += [String(localized: "New releases"), "release radar", "nouveautés", "sorties"]
+                names += [auraLocalized("New releases"), "release radar", "nouveautés", "sorties"]
             }
             return names.contains { name in
                 let folded = SongQuery.fold(name)

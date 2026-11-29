@@ -8,9 +8,8 @@ import UIKit
 struct SongShareSheet: View {
     let song: Song
     @EnvironmentObject private var player: AudioPlayer
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
-    @Environment(\.openURL) private var openURL
     @State private var songLinks: SongLinkService.SongLinks?
     @State private var isLoading = true
     @State private var copiedPlatform: String?
@@ -30,7 +29,8 @@ struct SongShareSheet: View {
             .auraNavigationTitle("")
             .auraNavigationBarTitleDisplayMode(.inline)
             .auraToolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarLeading) {
                     Button {
                         refreshForCurrentSong()
                     } label: {
@@ -40,11 +40,16 @@ struct SongShareSheet: View {
                     .disabled(isRefreshing || isLoading)
                     .opacity(isRefreshing ? 0.5 : 1)
                 }
-                ToolbarItem(placement: .principal) {
+                }
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .principal) {
                     Text("Share").font(.headline)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                }
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarTrailing) {
                     Button("Done") { dismiss() }
+                }
                 }
             }
             .sheet(item: $shareURL) { url in
@@ -55,7 +60,7 @@ struct SongShareSheet: View {
         // the home-indicator inset the sheet reserves at the bottom.
         .auraPresentationDetents([.height(max(320, contentHeight + 94))])
         .auraPresentationDragIndicator(.visible)
-        .auraPresentationBackground(.ultraThinMaterial)
+        .auraPresentationBackground(.ultraThin)
         #else
         // The Mac's sheet: the same rows, with the title above and Done below.
         VStack(spacing: 0) {
@@ -75,10 +80,10 @@ struct SongShareSheet: View {
         VStack(spacing: 8) {
             if isLoading {
                 VStack(spacing: 12) {
-                    ProgressView()
+                    AuraProgressView()
                     Text("Finding links...")
                         .font(.subheadline)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 240)
             } else if let links = songLinks {
@@ -122,7 +127,7 @@ struct SongShareSheet: View {
                     Divider().padding(.horizontal, 4)
 
                     sharePlatformRow(
-                        name: String(localized: "Universal Link"),
+                        name: auraLocalized("Universal Link"),
                         icon: "link.circle.fill",
                         iconColor: .blue,
                         link: links.pageUrl.map { SongLinkService.PlatformLink(url: $0, isSearch: false) },
@@ -135,10 +140,10 @@ struct SongShareSheet: View {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.title)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                     Text("Song not found on streaming platforms")
                         .font(.subheadline)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 240)
             }
@@ -155,11 +160,11 @@ struct SongShareSheet: View {
     /// reports whether the system could handle it, so no Info.plist query entry is needed.
     private func open(_ link: SongLinkService.PlatformLink) {
         if let appURL = link.appURL, let scheme = URL(string: appURL) {
-            openURL(scheme) { accepted in
-                if !accepted, let web = URL(string: link.url) { openURL(web) }
+            auraOpen(scheme) { accepted in
+                if !accepted, let web = URL(string: link.url) { auraOpen(web) }
             }
         } else if let web = URL(string: link.url) {
-            openURL(web)
+            auraOpen(web)
         }
     }
 
@@ -185,8 +190,8 @@ struct SongShareSheet: View {
             } label: {
                 HStack(spacing: 14) {
                     Image(systemName: icon)
-                        .font(.title3)
-                        .auraForegroundStyle(iconColor)
+                        .font(.auraTitle3)
+                        .auraForegroundColor(iconColor)
                         .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(name)
@@ -196,15 +201,15 @@ struct SongShareSheet: View {
                         // we resolved it.
                         if link?.isSearch == true {
                             Text("Opens a search")
-                                .font(.caption2)
-                                .auraForegroundStyle(.tertiary)
+                                .font(.auraCaption2)
+                                .auraForegroundColor(Color.auraTertiary)
                         }
                     }
                     Spacer()
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .auraButtonStyle(.plain)
             .disabled(link == nil)
 
             if let link {
@@ -217,11 +222,11 @@ struct SongShareSheet: View {
                     NSPasteboard.general.setString(link.url, forType: .string)
                     #endif
                     copiedPlatform = platform
-                    ToastManager.shared.show(String(localized: "Copied \(name) link"), icon: "doc.on.doc")
+                    ToastManager.shared.show(auraLocalized("Copied \(name) link"), icon: "doc.on.doc")
                 } label: {
                     Image(systemName: copiedPlatform == platform ? "checkmark.circle.fill" : "doc.on.doc")
                         .font(.subheadline)
-                        .auraForegroundStyle(copiedPlatform == platform ? .green : accentColor)
+                        .auraForegroundColor(copiedPlatform == platform ? .green : accentColor)
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
                 }
@@ -234,7 +239,7 @@ struct SongShareSheet: View {
                 } label: {
                     Image(systemName: "square.and.arrow.up")
                         .font(.subheadline)
-                        .auraForegroundStyle(accentColor)
+                        .auraForegroundColor(accentColor)
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
                 }
@@ -243,17 +248,17 @@ struct SongShareSheet: View {
                     ShareLink(item: url) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.subheadline)
-                            .auraForegroundStyle(accentColor)
+                            .auraForegroundColor(accentColor)
                             .frame(width: 32, height: 32)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                 }
                 #endif
             } else {
                 Text("Not available")
                     .font(.caption)
-                    .auraForegroundStyle(.tertiary)
+                    .auraForegroundColor(Color.auraTertiary)
             }
         }
         .padding(.vertical, 10)
@@ -261,7 +266,7 @@ struct SongShareSheet: View {
         #if os(iOS)
         .background(Color(.systemGray6).opacity(0.5))
         #else
-        .background(.quinary)
+        .background(Color.auraQuinary)
         #endif
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .opacity(link == nil ? 0.4 : 1.0)

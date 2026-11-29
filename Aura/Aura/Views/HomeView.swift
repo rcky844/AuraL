@@ -85,15 +85,15 @@ struct HomeView: View {
             return ""
         case .custom:
             let text = appSettings.homeCustomTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? String(localized: "Home") : text
+            return text.isEmpty ? auraLocalized("Home") : text
         case .server:
             let name = serverManager.currentServer?.friendlyName ?? ""
             if !name.isEmpty && name != serverManager.currentServer?.username {
                 return name
             }
-            return String(localized: "Home")
+            return auraLocalized("Home")
         case .home:
-            return String(localized: "Home")
+            return auraLocalized("Home")
         }
     }
 
@@ -116,19 +116,23 @@ struct HomeView: View {
         }
     }
 
+    private var retryButton: some View {
+        Button("Retry") {
+            Task { await loadData(force: true) }
+        }
+        .auraButtonStyle(.borderedProminent)
+    }
+
     var body: some View {
         AuraNavigationStack(path: $navPath) {
             Group {
                     if let loadError, !hasHomeContent, !isLoading {
                         auraContentUnavailable {
-                            Label(loadError, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
+                            AuraLabel(loadError, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
                         } description: {
                             Text("Check your connection or server, then try again.")
                         } actions: {
-                            Button("Retry") {
-                                Task { await loadData(force: true) }
-                            }
-                            .buttonStyle(.borderedProminent)
+                            retryButton
                         }
                         .frame(maxHeight: .infinity)
                     } else {
@@ -136,10 +140,10 @@ struct HomeView: View {
                             homeContent
                         }
                         .auraScrollIndicatorsHidden()
-                        .refreshable { await refreshTabContent { await loadData(force: true) } }
+                        .auraRefreshable { await refreshTabContent { await loadData(force: true) } }
                         // Content scrolls UNDER the status bar / island; the inset keeps it
                         // resting below them at the top.
-                        .auraIgnoresSafeArea(.container, edges: .top)
+                        .auraIgnoresSafeArea(region: .container, edges: .top)
                         .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
                         .auraOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                             layoutWidth = width
@@ -242,15 +246,15 @@ struct HomeView: View {
                 HStack(spacing: 8) {
                     Text(homeTitle)
                         .auraDisplay(Pad.titleSize)
-                        .dynamicTypeSize(Pad.titleType)
-                        .auraForegroundStyle(.primary)
+                        .auraDynamicTypeSize(isPad: BottomChrome.isPad)
+                        .auraForegroundColor(.primary)
                     Image(systemName: "chevron.down")
-                        .font(.title3.weight(.semibold))
-                        .auraForegroundStyle(.secondary)
+                        .font(.auraTitle3.weight(.semibold))
+                        .auraForegroundColor(.secondary)
                 }
                 .auraAnimation(nil, value: homeTitle)
-                .overlay {
-                    Menu {
+                .auraOverlay {
+                    AuraMenu {
                         ForEach(serverManager.servers) { server in
                             Button {
                                 guard server.id != serverManager.currentServer?.id else { return }
@@ -258,7 +262,7 @@ struct HomeView: View {
                                 Task { await serverManager.testConnection() }
                             } label: {
                                 if server.id == serverManager.currentServer?.id {
-                                    Label(server.friendlyName, systemImage: "checkmark")
+                                    AuraLabel(server.friendlyName, systemImage: "checkmark")
                                 } else {
                                     Text(server.friendlyName)
                                 }
@@ -267,16 +271,16 @@ struct HomeView: View {
                     } label: {
                         Color.clear.contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(homeTitle))
+                    .auraButtonStyle(.plain)
+                    .auraAccessibilityLabel(Text(homeTitle))
                 }
                 Spacer(minLength: 0)
             }
         } else {
             Text(homeTitle)
                 .auraDisplay(Pad.titleSize)
-                .dynamicTypeSize(Pad.titleType)
-                .auraForegroundStyle(.primary)
+                .auraDynamicTypeSize(isPad: BottomChrome.isPad)
+                .auraForegroundColor(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -286,7 +290,7 @@ struct HomeView: View {
     private static let statsGap: CGFloat = 15
 
     /// Section titles at 20 pt semibold: they name a row, they don't shout over it.
-    private static let sectionFont = Font.title3.weight(.semibold)
+    private static let sectionFont = Font.auraTitle3.weight(.semibold)
 
     /// Favourite artists as 110 pt circles: a glance at who, not a wall of faces.
     private static let artistCircle: CGFloat = 110 * Pad.scale
@@ -347,7 +351,7 @@ struct HomeView: View {
                     }
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .font(.caption)
-                    .auraForegroundStyle(.tertiary)
+                    .auraForegroundColor(Color.auraTertiary)
                     .padding(.horizontal)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                     .auraAnimation(.easeInOut(duration: 0.3), value: songCount)
@@ -402,21 +406,21 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Your \(period.title) Wrapped")
                         .font(.headline)
-                        .auraForegroundStyle(.primary)
+                        .auraForegroundColor(.primary)
                     Text("Your top songs, artists & genres")
                         .font(.caption)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.subheadline.bold())
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
             }
             .padding(14)
-            .background(Color.themeSecondaryBg, in: RoundedRectangle(cornerRadius: 18))
+            .auraBackground(Color.themeSecondaryBg, in: RoundedRectangle(cornerRadius: 18))
             .padding(.horizontal)
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 
     // MARK: - Made For You (auto-mixes)
@@ -443,13 +447,13 @@ struct HomeView: View {
                 Spacer()
                 // When they were last made is told in Settings, under Library Scan.
                 if mixGenerator.isGenerating {
-                    ProgressView().controlSize(.small)
+                    AuraProgressView().auraControlSize(.small)
                 }
             }
             .padding(.horizontal)
 
             HomeShelfScroll(fallbackHeight: coverSize) {
-                LazyHStack(spacing: 12) {
+                AuraLazyHStack(spacing: 12) {
                     ForEach(shelf) { mix in
                         if mix.id == Self.nonstopId {
                             Button {
@@ -465,19 +469,19 @@ struct HomeView: View {
                             } label: {
                                 EditorialMixCover(mix: mix, size: coverSize, cornerRadius: Self.coverRadius)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text("Nonstop"))
-                            .accessibilityValue(player.isNonstop ? Text("Now Playing") : Text(""))
-                            .accessibilityHint(Text("Plays songs you like, songs near them and songs you haven't heard, without end"))
+                            .auraButtonStyle(.plain)
+                            .auraAccessibilityLabel(Text("Nonstop"))
+                            .auraAccessibilityValue(player.isNonstop ? Text("Now Playing") : Text(""))
+                            .auraAccessibilityHint(Text("Plays songs you like, songs near them and songs you haven't heard, without end"))
                         } else {
                         // The cover already prints the mix's name, so no caption beneath it:
                         // the shelf reads as a row of covers, not covers plus their labels.
                         auraNavigationLink(value: mix, destination: { MixDetailView(mix: $0) }) {
                             EditorialMixCover(mix: mix, size: coverSize, cornerRadius: Self.coverRadius)
                         }
-                        .buttonStyle(.plain)
+                        .auraButtonStyle(.plain)
                         .contextMenu { mixMenu(mix) }
-                        .accessibilityLabel(Text("\(mix.title), \(mix.subtitle)"))
+                        .auraAccessibilityLabel(Text("\(mix.title), \(mix.subtitle)"))
                         }
                     }
                 }
@@ -491,18 +495,18 @@ struct HomeView: View {
     private func mixMenu(_ mix: Mix) -> some View {
         let source = PlaybackSource.mix(id: mix.id, name: mix.title)
         Button { Task { if let songs = await songs(of: mix) { player.playSong(songs[0], fromQueue: songs, startIndex: 0, source: source) } } } label: {
-            Label("Play", systemImage: "play.fill")
+            AuraLabel("Play", systemImage: "play.fill")
         }
         Button { Task { if let songs = await songs(of: mix) { player.playShuffled(songs, source: source) } } } label: {
-            Label("Shuffle", systemImage: "shuffle")
+            AuraLabel("Shuffle", systemImage: "shuffle")
         }
         Divider()
         // Play Next one by one would land them in reverse.
         Button { Task { await songs(of: mix)?.reversed().forEach(player.playNext) } } label: {
-            Label("Play Next", systemImage: "text.insert")
+            AuraLabel("Play Next", systemImage: "text.insert")
         }
         Button { Task { if let songs = await songs(of: mix) { player.addToQueue(songs) } } } label: {
-            Label("Add to Queue", systemImage: "text.append")
+            AuraLabel("Add to Queue", systemImage: "text.append")
         }
     }
 
@@ -528,10 +532,10 @@ struct HomeView: View {
                     } label: {
                         sectionHeader("Up Next")
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
 
                     HomeShelfScroll(fallbackHeight: coverCardHeight) {
-                        LazyHStack(spacing: 12) {
+                        AuraLazyHStack(spacing: 12) {
                             ForEach(Array(player.upNextSongs.prefix(15).enumerated()), id: \.element.id) { index, song in
                                 Button {
                                     if let idx = player.queue.firstIndex(where: { $0.id == song.id }) {
@@ -543,15 +547,15 @@ struct HomeView: View {
                                         Text(song.title)
                                             .font(.caption.weight(.medium))
                                             .lineLimit(1)
-                                        Text(song.artist ?? String(localized: "Unknown"))
-                                            .font(.caption2)
-                                            .auraForegroundStyle(.secondary)
+                                        Text(song.artist ?? auraLocalized("Unknown"))
+                                            .font(.auraCaption2)
+                                            .auraForegroundColor(.secondary)
                                             .lineLimit(1)
                                     }
                                     .frame(width: coverSize)
                                     .auraLegacyShelfCard()
                                 }
-                                .buttonStyle(.plain)
+                                .auraButtonStyle(.plain)
                                 .contextMenu {
                                     songContextMenu(song)
                                 }
@@ -595,10 +599,10 @@ struct HomeView: View {
                     auraNavigationLink(value: HomeRoute.starredSongs, destination: { homeDestination($0) }) {
                         sectionHeader("Favorite Songs")
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
 
                     HomeShelfScroll(fallbackHeight: songCardHeight) {
-                        LazyHStack(spacing: 0) {
+                        AuraLazyHStack(spacing: 0) {
                             ForEach(Array(starredSongs.prefix(50).enumerated()), id: \.element.id) { index, song in
                                 songCard(song)
                                     .transition(.asymmetric(
@@ -618,9 +622,9 @@ struct HomeView: View {
                     auraNavigationLink(value: HomeRoute.favouriteArtists, destination: { homeDestination($0) }) {
                         sectionHeader("Favorite Artists")
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                     HomeShelfScroll(fallbackHeight: artistCardHeight) {
-                        LazyHStack(spacing: 16) {
+                        AuraLazyHStack(spacing: 16) {
                             ForEach(Array(starredArtists.enumerated()), id: \.element.id) { index, artist in
                                 ArtistCardView(artist: artist, size: artistCircle)
                                     .transition(.asymmetric(
@@ -648,9 +652,9 @@ struct HomeView: View {
                            destination: { homeDestination($0) }) {
                 sectionHeader(title)
             }
-            .buttonStyle(.plain)
+            .auraButtonStyle(.plain)
             HomeShelfScroll(fallbackHeight: coverCardHeight) {
-                LazyHStack(spacing: 12) {
+                AuraLazyHStack(spacing: 12) {
                     ForEach(Array(albums.enumerated()), id: \.element.id) { index, album in
                         AlbumCardView(album: album, size: coverSize)
                             .transition(.asymmetric(
@@ -686,7 +690,7 @@ struct HomeView: View {
     private func sectionHeader(_ title: String) -> some View {
         HStack {
             Text(LocalizedStringKey(title)).font(Self.sectionFont)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).auraForegroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).auraForegroundColor(Color.auraTertiary)
             Spacer()
         }.padding(.horizontal)
     }
@@ -702,17 +706,17 @@ struct HomeView: View {
                 CoverArtImage(coverArt: song.coverArt, size: 50 * Pad.scale, cornerRadius: 6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(song.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
+                    Text(song.artist ?? auraLocalized("Unknown Artist")).font(.caption).auraForegroundColor(.secondary).lineLimit(1)
                 }
                 if song.isStarred {
-                    Image(systemName: "heart.fill").font(.caption).auraForegroundStyle(accentColor)
+                    Image(systemName: "heart.fill").font(.caption).auraForegroundColor(accentColor)
                 }
             }
             .frame(width: 220 * Pad.scale, alignment: .leading)
             .auraLegacyShelfCard()
             .padding(.trailing, 12)
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
         .contextMenu {
             songContextMenu(song)
         }
@@ -724,7 +728,7 @@ struct HomeView: View {
                 auraNavigationLink(value: HomeRoute.recentlyPlayedSongs, destination: { homeDestination($0) }) {
                     sectionHeader("Recently Played")
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
                 Spacer()
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -733,14 +737,14 @@ struct HomeView: View {
                 } label: {
                     Image(systemName: recentSongsShowGrid ? "list.bullet" : "square.grid.2x2")
                         .font(.subheadline)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
                 .padding(.trailing)
             }
 
             if recentSongsShowGrid {
                 HomeShelfScroll(fallbackHeight: songCardHeight) {
-                    LazyHStack(spacing: 0) {
+                    AuraLazyHStack(spacing: 0) {
                         ForEach(Array(recentSongs.prefix(30).enumerated()), id: \.element.id) { index, song in
                             songCard(song, fromQueue: recentSongs, index: index, source: .recentlyPlayed)
                         }
@@ -976,27 +980,27 @@ struct HomeView: View {
     @ViewBuilder
     private func songContextMenu(_ song: Song) -> some View {
         Button { player.playNext(song) } label: {
-            Label("Play Next", systemImage: "text.insert")
+            AuraLabel("Play Next", systemImage: "text.insert")
         }
         Button { player.addToQueue(song) } label: {
-            Label("Add to Queue", systemImage: "text.append")
+            AuraLabel("Add to Queue", systemImage: "text.append")
         }
         Divider()
         Button { addingToPlaylist = song } label: {
-            Label("Add to Playlist", systemImage: "text.badge.plus")
+            AuraLabel("Add to Playlist", systemImage: "text.badge.plus")
         }
         Button { toggleStar(song) } label: {
-            Label(song.isStarred ? "Unfavorite" : "Favorite",
+            AuraLabel(song.isStarred ? "Unfavorite" : "Favorite",
                   systemImage: song.isStarred ? "heart.slash" : "heart")
         }
         if let albumId = song.albumId {
             Button { player.pendingAlbumId = albumId } label: {
-                Label("Go to Album", systemImage: "square.stack")
+                AuraLabel("Go to Album", systemImage: "square.stack")
             }
         }
         if let artistId = song.artistId {
             Button { player.pendingArtistId = artistId } label: {
-                Label("Go to Artist", systemImage: "person")
+                AuraLabel("Go to Artist", systemImage: "person")
             }
         }
     }
@@ -1041,7 +1045,7 @@ private struct HomeShelfScroll<Content: View>: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
+        AuraScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 0) {
                     Color.clear.frame(width: 0, height: 0).id("shelf-start")
@@ -1091,18 +1095,18 @@ private struct LibraryReadingCard: View {
                 // The reading goes on behind; a tap brings the card back.
                 Button { auraAnimateSpring(duration: 0.3) { folded = false } } label: {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
+                        AuraProgressView().auraControlSize(.small)
                         Text("Getting your library ready").font(.footnote.weight(.semibold))
                         if building.total > 0 {
                             Text(verbatim: "\(building.loaded * 100 / max(building.total, 1)) %")
-                                .font(.footnote.monospacedDigit()).auraForegroundStyle(.secondary)
+                                .font(.footnote.auraMonospacedDigit()).auraForegroundColor(.secondary)
                         }
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 32)
-                    .background(.white.opacity(0.06), in: Capsule())
+                    .auraBackground(.white.opacity(0.06), in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .transition(.opacity)
@@ -1112,31 +1116,31 @@ private struct LibraryReadingCard: View {
                         Text("Getting your library ready").font(.subheadline.weight(.semibold))
                         Spacer()
                         if building.total > 0 {
-                            Text(verbatim: "\(building.loaded.formatted()) / \(building.total.formatted())")
-                                .font(.caption.monospacedDigit()).auraForegroundStyle(.secondary)
+                            Text(verbatim: "\(building.loaded.auraFormattedNumber()) / \(building.total.auraFormattedNumber())")
+                                .font(.caption.auraMonospacedDigit()).auraForegroundColor(.secondary)
                         }
                         Button { auraAnimateSpring(duration: 0.3) { folded = true } } label: {
                             Image(systemName: "chevron.up")
                                 .font(.caption.weight(.semibold))
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                                 .frame(width: 32, height: 32)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Hide"))
+                        .auraButtonStyle(.plain)
+                        .auraAccessibilityLabel(Text("Hide"))
                         .padding(.vertical, -8)
                         .padding(.trailing, -6)
                     }
                     if building.total > 0 {
-                        ProgressView(value: Double(min(building.loaded, building.total)), total: Double(building.total))
+                        AuraProgressView(value: Double(min(building.loaded, building.total)), total: Double(building.total))
                     } else {
-                        ProgressView().frame(maxWidth: .infinity, alignment: .leading)
+                        AuraProgressView().frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Text("Once it's read, pages and search open instantly.")
-                        .font(.caption).auraForegroundStyle(.secondary)
+                        .font(.caption).auraForegroundColor(.secondary)
                 }
                 .padding(14)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+                .auraBackground(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
                 .padding(.horizontal, 16)
                 .transition(.opacity)
             }

@@ -4,7 +4,7 @@ import Intents
 /// First launch: welcome, what Aura does, what iOS will ask, then the connection. Also the screen shown
 /// whenever no server is set up (`startAtConnect`), so there is one way in, not two.
 struct OnboardingView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @EnvironmentObject private var serverManager: ServerManager
     var startAtConnect = false
     var onComplete: () -> Void = {}
@@ -130,14 +130,14 @@ struct OnboardingView: View {
                 Text(verbatim: "Aura")
                     .font(.system(size: 26, weight: .bold))
                     .auraTracking(-0.4)
-                    .auraForegroundStyle(.white)
+                    .auraForegroundColor(.white)
             }
-            .accessibilityElement(children: .combine)
+            .auraAccessibilityElement(.combine)
             .padding(.bottom, 12)
             OnboardingTitle(key: "*Your* music, the streaming way")
             Text("Welcome to Aura, the app for your own Navidrome server.")
                 .font(.body)
-                .auraForegroundStyle(.white.opacity(0.64))
+                .auraForegroundColor(.white.opacity(0.64))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,12 +151,12 @@ struct OnboardingView: View {
                 Image(uiImage: icon).resizable().frame(width: 72, height: 72)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
-                    .accessibilityHidden(true)
+                    .auraAccessibilityHidden(true)
             }
             OnboardingTitle(key: "Everything a streaming app does")
                 .padding(.top, 24)
             OnboardingTitle(key: "With the music *you* own.", size: 17, weight: .regular)
-                .auraForegroundStyle(.white.opacity(0.64))
+                .auraForegroundColor(.white.opacity(0.64))
                 .padding(.top, 8)
             VStack(alignment: .leading, spacing: 24) {
                 benefit("music.note", "Music that finds you",
@@ -178,16 +178,16 @@ struct OnboardingView: View {
         HStack(alignment: .top, spacing: 16) {
             Image(systemName: symbol)
                 .font(.system(size: 22, weight: .regular))
-                .auraForegroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
+                .auraForegroundColor(Color(red: 1, green: 0.25, blue: 0.31))
                 .frame(width: 32, alignment: .leading)
-                .accessibilityHidden(true)
+                .auraAccessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline).auraForegroundStyle(.white)
-                Text(text).font(.subheadline).auraForegroundStyle(.white.opacity(0.64))
+                Text(title).font(.headline).auraForegroundColor(.white)
+                Text(text).font(.subheadline).auraForegroundColor(.white.opacity(0.64))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .accessibilityElement(children: .combine)
+        .auraAccessibilityElement(.combine)
     }
 
     // MARK: - Permissions
@@ -200,7 +200,7 @@ struct OnboardingView: View {
                 .padding(.top, 72)
             Text("iOS asks you about each one. Aura uses them for nothing else.")
                 .font(.body)
-                .auraForegroundStyle(.white.opacity(0.64))
+                .auraForegroundColor(.white.opacity(0.64))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
             VStack(alignment: .leading, spacing: 16) {
@@ -222,7 +222,7 @@ struct OnboardingView: View {
             .padding(.top, 40)
             Text("You can change both later in the Settings app.")
                 .font(.footnote)
-                .auraForegroundStyle(.white.opacity(0.48))
+                .auraForegroundColor(.white.opacity(0.48))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 24)
             Spacer()
@@ -237,10 +237,10 @@ struct OnboardingView: View {
         Text("Allow")
             .font(.subheadline.weight(.semibold))
             .lineLimit(1).minimumScaleFactor(0.7)
-            .auraForegroundStyle(.black)
+            .auraForegroundColor(.black)
             .padding(.horizontal, 16)
             .frame(height: 34)
-            .background(Color.white, in: Capsule())
+            .auraBackground(Color.white, in: Capsule())
     }
 
     private func permission(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey,
@@ -248,13 +248,13 @@ struct OnboardingView: View {
         HStack(alignment: .center, spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .semibold))
-                .auraForegroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
+                .auraForegroundColor(Color(red: 1, green: 0.25, blue: 0.31))
                 .frame(width: 44, height: 44)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
+                .auraBackground(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .auraAccessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline).auraForegroundStyle(.white)
-                Text(text).font(.subheadline).auraForegroundStyle(.white.opacity(0.64))
+                Text(title).font(.headline).auraForegroundColor(.white)
+                Text(text).font(.subheadline).auraForegroundColor(.white.opacity(0.64))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -265,25 +265,25 @@ struct OnboardingView: View {
                 switch state {
                 case .ask:
                     Button(action: request) { allowLabel }
-                        .buttonStyle(.plain)
+                        .auraButtonStyle(.plain)
                 case .asked, .allowed:
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 26))
-                        .auraForegroundStyle(.white)
-                        .accessibilityLabel(state == .allowed ? Text("Allowed") : Text("Asked"))
+                        .auraForegroundColor(.white)
+                        .auraAccessibilityLabel(state == .allowed ? Text("Allowed") : Text("Asked"))
                 case .off:
                     Text("Off")
                         .font(.subheadline.weight(.semibold))
-                        .auraForegroundStyle(.white.opacity(0.48))
+                        .auraForegroundColor(.white.opacity(0.48))
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             .transition(.opacity.combined(with: .scale(scale: 0.8)))
         }
         .padding(14)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .auraBackground(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .auraAnimation(.easeOut(duration: 0.25), value: state)
-        .accessibilityElement(children: .contain)
+        .auraAccessibilityElement(.contain)
     }
 
     // MARK: - Server Setup Page
@@ -299,7 +299,7 @@ struct OnboardingView: View {
                     .padding(.top, 72)
                 Text("Add your Navidrome or Subsonic server.")
                     .font(.body)
-                    .auraForegroundStyle(.white.opacity(0.64))
+                    .auraForegroundColor(.white.opacity(0.64))
                     .padding(.top, 8)
 
                 // One grouped card, like Settings: four rows, hairlines between them.
@@ -327,37 +327,37 @@ struct OnboardingView: View {
                         Button { showPassword.toggle() } label: {
                             Image(systemName: showPassword ? "eye.slash" : "eye")
                                 .font(.system(size: 15))
-                                .auraForegroundStyle(.white.opacity(0.5))
+                                .auraForegroundColor(.white.opacity(0.5))
                                 .frame(width: 44, height: 44)
                         }
-                        .accessibilityLabel(Text(showPassword ? "Hide password" : "Show password"))
+                        .auraAccessibilityLabel(Text(showPassword ? "Hide password" : "Show password"))
                     }
                     divider
                     formRow(icon: "tag", field: .name) {
                         TextField("Friendly Name (optional)", text: $friendlyName)
                     }
                 }
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .auraBackground(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .padding(.top, 32)
 
                 Text("For example 192.168.1.20:4533, a Tailscale name or music.example.com")
                     .font(.footnote)
-                    .auraForegroundStyle(.white.opacity(0.45))
+                    .auraForegroundColor(.white.opacity(0.45))
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
 
                 if let err = serverError {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .auraForegroundStyle(Color(red: 1, green: 0.42, blue: 0.42))
+                            .auraForegroundColor(Color(red: 1, green: 0.42, blue: 0.42))
                         Text(err)
                             .font(.subheadline)
-                            .auraForegroundStyle(.white.opacity(0.9))
+                            .auraForegroundColor(.white.opacity(0.9))
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
                     .padding(16)
-                    .background(Color.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .auraBackground(Color.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .padding(.top, 24)
                     .transition(.opacity)
                 }
@@ -379,16 +379,16 @@ struct OnboardingView: View {
         HStack(spacing: 0) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .medium))
-                .auraForegroundStyle(.white.opacity(0.5))
+                .auraForegroundColor(.white.opacity(0.5))
                 .frame(width: 52)
             content()
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .auraForegroundStyle(.white)
+                .auraTextInputAutocapitalization(.never)
+                .auraAutocorrectionDisabled()
+                .auraForegroundColor(.white)
                 .auraTint(.white)
                 .auraFocused($focused, equals: field)
-                .submitLabel(field == .name ? .go : .next)
-                .onSubmit { submit(from: field) }
+                .auraSubmitLabel(field == .name ? .go : .next)
+                .auraOnSubmit { submit(from: field) }
         }
         .frame(minHeight: 52)
         .padding(.trailing, 8)
@@ -420,15 +420,15 @@ struct OnboardingView: View {
                               busy: isOpeningDemo)
                 }
                 .disabled(isOpeningDemo)
-                Link(destination: URL(string: "https://www.navidrome.org/docs/installation/")!) {
+                AuraLink(destination: URL(string: "https://www.navidrome.org/docs/installation/")!) {
                     optionRow(icon: "server.rack", title: "How to set up Navidrome",
                               detail: "Free and open source. Runs on a NAS, a Raspberry Pi or your computer.",
                               busy: false)
                 }
             }
-            .buttonStyle(.plain)
+            .auraButtonStyle(.plain)
             if let err = demoError {
-                Text(err).font(.footnote).auraForegroundStyle(Color(red: 1, green: 0.42, blue: 0.42))
+                Text(err).font(.footnote).auraForegroundColor(Color(red: 1, green: 0.42, blue: 0.42))
                     .padding(.top, 12)
             }
             Spacer(minLength: 0)
@@ -445,23 +445,23 @@ struct OnboardingView: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .semibold))
-                .auraForegroundStyle(Color(red: 1, green: 0.25, blue: 0.31))
+                .auraForegroundColor(Color(red: 1, green: 0.25, blue: 0.31))
                 .frame(width: 44, height: 44)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .auraBackground(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline).auraForegroundStyle(.white)
-                Text(detail).font(.subheadline).auraForegroundStyle(.white.opacity(0.6))
+                Text(title).font(.headline).auraForegroundColor(.white)
+                Text(detail).font(.subheadline).auraForegroundColor(.white.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            if busy { ProgressView().auraTint(.white) } else {
+            if busy { AuraProgressView().auraTint(.white) } else {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                    .auraForegroundStyle(.white.opacity(0.35))
+                    .auraForegroundColor(.white.opacity(0.35))
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .auraBackground(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(Rectangle())
     }
 
@@ -474,7 +474,7 @@ struct OnboardingView: View {
                         .frame(width: index == currentPage ? 24 : 8, height: 8)
                 }
             }
-            .accessibilityHidden(true)
+            .auraAccessibilityHidden(true)
 
             let onConnect = currentPage == connectPage
             let enabled = !onConnect || (formValid && !isTesting)
@@ -483,7 +483,7 @@ struct OnboardingView: View {
             } label: {
                 ZStack {
                     if isTesting {
-                        ProgressView().auraTint(.black)
+                        AuraProgressView().auraTint(.black)
                     } else {
                         Text(currentPage == 0 ? "Get Started" : onConnect ? "Connect" : "Continue")
                             .auraContentTransition(.opacity)
@@ -493,7 +493,7 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
                 .background(enabled || isTesting ? Color.white : Color.white.opacity(0.2))
-                .auraForegroundStyle(enabled ? .black : .white.opacity(0.4))
+                .auraForegroundColor(enabled ? .black : .white.opacity(0.4))
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .auraAnimation(.easeInOut(duration: 0.25), value: currentPage)
             }
@@ -518,7 +518,7 @@ struct OnboardingView: View {
                 }
             }
             .font(.subheadline)
-            .auraForegroundStyle(.white.opacity(0.6))
+            .auraForegroundColor(.white.opacity(0.6))
             .frame(height: 32)
             .padding(.top, -8)
         }
@@ -549,7 +549,7 @@ struct OnboardingView: View {
             showNoServer = false
             connected = demo
         } else {
-            demoError = String(localized: "The demo server didn't answer. Try again in a moment.")
+            demoError = auraLocalized("The demo server didn't answer. Try again in a moment.")
         }
         isOpeningDemo = false
     }
@@ -590,7 +590,7 @@ struct OnboardingView: View {
                 }
             } else {
                 await MainActor.run {
-                    serverError = String(localized: "Server rejected the connection — check your credentials")
+                    serverError = auraLocalized("Server rejected the connection — check your credentials")
                     isTesting = false
                 }
             }
@@ -601,7 +601,7 @@ struct OnboardingView: View {
             }
         } catch {
             await MainActor.run {
-                serverError = String(localized: "Connection failed: \(error.localizedDescription)")
+                serverError = auraLocalized("Connection failed: \(error.localizedDescription)")
                 isTesting = false
             }
         }
@@ -609,15 +609,15 @@ struct OnboardingView: View {
 
     private func friendlyMessage(for error: URLError) -> String {
         switch error.code {
-        case .notConnectedToInternet: return String(localized: "No internet connection")
-        case .cannotFindHost: return String(localized: "Server not found — check the address")
-        case .cannotConnectToHost: return String(localized: "Cannot reach server — is it running?")
-        case .timedOut: return String(localized: "Connection timed out — check the address")
-        case .secureConnectionFailed: return String(localized: "SSL/TLS error — try http:// instead")
+        case .notConnectedToInternet: return auraLocalized("No internet connection")
+        case .cannotFindHost: return auraLocalized("Server not found — check the address")
+        case .cannotConnectToHost: return auraLocalized("Cannot reach server — is it running?")
+        case .timedOut: return auraLocalized("Connection timed out — check the address")
+        case .secureConnectionFailed: return auraLocalized("SSL/TLS error — try http:// instead")
         case .serverCertificateUntrusted, .serverCertificateHasBadDate,
              .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:
-            return String(localized: "Certificate not trusted — try http://")
-        default: return String(localized: "Connection failed: \(error.localizedDescription)")
+            return auraLocalized("Certificate not trusted — try http://")
+        default: return auraLocalized("Connection failed: \(error.localizedDescription)")
         }
     }
 }

@@ -528,7 +528,7 @@ final class AudioPlayer: ObservableObject {
         // The Lock Screen's heart (#23). Under test: if the system trades ⏮ for a "…" menu to
         // show it, this goes.
         center.likeCommand.isEnabled = true
-        center.likeCommand.localizedTitle = String(localized: "Favourite")
+        center.likeCommand.localizedTitle = auraLocalized("Favourite")
         center.likeCommand.addTarget { [weak self] _ in
             guard let self, self.currentSong != nil else { return .noActionableNowPlayingItem }
             self.toggleFavorite()
@@ -587,7 +587,7 @@ final class AudioPlayer: ObservableObject {
 
     // MARK: - Nonstop
 
-    static let nonstopName = String(localized: "Nonstop")
+    static let nonstopName = auraLocalized("Nonstop")
     /// Playing Nonstop: the endless mix of liked songs, songs near them and songs not heard.
     var isNonstop: Bool { isRadioMode && radioPlaylistName == Self.nonstopName }
     /// Who Nonstop's cover shows, as Home drew it, so its page wears the same face.
@@ -656,12 +656,13 @@ final class AudioPlayer: ObservableObject {
             opening.append(song)
         }
         if opening.isEmpty { opening = Array(pool.prefix(4)) }
+        let openingSnapshot = opening
         await MainActor.run {
-            guard radioGeneration == generation, let first = opening.first else { return }
+            guard radioGeneration == generation, let first = openingSnapshot.first else { return }
             radioPlaylistName = Self.nonstopName
-            radioPlaylistSongs = opening
+            radioPlaylistSongs = openingSnapshot
             radioPlaylistCoverArt = first.coverArt
-            radioPlayedIds = Set(opening.map(\.id))
+            radioPlayedIds = Set(openingSnapshot.map(\.id))
             playRadioPlaylistFromIndex(0)
             refillNonstop()
         }
@@ -1344,7 +1345,7 @@ final class AudioPlayer: ObservableObject {
         player?.pause()
         isPlaying = false
         endLiveActivity()
-        ToastManager.shared.show(String(localized: "No offline songs in queue"), icon: "wifi.slash")
+        ToastManager.shared.show(auraLocalized("No offline songs in queue"), icon: "wifi.slash")
     }
 
     /// Warm the hero artwork for the tracks on either side of the current one.
@@ -1436,7 +1437,7 @@ final class AudioPlayer: ObservableObject {
         // Offline guard: never silently hand AVPlayer a stream URL it can't load.
         if isEffectivelyOffline && !isPlayableOffline(song) {
             AppLogger.shared.log("📴 Not available offline: \(song.title) — skipping")
-            ToastManager.shared.show(String(localized: "Not available offline"), icon: "wifi.slash")
+            ToastManager.shared.show(auraLocalized("Not available offline"), icon: "wifi.slash")
             skipToNextPlayableOffline()
             return
         }
@@ -1449,7 +1450,7 @@ final class AudioPlayer: ObservableObject {
         }
         queuedNext = nil
         let bitRate = AppSettings.shared.effectiveStreamingQuality.bitRate
-        AppLogger.shared.log("▶️ Playing: \(song.title) by \(song.artist ?? "Unknown") | bitRate: \(bitRate) | id: \(song.id)")
+        AppLogger.shared.log("▶️ Playing: \(song.title) by \(song.artist ?? "Unknown") | bitRate: \(bitRate ?? 0) | id: \(song.id)")
         setCurrentTime(0)
         duration = 0
         // A new song starts at 0:00. Siri in CarPlay cuts our audio while it listens, and
@@ -1885,23 +1886,23 @@ final class AudioPlayer: ObservableObject {
                     // Reached by going back: carry on backwards, where the listener was heading.
                     if self.songChangeDirection < 0, self.queueIndex > 0, self.queue.indices.contains(self.queueIndex),
                        self.queue[self.queueIndex].id == song.id {
-                        ToastManager.shared.show(String(localized: "Couldn't play \"\(song.title)\" — skipped"), icon: "backward.fill")
+                        ToastManager.shared.show(auraLocalized("Couldn't play \"\(song.title)\" — skipped"), icon: "backward.fill")
                         self.previous(restartsFirst: false)
                         return
                     }
                     self.consecutiveFailures += 1
                     if self.consecutiveFailures >= 3 {
                         AppLogger.shared.log("🛑 Stopping playback: \(self.consecutiveFailures) consecutive failures (server may be unreachable)")
-                        ToastManager.shared.show(String(localized: "Playback stopped — server unreachable"), icon: "exclamationmark.icloud")
+                        ToastManager.shared.show(auraLocalized("Playback stopped — server unreachable"), icon: "exclamationmark.icloud")
                         self.isPlaying = false
                         self.consecutiveFailures = 0
                     } else if self.queueIndex < self.queue.count - 1 {
                         AppLogger.shared.log("⏭ Auto-skipping failed track (\(self.consecutiveFailures)/3): \(song.title)")
-                        ToastManager.shared.show(String(localized: "Couldn't play \"\(song.title)\" — skipped"), icon: "forward.fill")
+                        ToastManager.shared.show(auraLocalized("Couldn't play \"\(song.title)\" — skipped"), icon: "forward.fill")
                         self.next()
                     } else {
                         AppLogger.shared.log("⏸ No more tracks after failed: \(song.title)")
-                        ToastManager.shared.show(String(localized: "Couldn't play \"\(song.title)\""), icon: "exclamationmark.triangle")
+                        ToastManager.shared.show(auraLocalized("Couldn't play \"\(song.title)\""), icon: "exclamationmark.triangle")
                         self.isPlaying = false
                     }
                 }
@@ -1940,7 +1941,7 @@ final class AudioPlayer: ObservableObject {
         guard isEffectivelyOffline, !playbackErrorHandled else { return }
         playbackErrorHandled = true
         AppLogger.shared.log("📴 Playback error while offline — advancing to next playable song")
-        ToastManager.shared.show(String(localized: "Not available offline"), icon: "wifi.slash")
+        ToastManager.shared.show(auraLocalized("Not available offline"), icon: "wifi.slash")
         skipToNextPlayableOffline()
     }
 
@@ -2369,7 +2370,7 @@ final class AudioPlayer: ObservableObject {
             }
             guard targetIndex >= 0 else {
                 AppLogger.shared.log("⏮ previous(): no offline-playable song before current → restart")
-                ToastManager.shared.show(String(localized: "Not available offline"), icon: "wifi.slash")
+                ToastManager.shared.show(auraLocalized("Not available offline"), icon: "wifi.slash")
                 seek(to: 0)
                 return
             }
@@ -2554,7 +2555,7 @@ final class AudioPlayer: ObservableObject {
     func playNext(_ song: Song) {
         AppLogger.shared.log("➕ playNext: \(song.title)")
         userQueue.insert(song, at: 0)
-        ToastManager.shared.show(String(localized: "Playing next: \(song.title)"), icon: "text.insert")
+        ToastManager.shared.show(auraLocalized("Playing next: \(song.title)"), icon: "text.insert")
     }
 
     /// A whole album or playlist, in order, ahead of the rest of the queue.
@@ -2562,20 +2563,20 @@ final class AudioPlayer: ObservableObject {
         guard !songs.isEmpty else { return }
         AppLogger.shared.log("➕ playNext: \(songs.count) songs")
         userQueue.insert(contentsOf: songs, at: 0)
-        ToastManager.shared.show(String(localized: "Playing next: \(name)"), icon: "text.insert")
+        ToastManager.shared.show(auraLocalized("Playing next: \(name)"), icon: "text.insert")
     }
 
     func addToQueue(_ song: Song) {
         AppLogger.shared.log("➕ addToQueue: \(song.title)")
         userQueue.append(song)
-        ToastManager.shared.show(String(localized: "Added to queue: \(song.title)"), icon: "text.append")
+        ToastManager.shared.show(auraLocalized("Added to queue: \(song.title)"), icon: "text.append")
     }
 
     func addToQueue(_ songs: [Song]) {
         guard !songs.isEmpty else { return }
         AppLogger.shared.log("➕ addToQueue: \(songs.count) songs")
         userQueue.append(contentsOf: songs)
-        ToastManager.shared.show(String(localized: "Added \(songs.count) songs to queue"), icon: "text.append")
+        ToastManager.shared.show(auraLocalized("Added \(songs.count) songs to queue"), icon: "text.append")
     }
 
     func removeFromQueue(at index: Int) {
@@ -2674,7 +2675,7 @@ final class AudioPlayer: ObservableObject {
     // MARK: - Favorite Toggle
 
     func toggleFavorite() {
-        guard var song = currentSong, !song.isPreview,
+        guard let song = currentSong, !song.isPreview,
               let server = ServerManager.shared.currentServer else { return }
         guard !isTogglingFavorite else { return }
         isTogglingFavorite = true
@@ -2682,28 +2683,30 @@ final class AudioPlayer: ObservableObject {
         Task {
             defer { Task { @MainActor in self.isTogglingFavorite = false } }
             do {
-                if song.isStarred {
-                    try await SubsonicClient.shared.unstar(server: server, id: song.id)
-                    song.starred = nil
+                var updated = song
+                if updated.isStarred {
+                    try await SubsonicClient.shared.unstar(server: server, id: updated.id)
+                    updated.starred = nil
                 } else {
-                    try await SubsonicClient.shared.star(server: server, id: song.id)
-                    song.starred = ISO8601DateFormatter().string(from: Date())
+                    try await SubsonicClient.shared.star(server: server, id: updated.id)
+                    updated.starred = ISO8601DateFormatter().string(from: Date())
                 }
+                let updatedSong = updated
                 await MainActor.run {
-                    self.currentSong = song
+                    self.currentSong = updatedSong
                     // Only celebrate the off → on direction.
                     if !wasStarred {
                         self.favoriteCelebration += 1
                         AudioPlayer.askForRatingAtGoodMoment()
                     }
-                    if let idx = self.queue.firstIndex(where: { $0.id == song.id }) {
-                        self.queue[idx] = song
+                    if let idx = self.queue.firstIndex(where: { $0.id == updatedSong.id }) {
+                        self.queue[idx] = updatedSong
                     }
-                    if let idx = self.originalQueue.firstIndex(where: { $0.id == song.id }) {
-                        self.originalQueue[idx] = song
+                    if let idx = self.originalQueue.firstIndex(where: { $0.id == updatedSong.id }) {
+                        self.originalQueue[idx] = updatedSong
                     }
                     // The widget's heart follows, whichever side it was tapped from.
-                    self.updateWidget(song: song, artwork: nil)
+                    self.updateWidget(song: updatedSong, artwork: nil)
                 }
             } catch { AppLogger.shared.log("❌ Toggle favorite failed: \(error.localizedDescription)") }
         }
@@ -3291,7 +3294,7 @@ final class AudioPlayer: ObservableObject {
         }
         lyrics = []
         // None found ahead: say so at once, and look again behind it in case that was the network.
-        lyricsStatus = ahead == nil ? String(localized: "Loading lyrics...") : String(localized: "No lyrics found")
+        lyricsStatus = ahead == nil ? auraLocalized("Loading lyrics...") : auraLocalized("No lyrics found")
         isLoadingLyrics = ahead == nil
         lyricsTask = Task {
             // A preview is thirty seconds from somewhere in the song, and nothing says where:
@@ -3304,7 +3307,7 @@ final class AudioPlayer: ObservableObject {
             await publishLyrics(generation) {
                 if !found {
                     self.lyrics = []
-                    self.lyricsStatus = String(localized: "No lyrics found")
+                    self.lyricsStatus = auraLocalized("No lyrics found")
                 }
                 self.isLoadingLyrics = false
             }
@@ -3558,7 +3561,7 @@ final class AudioPlayer: ObservableObject {
     }
 
     private func tryLRCLIB(song: Song, generation: Int, timed: Bool = true) async -> Bool {
-        await publishLyrics(generation) { self.lyricsStatus = String(localized: "Trying LRCLIB...") }
+        await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Trying LRCLIB...") }
         guard let artist = song.artist, !artist.isEmpty else { return false }
 
         // 1. Try exact match first via /api/get
@@ -3673,7 +3676,7 @@ final class AudioPlayer: ObservableObject {
     }
 
     private func lrclibSearch(artist: String, title: String, duration: Int?, generation: Int) async -> [String: Any]? {
-        await publishLyrics(generation) { self.lyricsStatus = String(localized: "Searching LRCLIB...") }
+        await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Searching LRCLIB...") }
         var components = URLComponents(string: "https://lrclib.net/api/search")
         components?.queryItems = [
             URLQueryItem(name: "track_name", value: title),
@@ -3697,7 +3700,7 @@ final class AudioPlayer: ObservableObject {
     }
 
     private func lrclibFreeTextSearch(query: String, duration: Int?, generation: Int) async -> [String: Any]? {
-        await publishLyrics(generation) { self.lyricsStatus = String(localized: "Searching LRCLIB (broad)...") }
+        await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Searching LRCLIB (broad)...") }
         var components = URLComponents(string: "https://lrclib.net/api/search")
         components?.queryItems = [
             URLQueryItem(name: "q", value: query)
@@ -3753,7 +3756,7 @@ final class AudioPlayer: ObservableObject {
 
     private func tryStructuredLyrics(server: ServerConfig, song: Song, generation: Int) async -> Bool {
         do {
-            await publishLyrics(generation) { self.lyricsStatus = String(localized: "Trying synced lyrics...") }
+            await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Trying synced lyrics...") }
             let structured = try await SubsonicClient.shared.getLyricsBySongId(server: server, id: song.id)
             let synced = structured.first(where: { $0.synced == true }) ?? structured.first
             if let synced = synced, let lines = synced.line, !lines.isEmpty {
@@ -3789,16 +3792,16 @@ final class AudioPlayer: ObservableObject {
                     return true
                 }
             }
-            await publishLyrics(generation) { self.lyricsStatus = String(localized: "Synced lyrics empty") }
+            await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Synced lyrics empty") }
         } catch {
-            await publishLyrics(generation) { self.lyricsStatus = String(localized: "Synced: \(error.localizedDescription)") }
+            await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Synced: \(error.localizedDescription)") }
         }
         return false
     }
 
     private func tryLegacyLyrics(server: ServerConfig, song: Song, generation: Int) async -> Bool {
         do {
-            await publishLyrics(generation) { self.lyricsStatus = String(localized: "Trying legacy lyrics...") }
+            await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Trying legacy lyrics...") }
             let lrcText = try await SubsonicClient.shared.getLyrics(
                 server: server, artist: song.artist ?? "", title: song.title
             )
@@ -3815,9 +3818,9 @@ final class AudioPlayer: ObservableObject {
                 }
                 return true
             }
-            await publishLyrics(generation) { self.lyricsStatus = String(localized: "Legacy lyrics empty") }
+            await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Legacy lyrics empty") }
         } catch {
-            await publishLyrics(generation) { self.lyricsStatus = String(localized: "Legacy: \(error.localizedDescription)") }
+            await publishLyrics(generation) { self.lyricsStatus = auraLocalized("Legacy: \(error.localizedDescription)") }
         }
         return false
     }
@@ -3901,8 +3904,8 @@ final class AudioPlayer: ObservableObject {
         guard let song = currentSong else { return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: song.title,
-            MPMediaItemPropertyArtist: song.artist ?? String(localized: "Unknown"),
-            MPMediaItemPropertyAlbumTitle: song.album ?? String(localized: "Unknown"),
+            MPMediaItemPropertyArtist: song.artist ?? auraLocalized("Unknown"),
+            MPMediaItemPropertyAlbumTitle: song.album ?? auraLocalized("Unknown"),
             MPNowPlayingInfoPropertyElapsedPlaybackTime: reportedTime,
             MPMediaItemPropertyPlaybackDuration: duration,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying && remote == nil ? Double(pitchRate) : 0.0,
@@ -4019,22 +4022,28 @@ final class AudioPlayer: ObservableObject {
                 widgetCoverSongId = song.id
                 let scale = min(1, 400 / max(artwork.size.width, artwork.size.height, 1))
                 let size = CGSize(width: artwork.size.width * scale, height: artwork.size.height * scale)
-                let small = artwork.preparingThumbnail(of: size) ?? artwork
-                try? small.jpegData(compressionQuality: 0.8)?.write(to: url, options: .atomic)
+                if #available(iOS 15.0, *) {
+                    let small = artwork.preparingThumbnail(of: size) ?? artwork
+                    try? small.jpegData(compressionQuality: 0.8)?.write(to: url, options: .atomic)
+                } else {
+                    try? artwork.jpegData(compressionQuality: 0.8)?.write(to: url, options: .atomic)
+                }
             } else if widgetCoverSongId != song.id {
                 try? FileManager.default.removeItem(at: url)
             }
         }
         snapshot.save()
         NowPlayingSnapshot.saveAccent(.appAccent)
-        WidgetCenter.shared.reloadTimelines(ofKind: NowPlayingSnapshot.widgetKind)
+        if #available(iOS 14.0, *) {
+            WidgetCenter.shared.reloadTimelines(ofKind: NowPlayingSnapshot.widgetKind)
+        }
         #endif
     }
 
     private func updateLiveActivity() {
         #if os(iOS)
         guard #available(iOS 16.1, *) else { return }
-        guard #available(iOS 16.1, *), let song = currentSong,
+        guard let song = currentSong,
               let box = currentActivitySlot as? AuraActivityBox else { return }
         let activity = box.activity
 
@@ -4048,8 +4057,8 @@ final class AudioPlayer: ObservableObject {
         let state = MusicPlaybackAttributes.ContentState(
             isPlaying: isPlaying,
             songTitle: song.title,
-            artist: song.artist ?? String(localized: "Unknown"),
-            album: song.album ?? String(localized: "Unknown"),
+            artist: song.artist ?? auraLocalized("Unknown"),
+            album: song.album ?? auraLocalized("Unknown"),
             elapsed: reportedTime,
             duration: duration,
             coverArtURL: coverURLString

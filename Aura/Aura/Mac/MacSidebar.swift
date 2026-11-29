@@ -21,7 +21,7 @@ struct MacSidebar: View {
             ForEach([MacSection.home, .mixes, .radar, .wrapped]) { item in
                 row(item)
             }
-            Section("Library") {
+            AuraSection("Library") {
                 ForEach([MacSection.songs, .favorites, .recentlyPlayed, .frequentlyPlayed, .random, .playlists, .albums, .artists, .albumArtists, .genres, .downloads]) { item in
                     row(item)
                 }
@@ -29,7 +29,7 @@ struct MacSidebar: View {
             // The playlists you pinned — here rather than buried in a grid, which is the
             // whole point of pinning one. They arrive from the phone through iCloud.
             if !pinned.isEmpty {
-                Section("Pinned") {
+                AuraSection("Pinned") {
                     ForEach(pinned) { playlist in
                         Button {
                             player.pendingPlaylistId = playlist.id
@@ -60,7 +60,7 @@ struct MacSidebar: View {
         }
         // The same fixed room as the pages, so the wordmark doesn't jump either.
         .safeAreaPadding(.top, MacWindowState.shared.isFullScreen ? 20 : MacRootView.topRoom)
-        .auraIgnoresSafeArea(.container, edges: .top)
+        .auraIgnoresSafeArea(region: .container, edges: .top)
         .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 280)
         .task(id: serverManager.currentServer?.id) { await loadPlaylists() }
     }
@@ -138,8 +138,8 @@ struct MacSidebarButton: View {
                 .font(.system(size: 14, weight: .medium))
                 .auraForegroundStyle(floating ? .primary : .secondary)
                 .frame(width: floating ? 30 : 28, height: floating ? 30 : 28)
-                .background { if floating { Circle().fill(.regularMaterial) } }
-                .overlay { if floating { Circle().stroke(.primary.opacity(0.10), lineWidth: 0.5) } }
+                .auraBackground { if floating { Circle().fill(.regularMaterial) } }
+                .auraOverlay { if floating { Circle().stroke(.primary.opacity(0.10), lineWidth: 0.5) } }
                 .contentShape(Circle())
         }
         .buttonStyle(MacPressStyle())

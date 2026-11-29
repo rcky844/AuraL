@@ -28,8 +28,10 @@ struct MacRadarView: View {
         }
         .auraNavigationTitle("Radar")
         .auraToolbar {
-            Button { Task { await refresh(force: true) } } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
+            AuraToolbarItem(placement: .primaryAction) {
+                Button { Task { await refresh(force: true) } } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
             }
         }
         .auraTask { await refresh(force: false) }

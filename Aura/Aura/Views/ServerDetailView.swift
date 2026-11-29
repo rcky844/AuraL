@@ -13,30 +13,30 @@ struct ServerDetailView: View {
 
     var body: some View {
         List {
-            Section("Server Info") {
+            AuraSection("Server Info") {
                 HStack {
                     Text("Display Name")
                     Spacer()
                     TextField("Name", text: $editedName)
                         .multilineTextAlignment(.trailing)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
                 HStack {
                     Text("URL")
                     Spacer()
-                    Text(server.url).auraForegroundStyle(.secondary).textSelection(.enabled)
+                    Text(server.url).auraForegroundColor(.secondary).auraTextSelection(.enabled)
                 }
                 HStack {
                     Text("Username")
                     Spacer()
-                    Text(server.username).auraForegroundStyle(.secondary).textSelection(.enabled)
+                    Text(server.username).auraForegroundColor(.secondary).auraTextSelection(.enabled)
                 }
             }
 
-            Section {
+            AuraSection {
                 TextField("http://192.168.1.10:4533", text: $editedLocalURL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                    .auraTextInputAutocapitalization(.never)
+                    .auraAutocorrectionDisabled()
                     .keyboardType(.URL)
             } header: {
                 Text("Home Address")
@@ -44,29 +44,29 @@ struct ServerDetailView: View {
                 Text("Optional. While this address answers, on your home network, Aura uses it instead of the main one.")
             }
 
-            Section {
+            AuraSection {
                 auraMultilineTextField("Name: value, one per line", text: $editedHeaders, maxLines: 6)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(.callout.monospaced())
+                    .auraTextInputAutocapitalization(.never)
+                    .auraAutocorrectionDisabled()
+                    .font(.callout.auraMonospaced())
             } header: {
                 Text("Custom Headers")
             } footer: {
                 Text("Optional. Sent with every request to this server, for a reverse proxy or a sign-in gateway in front of it.")
             }
 
-            Section("Connection") {
+            AuraSection("Connection") {
                 HStack {
                     Text("Status")
                     Spacer()
                     Text(serverManager.isConnected ? "Online" : "Offline")
-                        .auraForegroundStyle(serverManager.isConnected ? .green : .red)
+                        .auraForegroundColor(serverManager.isConnected ? .green : .red)
                 }
 
                 Button("Test Connection") {
                     Task { await serverManager.testConnection() }
                 }
-                .auraForegroundStyle(accentColor)
+                .auraForegroundColor(accentColor)
             }
         }
         .endsAboveBottomChrome()

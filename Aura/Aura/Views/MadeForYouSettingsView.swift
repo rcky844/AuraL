@@ -30,7 +30,7 @@ struct MadeForYouSettingsView: View {
 
     var body: some View {
         List {
-            Section {
+            AuraSection {
                 Toggle("Time of Day Mix", isOn: $timeOfDay)
                 ForEach(MixGenerator.Mood.allCases, id: \.self) { mood in
                     Toggle(mood.title, isOn: moodBinding(mood))
@@ -44,8 +44,8 @@ struct MadeForYouSettingsView: View {
             }
 
             if genreMixes {
-                Section {
-                    row(String(localized: "Automatic"), selected: pickedGenres.isEmpty) { genresRaw = "" }
+                AuraSection {
+                    row(auraLocalized("Automatic"), selected: pickedGenres.isEmpty) { genresRaw = "" }
                     ForEach(serverGenres, id: \.value) { genre in
                         row(genre.value, selected: pickedGenres.contains(genre.value)) { toggle(genre.value) }
                     }
@@ -56,24 +56,24 @@ struct MadeForYouSettingsView: View {
                 }
             }
 
-            Section {
+            AuraSection {
                 ForEach(excludedGenres, id: \.self) { genre in
                     HStack {
                         Text(genre)
                         Spacer()
                         Button { setExcluded(genre, false) } label: {
-                            Image(systemName: "xmark.circle.fill").auraForegroundStyle(.secondary)
+                            Image(systemName: "xmark.circle.fill").auraForegroundColor(.secondary)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Remove"))
+                        .auraButtonStyle(.plain)
+                        .auraAccessibilityLabel(Text("Remove"))
                     }
                 }
-                Menu {
+                AuraMenu {
                     ForEach(allGenres.filter { !excludedGenres.contains($0) }, id: \.self) { genre in
                         Button(genre) { setExcluded(genre, true) }
                     }
                 } label: {
-                    Label("Leave Out a Genre", systemImage: "minus.circle")
+                    AuraLabel("Leave Out a Genre", systemImage: "minus.circle")
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .disabled(allGenres.isEmpty)
@@ -83,25 +83,25 @@ struct MadeForYouSettingsView: View {
                 Text("Songs in these genres never play in a mix.")
             }
 
-            Section {
+            AuraSection {
                 Picker("Songs per Mix", selection: $length) {
                     Text(verbatim: "25").tag(25)
                     Text(verbatim: "50").tag(50)
                     Text(verbatim: "100").tag(100)
                 }
-                .pickerStyle(.segmented)
+                .auraPickerStyle(.segmented)
             } header: {
                 Text("Songs per Mix")
             }
 
-            Section {
+            AuraSection {
                 Button {
                     Task { await generator.generate() }
                 } label: {
                     HStack {
-                        Label("Make New Mixes Now", systemImage: "arrow.clockwise")
+                        AuraLabel("Make New Mixes Now", systemImage: "arrow.clockwise")
                         Spacer()
-                        if generator.isGenerating { ProgressView() }
+                        if generator.isGenerating { AuraProgressView() }
                     }
                 }
                 .disabled(generator.isGenerating)
@@ -135,13 +135,13 @@ struct MadeForYouSettingsView: View {
     private func row(_ name: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(name).auraForegroundStyle(.primary)
+                Text(name).auraForegroundColor(.primary)
                 Spacer()
-                if selected { Image(systemName: "checkmark").auraForegroundStyle(accentColor) }
+                if selected { Image(systemName: "checkmark").auraForegroundColor(accentColor) }
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 
     private func toggle(_ genre: String) {

@@ -90,7 +90,7 @@ struct LandscapeClockView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in
             keepAwakeIfCharging()
         }
-        .task(id: player.currentSong?.coverArt) { await loadBackground() }
+        .auraTask(id: player.currentSong?.coverArt) { await loadBackground() }
     }
 
     private static func angle(for orientation: UIDeviceOrientation) -> Double? {
@@ -121,7 +121,7 @@ struct LandscapeClockView: View {
 
     private var background: some View {
         Color.black
-            .overlay {
+            .auraOverlay {
                 if let img = backgroundImage {
                     Image(uiImage: img)
                         .resizable()
@@ -172,9 +172,9 @@ struct LandscapeClockView: View {
                     CoverArtAsyncImage(coverArt: song.coverArt, size: artSize)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
                 .disabled(!hasSyncedLyrics)
-                .accessibilityLabel("Show Lyrics")
+                .auraAccessibilityLabel("Show Lyrics")
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 8)
                 .scaleEffect(player.isPlaying ? 1.0 : 0.94)
                 .auraAnimation(.spring(response: 0.5, dampingFraction: 0.8), value: player.isPlaying)
@@ -182,10 +182,10 @@ struct LandscapeClockView: View {
                 VStack(spacing: 3) {
                     Text(song.title)
                         .font(.headline)
-                        .auraForegroundStyle(.white)
-                    Text(song.artist ?? String(localized: "Unknown Artist"))
+                        .auraForegroundColor(.white)
+                    Text(song.artist ?? auraLocalized("Unknown Artist"))
                         .font(.subheadline)
-                        .auraForegroundStyle(.white.opacity(0.6))
+                        .auraForegroundColor(.white.opacity(0.6))
                 }
                 .lineLimit(1)
                 .frame(width: artSize + 60)
@@ -205,7 +205,7 @@ struct LandscapeClockView: View {
         let fraction = player.duration > 0 ? min(max(player.displayTime / player.duration, 0), 1) : 0
         return GeometryReader { bar in
             Capsule().fill(.white.opacity(0.18))
-                .overlay(alignment: .leading) {
+                .auraOverlay(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.75))
                         .frame(width: bar.size.width * fraction)
                 }
@@ -227,23 +227,23 @@ struct LandscapeClockView: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             withAnimation(Self.fade) { clockStyle = clockStyle == .digital ? .analog : .digital }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Switches between a digital and an analog clock")
+        .auraAccessibilityElement(.combine)
+        .auraAccessibilityHint("Switches between a digital and an analog clock")
     }
 
     private func digitalClock(size: CGSize) -> some View {
         // Scaled to the screen, so it reads large on every device and never clips.
         let timeSize = min(size.height * 0.3, size.width * 0.14)
         return VStack(spacing: 4) {
-            Text(currentTime, format: .dateTime.hour().minute())
+            Text(verbatim: currentTime.auraFormattedHourMinute())
                 .font(.system(size: timeSize, weight: .semibold))
-                .auraForegroundStyle(.white)
-                .monospacedDigit()
+                .auraForegroundColor(.white)
+                .auraMonospacedDigit()
                 .auraContentTransition(.numericText)
-                .auraAnimation(.easeInOut(duration: 0.3), value: currentTime.formatted(.dateTime.hour().minute()))
-            Text(currentTime, format: .dateTime.weekday(.wide).month().day())
+                .auraAnimation(.easeInOut(duration: 0.3), value: currentTime.auraFormattedHourMinute())
+            Text(verbatim: currentTime.auraFormattedWeekdayMonthDay())
                 .font(.system(size: max(timeSize * 0.16, 15), weight: .medium))
-                .auraForegroundStyle(.white.opacity(0.55))
+                .auraForegroundColor(.white.opacity(0.55))
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)
@@ -343,13 +343,13 @@ private struct LandscapeLyrics: View {
                 // One size for every line, as in portrait: a line set smaller re-wraps
                 // when it becomes the sung one. The neighbours are scaled down instead.
                 .font(.system(size: 34, weight: .bold))
-                .auraForegroundStyle(.white)
+                .auraForegroundColor(.white)
                 .lineLimit(3)
             if isCurrent, appSettings.translateLyrics,
                let translation = translator.lines[line.text], !translation.isEmpty {
                 Text(translation)
                     .font(.system(size: 20, weight: .semibold))
-                    .auraForegroundStyle(.white.opacity(0.65))
+                    .auraForegroundColor(.white.opacity(0.65))
                     .lineLimit(2)
             }
         }

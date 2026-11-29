@@ -24,7 +24,7 @@ struct MacAlbumsView: View {
                 items: albums, isLoading: isLoading, emptyMessage: "No albums") { album in
             NavigationLink(value: album) {
                 MacCoverTile(coverArt: album.coverArt, title: album.name,
-                             subtitle: album.artist ?? String(localized: "Unknown Artist"), placeholderName: album.name)
+                             subtitle: album.artist ?? auraLocalized("Unknown Artist"), placeholderName: album.name)
             }
             .buttonStyle(MacPressStyle())
             .contextMenu { MacAlbumMenuItems(album: album) }
@@ -36,7 +36,7 @@ struct MacAlbumsView: View {
         Picker("", selection: $order) {
             ForEach(orders, id: \.0) { Text($0.1).tag($0.0) }
         }
-        .pickerStyle(.menu)
+        .auraPickerStyle(.menu)
         .labelsHidden()
         .fixedSize()
     }
@@ -77,7 +77,7 @@ struct MacAlbumDetailView: View {
                 coverArt: album.coverArt,
                 title: album.name,
                 subtitle: [album.artist, album.year.map(String.init),
-                           songs.isEmpty ? nil : String(localized: "\(songs.count) songs")]
+                           songs.isEmpty ? nil : auraLocalized("\(songs.count) songs")]
                     .compactMap { $0 }.joined(separator: " · "),
                 placeholderName: album.name,
                 animatesCover: true
@@ -134,7 +134,7 @@ struct MacAlbumDetailView: View {
         }
         }
         // The page opens in the light of its cover, as on the iPhone.
-        .background { ZStack { ArtworkCanvas(coverArt: album.coverArt, height: 640); MacFadingGrid() } }
+        .auraBackground { ZStack { ArtworkCanvas(coverArt: album.coverArt, height: 640); MacFadingGrid() } }
         .auraNavigationTitle(album.name)
         .auraTask { await load() }
     }
@@ -193,7 +193,7 @@ struct MacAlbumDetailView: View {
                                                                    key: "\(coverArt)_\(size)"),
                   let tiff = image.tiffRepresentation,
                   let jpeg = NSBitmapImageRep(data: tiff)?.representation(using: .jpeg, properties: [:]) else {
-                ToastManager.shared.show(String(localized: "Couldn’t load the cover"), icon: "exclamationmark.triangle.fill")
+                ToastManager.shared.show(auraLocalized("Couldn’t load the cover"), icon: "exclamationmark.triangle.fill")
                 return
             }
             let panel = NSSavePanel()
@@ -203,7 +203,7 @@ struct MacAlbumDetailView: View {
             do {
                 try jpeg.write(to: url)
             } catch {
-                ToastManager.shared.show(String(localized: "Couldn’t save the cover"), icon: "exclamationmark.triangle.fill")
+                ToastManager.shared.show(auraLocalized("Couldn’t save the cover"), icon: "exclamationmark.triangle.fill")
             }
         }
     }
@@ -336,13 +336,13 @@ private struct MacMissingSongs: View {
 
     private func title(of fetch: ReleaseFetch?, count: Int) -> String {
         if let fetch, fetch.isActive { return fetch.headline }
-        if fetch?.stage == .failed { return String(localized: "Try Again") }
-        return count == 1 ? String(localized: "Get It") : String(localized: "Get All")
+        if fetch?.stage == .failed { return auraLocalized("Try Again") }
+        return count == 1 ? auraLocalized("Get It") : auraLocalized("Get All")
     }
 
     private func preview(_ track: DeezerTrack) {
         guard let song = track.previewSong(of: release) else {
-            ToastManager.shared.show(String(localized: "No preview for this song"), icon: "speaker.slash")
+            ToastManager.shared.show(auraLocalized("No preview for this song"), icon: "speaker.slash")
             return
         }
         AudioPlayer.shared.playSong(song, fromQueue: [song], startIndex: 0, source: .album(id: album.id, name: album.name))

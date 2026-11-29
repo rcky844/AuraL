@@ -13,7 +13,7 @@ struct ExternalServiceView: View {
                 Text("Search").tag(0)
                 Text("Downloads").tag(1)
             }
-            .pickerStyle(.segmented)
+            .auraPickerStyle(.segmented)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
 
@@ -123,16 +123,16 @@ struct SlskdSearchView: View {
     var body: some View {
         List {
             // Search bar
-            Section {
+            AuraSection {
                 HStack(spacing: 12) {
                     Image(systemName: "magnifyingglass")
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                     TextField("Search Soulseek...", text: $searchQuery)
                         #if os(iOS)
-                        .textInputAutocapitalization(.never)
+                        .auraTextInputAutocapitalization(.never)
                         #endif
-                        .autocorrectionDisabled()
-                        .onSubmit { startSearch() }
+                        .auraAutocorrectionDisabled()
+                        .auraOnSubmit { startSearch() }
                     if isSearching {
                         BouncingDotsLoader(dotSize: 5, spacing: 4)
                     } else if !searchQuery.isEmpty {
@@ -140,7 +140,7 @@ struct SlskdSearchView: View {
                             startSearch()
                         } label: {
                             Image(systemName: "arrow.right.circle.fill")
-                                .auraForegroundStyle(accentColor)
+                                .auraForegroundColor(accentColor)
                         }
                     }
                 }
@@ -148,7 +148,7 @@ struct SlskdSearchView: View {
 
             // Search history (shown when no results and not searching)
             if results.isEmpty && !isSearching && !searchHistory.isEmpty {
-                Section {
+                AuraSection {
                     ForEach(searchHistory, id: \.self) { query in
                         Button {
                             searchQuery = query
@@ -157,22 +157,22 @@ struct SlskdSearchView: View {
                             HStack(spacing: 10) {
                                 Image(systemName: "clock.arrow.circlepath")
                                     .font(.caption)
-                                    .auraForegroundStyle(.secondary)
+                                    .auraForegroundColor(.secondary)
                                 Text(query)
                                     .font(.subheadline)
-                                    .auraForegroundStyle(.primary)
+                                    .auraForegroundColor(.primary)
                                 Spacer()
                                 Button {
                                     removeFromHistory(query)
                                 } label: {
                                     Image(systemName: "xmark")
-                                        .font(.caption2)
-                                        .auraForegroundStyle(.tertiary)
+                                        .font(.auraCaption2)
+                                        .auraForegroundColor(Color.auraTertiary)
                                 }
-                                .buttonStyle(.plain)
+                                .auraButtonStyle(.plain)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .auraButtonStyle(.plain)
                     }
                 } header: {
                     HStack {
@@ -181,7 +181,7 @@ struct SlskdSearchView: View {
                         if searchHistory.count > 1 {
                             Button("Clear") { clearHistory() }
                                 .font(.caption)
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                         }
                     }
                 }
@@ -189,43 +189,43 @@ struct SlskdSearchView: View {
 
             // Status
             if let status = searchStatus {
-                Section {
+                AuraSection {
                     HStack(spacing: 8) {
                         if isSearching {
-                            ProgressView().scaleEffect(0.7)
+                            AuraProgressView().scaleEffect(0.7)
                         } else {
                             Image(systemName: "checkmark.circle.fill")
-                                .auraForegroundStyle(.green)
+                                .auraForegroundColor(.green)
                         }
                         Text(status)
                             .font(.caption)
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                     }
                 }
             }
 
             if let error = error {
-                Section {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                AuraSection {
+                    AuraLabel(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.callout)
-                        .auraForegroundStyle(.red)
+                        .auraForegroundColor(.red)
                 }
             }
 
             // Filter pills bar
             if !results.isEmpty {
-                Section {
+                AuraSection {
                     HStack(spacing: 6) {
                         // Audio Only toggle
                         filterPill(
                             label: "Audio",
                             icon: nil,
                             isActive: filterAudioOnly,
-                            color: .cyan
+                            color: .auraCyan
                         ) { filterAudioOnly.toggle() }
 
                         // Format menu
-                        Menu {
+                        AuraMenu {
                             Button {
                                 selectedFormats = []
                             } label: {
@@ -259,7 +259,7 @@ struct SlskdSearchView: View {
                         }
 
                         // Bitrate menu
-                        Menu {
+                        AuraMenu {
                             Button {
                                 selectedBitrates = []
                             } label: {
@@ -293,7 +293,7 @@ struct SlskdSearchView: View {
                         }
 
                         // Sort menu
-                        Menu {
+                        AuraMenu {
                             ForEach(SortOption.allCases, id: \.self) { opt in
                                 Button {
                                     sortBy = opt
@@ -320,7 +320,7 @@ struct SlskdSearchView: View {
 
             // Results
             if !filteredFiles.isEmpty {
-                Section {
+                AuraSection {
                     ForEach(Array(filteredFiles.prefix(200).enumerated()), id: \.offset) { _, item in
                         SlskdFileRow(
                             file: item.file,
@@ -338,7 +338,7 @@ struct SlskdSearchView: View {
             }
 
             // Bottom spacer for miniplayer
-            Section { EmptyView() }
+            AuraSection { EmptyView() }
                 .listRowBackground(Color.clear)
                 .frame(height: 80)
         }
@@ -362,7 +362,7 @@ struct SlskdSearchView: View {
             let sorted = selectedFormats.sorted()
             return "\(sorted[0])+\(sorted[1])"
         }
-        return String(localized: "\(selectedFormats.count) fmts")
+        return auraLocalized("\(selectedFormats.count) fmts")
     }
 
     private var bitratePillText: String {
@@ -374,7 +374,7 @@ struct SlskdSearchView: View {
         Button(action: action) {
             filterPillLabel(label: label, icon: icon, isActive: isActive, color: color)
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 
     private func filterPillLabel(label: String, icon: String?, isActive: Bool, color: Color) -> some View {
@@ -395,7 +395,7 @@ struct SlskdSearchView: View {
         #else
         .background(isActive ? color.opacity(0.2) : Color.secondary.opacity(0.15))
         #endif
-        .auraForegroundStyle(isActive ? color : .secondary)
+        .auraForegroundColor(isActive ? color : .secondary)
         .clipShape(Capsule())
     }
 
@@ -430,7 +430,7 @@ struct SlskdSearchView: View {
         results = []
         error = nil
         isSearching = true
-        searchStatus = String(localized: "Searching...")
+        searchStatus = auraLocalized("Searching...")
         downloadingFiles = []
         enqueuedFiles = []
         failedFiles = []
@@ -450,7 +450,7 @@ struct SlskdSearchView: View {
 
                     await MainActor.run {
                         results = responses
-                        searchStatus = String(localized: "\(status.fileCount) files from \(status.responseCount) users")
+                        searchStatus = auraLocalized("\(status.fileCount) files from \(status.responseCount) users")
                     }
 
                     if status.isFinished { break }
@@ -530,11 +530,11 @@ struct SlskdFileRow: View {
         HStack(spacing: 12) {
             // File type badge
             Text(file.fileExtension)
-                .font(.caption2.bold())
+                .font(.auraCaption2.bold())
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(badgeColor.opacity(0.15))
-                .auraForegroundStyle(badgeColor)
+                .auraForegroundColor(badgeColor)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .frame(width: 44)
 
@@ -555,8 +555,8 @@ struct SlskdFileRow: View {
                         Text(dur)
                     }
                 }
-                .font(.caption2)
-                .auraForegroundStyle(.secondary)
+                .font(.auraCaption2)
+                .auraForegroundColor(.secondary)
 
                 HStack(spacing: 4) {
                     Image(systemName: "person")
@@ -566,8 +566,8 @@ struct SlskdFileRow: View {
                         Text(formatSpeed(speed))
                     }
                 }
-                .font(.caption2)
-                .auraForegroundStyle(.tertiary)
+                .font(.auraCaption2)
+                .auraForegroundColor(Color.auraTertiary)
             }
 
             Spacer()
@@ -576,17 +576,17 @@ struct SlskdFileRow: View {
             Button(action: onDownload) {
                 Group {
                     if isDownloading {
-                        ProgressView()
+                        AuraProgressView()
                             .scaleEffect(0.7)
                     } else if isEnqueued {
                         Image(systemName: "arrow.down.circle.dotted")
-                            .auraForegroundStyle(.yellow)
+                            .auraForegroundColor(.yellow)
                     } else if isFailed {
                         Image(systemName: "exclamationmark.circle.fill")
-                            .auraForegroundStyle(.red)
+                            .auraForegroundColor(.red)
                     } else {
                         Image(systemName: "arrow.down.circle")
-                            .auraForegroundStyle(accentColor)
+                            .auraForegroundColor(accentColor)
                     }
                 }
                 .frame(width: 32, height: 32)
@@ -602,7 +602,7 @@ struct SlskdFileRow: View {
         case "MP3": return .orange
         case "OGG", "OPUS": return .purple
         case "M4A", "AAC": return .green
-        case "WAV": return .cyan
+        case "WAV": return .auraCyan
         default: return .gray
         }
     }
@@ -648,26 +648,26 @@ struct SlskdDownloadsView: View {
     var body: some View {
         List {
             if isLoading && transfers.isEmpty {
-                Section {
+                AuraSection {
                     HStack(spacing: 10) {
-                        ProgressView().scaleEffect(0.8)
+                        AuraProgressView().scaleEffect(0.8)
                         Text("Loading downloads...")
                             .font(.callout)
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                     }
                 }
             }
 
             if let error {
-                Section {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                AuraSection {
+                    AuraLabel(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.callout)
-                        .auraForegroundStyle(.red)
+                        .auraForegroundColor(.red)
                 }
             }
 
             if !inProgressTransfers.isEmpty {
-                Section {
+                AuraSection {
                     ForEach(inProgressTransfers) { item in
                         transferRow(item, state: .inProgress)
                     }
@@ -676,13 +676,13 @@ struct SlskdDownloadsView: View {
                         Text("In Progress")
                         Spacer()
                         Text("\(inProgressTransfers.count)")
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                     }
                 }
             }
 
             if !completedTransfers.isEmpty {
-                Section {
+                AuraSection {
                     ForEach(completedTransfers) { item in
                         transferRow(item, state: .completed)
                     }
@@ -691,13 +691,13 @@ struct SlskdDownloadsView: View {
                         Text("Completed")
                         Spacer()
                         Text("\(completedTransfers.count)")
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                     }
                 }
             }
 
             if !failedTransfers.isEmpty {
-                Section {
+                AuraSection {
                     ForEach(failedTransfers) { item in
                         transferRow(item, state: .failed)
                     }
@@ -706,23 +706,23 @@ struct SlskdDownloadsView: View {
                         Text("Failed")
                         Spacer()
                         Text("\(failedTransfers.count)")
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                     }
                 }
             }
 
             if transfers.isEmpty && !isLoading && error == nil {
-                Section {
+                AuraSection {
                     VStack(spacing: 12) {
                         Image(systemName: "arrow.down.circle")
                             .font(.system(size: 36))
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                         Text("No downloads yet")
                             .font(.subheadline)
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                         Text("Search for songs and download them from the Search tab.")
                             .font(.caption)
-                            .auraForegroundStyle(.tertiary)
+                            .auraForegroundColor(Color.auraTertiary)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -731,7 +731,7 @@ struct SlskdDownloadsView: View {
             }
 
             // Bottom spacer for miniplayer
-            Section { EmptyView() }
+            AuraSection { EmptyView() }
                 .listRowBackground(Color.clear)
                 .frame(height: 80)
         }
@@ -739,7 +739,7 @@ struct SlskdDownloadsView: View {
         .endsAboveBottomChrome()
         #endif
         .auraScrollIndicatorsHidden()
-        .refreshable { await loadDownloads() }
+        .auraRefreshable { await loadDownloads() }
         .auraOnChange(of: isVisible) { _, visible in
             if visible {
                 // Refresh immediately when switching to Downloads tab
@@ -769,11 +769,11 @@ struct SlskdDownloadsView: View {
         HStack(spacing: 12) {
             // Format badge
             Text(item.transfer.fileExtension)
-                .font(.caption2.bold())
+                .font(.auraCaption2.bold())
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(badgeColor(for: item.transfer.fileExtension).opacity(0.15))
-                .auraForegroundStyle(badgeColor(for: item.transfer.fileExtension))
+                .auraForegroundColor(badgeColor(for: item.transfer.fileExtension))
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .frame(width: 44)
 
@@ -791,11 +791,11 @@ struct SlskdDownloadsView: View {
                         Text("\(Int(pct))%")
                     }
                 }
-                .font(.caption2)
-                .auraForegroundStyle(.secondary)
+                .font(.auraCaption2)
+                .auraForegroundColor(.secondary)
 
                 if state == .inProgress, let pct = item.transfer.percentComplete {
-                    ProgressView(value: pct / 100.0)
+                    AuraProgressView(value: pct / 100.0)
                         .auraTint(accentColor)
                 }
             }
@@ -804,19 +804,19 @@ struct SlskdDownloadsView: View {
 
             // State icon + delete
             if deletingIds.contains(item.id) {
-                ProgressView().scaleEffect(0.7)
+                AuraProgressView().scaleEffect(0.7)
             } else {
                 HStack(spacing: 8) {
                     switch state {
                     case .completed:
                         Image(systemName: "checkmark.circle.fill")
-                            .auraForegroundStyle(.green)
+                            .auraForegroundColor(.green)
                             .font(.caption)
                     case .inProgress:
-                        ProgressView().scaleEffect(0.6)
+                        AuraProgressView().scaleEffect(0.6)
                     case .failed:
                         Image(systemName: "xmark.circle.fill")
-                            .auraForegroundStyle(.red)
+                            .auraForegroundColor(.red)
                             .font(.caption)
                     }
 
@@ -824,10 +824,10 @@ struct SlskdDownloadsView: View {
                         deleteTransfer(item)
                     } label: {
                         Image(systemName: "trash")
-                            .auraForegroundStyle(.red.opacity(0.8))
+                            .auraForegroundColor(.red.opacity(0.8))
                             .font(.caption)
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                 }
             }
         }
@@ -840,7 +840,7 @@ struct SlskdDownloadsView: View {
         case "MP3": return .orange
         case "OGG", "OPUS": return .purple
         case "M4A", "AAC": return .green
-        case "WAV": return .cyan
+        case "WAV": return .auraCyan
         default: return .gray
         }
     }

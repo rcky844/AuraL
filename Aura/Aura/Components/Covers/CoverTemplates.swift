@@ -28,7 +28,7 @@ struct MixCoverTemplate: View {
         let g = CoverGrid(s: s)
         let size = CoverMetrics.fit(title.uppercased(), CoverFont.title, width: g.column, maxCap: s * 0.15)
         let box = CGSize(width: s, height: s)
-        let bandColor = Color(uiColor: band)
+        let bandColor = auraColor(band)
         // Without a photo the band colour becomes the field, and the title band turns black.
         let fieldInk = CoverPalette.ink(on: band)
         ZStack(alignment: .topLeading) {
@@ -99,8 +99,8 @@ struct GenreCoverTemplate: View {
         let sizes = words.map {
             CoverMetrics.fit($0.uppercased(), CoverFont.title, width: g.column, maxCap: s * 0.3)
         }
-        let darkColor = Color(uiColor: dark)
-        let lightColor = Color(uiColor: light)
+        let darkColor = auraColor(dark)
+        let lightColor = auraColor(light)
         ZStack(alignment: .topLeading) {
             darkColor
             if let portrait, let duotone {
@@ -137,7 +137,7 @@ struct YearCoverTemplate: View {
     let kicker: String
     let s: CGFloat
 
-    static let colors: [Color] = [0xFF6B2C, 0xC2185B, 0x311B92].map { Color(uiColor: CoverPalette.ui($0)) }
+    static let colors: [Color] = [0xFF6B2C, 0xC2185B, 0x311B92].map { auraColor(CoverPalette.ui($0)) }
 
     var body: some View {
         let g = CoverGrid(s: s)
@@ -202,14 +202,14 @@ struct RadioCoverTemplate: View {
         let g = CoverGrid(s: s)
         let size = CoverMetrics.fit(name.uppercased(), CoverFont.title, width: g.column - s * 0.035,
                                     maxCap: s * 0.14)
-        let fieldColor = Color(uiColor: field)
+        let fieldColor = auraColor(field)
         let ink = CoverPalette.ink(on: field)
         ZStack(alignment: .topLeading) {
             RadialGradient(stops: [.init(color: fieldColor, location: 0),
                                    .init(color: fieldColor, location: 0.42),
                                    .init(color: shade(field, toward: .black, 0.3), location: 1)],
                            center: UnitPoint(x: Self.hub.x, y: Self.hub.y), startRadius: 0, endRadius: s * 0.9)
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !isLoading)) { timeline in
+            auraTimeline(.animated(minimumInterval: 1 / 30, paused: !isLoading)) { timeline in
                 rings(ink, phase: isLoading ? phase(at: timeline.date) : 0)
             }
             ZStack {
@@ -223,7 +223,7 @@ struct RadioCoverTemplate: View {
                     .position(x: s * Self.hub.x, y: s * Self.hub.y)
             }
             .frame(width: s, height: s)
-            CoverLockup(label: String(localized: "Radio"), s: s, color: ink).padding(g.margin)
+            CoverLockup(label: auraLocalized("Radio"), s: s, color: ink).padding(g.margin)
             VStack(alignment: .leading, spacing: 0) {
                 CapText(text: name.uppercased(), font: CoverFont.title, size: size, color: fieldColor)
                     .padding(.leading, g.margin).padding(.trailing, s * 0.035)
@@ -273,8 +273,10 @@ struct RadioCoverTemplate: View {
 
     /// Circles around the lead disc, fading towards the edges. `phase` 0…1 moves each one to
     /// the next one's place, a new one coming out from under the disc.
+    @ViewBuilder
     private func rings(_ ink: Color, phase: CGFloat) -> some View {
-        Canvas { context, size in
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            Canvas { context, size in
             let hub = CGPoint(x: size.width * Self.hub.x, y: size.height * Self.hub.y)
             for index in -1..<5 {
                 let r = s * (0.40 + (CGFloat(index) + phase) * Self.ringGap)
@@ -283,8 +285,11 @@ struct RadioCoverTemplate: View {
                 context.stroke(Path(ellipseIn: CGRect(x: hub.x - r, y: hub.y - r, width: 2 * r, height: 2 * r)),
                                with: .color(ink.opacity(0.16 * fade)), lineWidth: max(0.5, s * 0.005))
             }
+            }
+            .frame(width: s, height: s)
+        } else {
+            EmptyView()
         }
-        .frame(width: s, height: s)
     }
 
     private func phase(at date: Date) -> CGFloat {

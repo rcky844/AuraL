@@ -35,7 +35,7 @@ struct MacEqualizerView: View {
                 }
             }
             // The 0 dB line across every band, so a curve reads at a glance.
-            .background {
+            .auraBackground {
                 Rectangle().fill(.primary.opacity(0.12)).frame(height: 1)
             }
         }

@@ -47,7 +47,7 @@ struct TVShelf<Item: Identifiable, Card: View>: View {
                 Text(title).font(.system(size: 36, weight: .bold))
                     .padding(.horizontal, 80)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 48) {
+                    AuraLazyHStack(alignment: .top, spacing: 48) {
                         ForEach(items) { card($0) }
                     }
                     .padding(.horizontal, 80)
@@ -89,7 +89,7 @@ struct TVPlaylistLink: View {
     var body: some View {
         NavigationLink(value: playlist) {
             TVCoverCard(coverArt: playlist.coverArt, title: playlist.name,
-                        subtitle: playlist.songCount.map { String(localized: "\($0) songs") }, width: width)
+                        subtitle: playlist.songCount.map { auraLocalized("\($0) songs") }, width: width)
         }
         .buttonStyle(.borderless)
     }

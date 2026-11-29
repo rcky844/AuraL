@@ -14,20 +14,20 @@ struct OfflineHomeView: View {
     @State private var navPath: [OfflineRoute] = []
 
     /// Section titles, as online: they name a row, they don't shout over it.
-    private static let sectionFont = Font.title3.weight(.semibold)
+    private static let sectionFont = Font.auraTitle3.weight(.semibold)
     private static let artistCircle: CGFloat = 110
 
     /// The same title Home has online.
     private var title: String {
         switch appSettings.homeTitleStyle {
         case .none: return ""
-        case .home: return String(localized: "Home")
+        case .home: return auraLocalized("Home")
         case .custom:
             let text = appSettings.homeCustomTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? String(localized: "Home") : text
+            return text.isEmpty ? auraLocalized("Home") : text
         case .server:
             let name = serverManager.currentServer?.friendlyName ?? ""
-            return !name.isEmpty && name != serverManager.currentServer?.username ? name : String(localized: "Home")
+            return !name.isEmpty && name != serverManager.currentServer?.username ? name : auraLocalized("Home")
         }
     }
 
@@ -39,8 +39,8 @@ struct OfflineHomeView: View {
                         if !title.isEmpty {
                             Text(title)
                                 .auraDisplay(Pad.titleSize)
-                                .dynamicTypeSize(Pad.titleType)
-                                .auraForegroundStyle(.primary)
+                                .auraDynamicTypeSize(isPad: BottomChrome.isPad)
+                                .auraForegroundColor(.primary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 16)
                                 .padding(.top, Pad.titleTop)
@@ -65,7 +65,7 @@ struct OfflineHomeView: View {
                 .padding(.top, 2)
             }
             .auraScrollIndicatorsHidden()
-            .auraIgnoresSafeArea(.container, edges: .top)
+            .auraIgnoresSafeArea(region: .container, edges: .top)
             .auraContentMargins(.top, TabChrome.contentTop, for: .scrollContent)
             .tabRootCanvas(grid: true)
             .auraToolbarHidden()
@@ -92,13 +92,13 @@ struct OfflineHomeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Made For You").font(Self.sectionFont).padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 14) {
+                    AuraLazyHStack(spacing: 14) {
                         ForEach(mixes) { mix in
                             auraNavigationLink(value: OfflineRoute.mix(mix.id), destination: { OfflineRouteView(route: $0) }) {
                                 EditorialMixCover(mix: mix, size: 150, cornerRadius: 12)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text("\(mix.title), \(mix.subtitle)"))
+                            .auraButtonStyle(.plain)
+                            .auraAccessibilityLabel(Text("\(mix.title), \(mix.subtitle)"))
                         }
                     }
                     .padding(.horizontal)
@@ -110,9 +110,9 @@ struct OfflineHomeView: View {
         if !albums.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 auraNavigationLink(value: OfflineRoute.albums, destination: { OfflineRouteView(route: $0) }) { sectionHeader("Recently Downloaded") }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 12) {
+                    AuraLazyHStack(alignment: .top, spacing: 12) {
                         ForEach(albums) { album in
                             OfflineAlbumCard(album: album, size: albumCardSize)
                         }
@@ -127,7 +127,7 @@ struct OfflineHomeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Playlists").font(Self.sectionFont).padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 12) {
+                    AuraLazyHStack(alignment: .top, spacing: 12) {
                         ForEach(playlists, id: \.snapshot.id) { item in
                             auraNavigationLink(value: OfflineRoute.playlist(item.snapshot.id), destination: { OfflineRouteView(route: $0) }) {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -135,16 +135,16 @@ struct OfflineHomeView: View {
                                                       size: 150, cornerRadius: 10, placeholderName: item.snapshot.name)
                                     Text(item.snapshot.name)
                                         .font(.caption.weight(.medium))
-                                        .auraForegroundStyle(.primary)
+                                        .auraForegroundColor(.primary)
                                         .lineLimit(1)
                                     Text("\(item.available.count) of \(item.snapshot.songCount) songs")
-                                        .font(.caption2)
-                                        .auraForegroundStyle(.secondary)
+                                        .font(.auraCaption2)
+                                        .auraForegroundColor(.secondary)
                                         .lineLimit(1)
                                 }
                                 .frame(width: 150)
                             }
-                            .buttonStyle(.plain)
+                            .auraButtonStyle(.plain)
                         }
                     }
                     .padding(.horizontal)
@@ -156,9 +156,9 @@ struct OfflineHomeView: View {
         if !favourites.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 auraNavigationLink(value: OfflineRoute.songs(.favourites), destination: { OfflineRouteView(route: $0) }) { sectionHeader("Favorite Songs") }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 0) {
+                    AuraLazyHStack(spacing: 0) {
                         ForEach(Array(favourites.prefix(50).enumerated()), id: \.element.id) { index, song in
                             songCard(song, queue: favourites, index: index)
                         }
@@ -172,9 +172,9 @@ struct OfflineHomeView: View {
         if !artists.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 auraNavigationLink(value: OfflineRoute.artists, destination: { OfflineRouteView(route: $0) }) { sectionHeader("Artists") }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 16) {
+                    AuraLazyHStack(alignment: .top, spacing: 16) {
                         ForEach(artists) { artist in
                             auraNavigationLink(value: OfflineRoute.artist(artist.id), destination: { OfflineRouteView(route: $0) }) {
                                 VStack(spacing: 8) {
@@ -183,12 +183,12 @@ struct OfflineHomeView: View {
                                                   placeholderName: artist.name, placeholderKind: .artist)
                                     Text(artist.name)
                                         .font(.caption.weight(.medium))
-                                        .auraForegroundStyle(.primary)
+                                        .auraForegroundColor(.primary)
                                         .lineLimit(1)
                                 }
                                 .frame(width: Self.artistCircle)
                             }
-                            .buttonStyle(.plain)
+                            .auraButtonStyle(.plain)
                         }
                     }
                     .padding(.horizontal)
@@ -203,7 +203,7 @@ struct OfflineHomeView: View {
     private func sectionHeader(_ title: LocalizedStringKey) -> some View {
         HStack {
             Text(title).font(Self.sectionFont)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).auraForegroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).auraForegroundColor(Color.auraTertiary)
             Spacer()
         }
         .padding(.horizontal)
@@ -217,13 +217,13 @@ struct OfflineHomeView: View {
                 CoverArtImage(coverArt: song.coverArt ?? song.albumId, size: 50, cornerRadius: 6, fallbackCoverArt: song.albumId)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(song.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
+                    Text(song.artist ?? auraLocalized("Unknown Artist")).font(.caption).auraForegroundColor(.secondary).lineLimit(1)
                 }
             }
             .frame(width: 220, alignment: .leading)
             .padding(.trailing, 12)
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 }
 
@@ -281,10 +281,10 @@ struct OfflineSearchView: View {
                 auraNavigationLink(value: OfflineRoute.songs(.genre(genre.name)), destination: { OfflineRouteView(route: $0) }) {
                     OfflineRow(title: genre.name, detail: OfflineLibraryView.count(genre.songs.count, "song")) {
                         Image(systemName: "guitars.fill")
-                            .font(.title3)
-                            .auraForegroundStyle(.secondary)
+                            .font(.auraTitle3)
+                            .auraForegroundColor(.secondary)
                             .frame(width: 56, height: 56)
-                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                            .auraBackground(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
                 .offlineRowStyle()
@@ -302,7 +302,7 @@ struct OfflineSearchView: View {
         if songs.isEmpty {
             Text("Nothing on this iPhone matches “\(query)”.")
                 .font(.subheadline)
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 60)
                 .clearRow()
@@ -344,7 +344,7 @@ struct OfflineSearchView: View {
 
     private func sectionTitle(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.title3.weight(.semibold))
+            .font(.auraTitle3.weight(.semibold))
             .padding(.horizontal, 16)
             .padding(.top, 16)
             .padding(.bottom, 4)

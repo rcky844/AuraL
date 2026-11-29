@@ -576,7 +576,7 @@ final class AudioCacheManager: NSObject, AVAssetResourceLoaderDelegate, @uncheck
         }
         defer { try? handle.close() }
 
-        let header = (try? handle.read(upToCount: 12)) ?? Data()
+        let header = (try? auraRead(handle, upToCount: 12)) ?? Data()
         let contentType = detectUTI(from: header)
         if isUnsupportedPlaybackType(contentType) {
             AppLogger.shared.log("🗑 Removing unsupported cached audio for \(fileURL.lastPathComponent) | UTI: \(contentType)")
@@ -599,7 +599,7 @@ final class AudioCacheManager: NSObject, AVAssetResourceLoaderDelegate, @uncheck
             do {
                 try handle.seek(toOffset: UInt64(offset))
                 let count = min(Int64(dataRequest.requestedLength), fileSize.int64Value - offset)
-                guard let chunk = try handle.read(upToCount: Int(count)) else {
+                guard let chunk = try auraRead(handle, upToCount: Int(count)) else {
                     loadingRequest.finishLoading(with: URLError(.cannotOpenFile))
                     return true
                 }
@@ -678,7 +678,7 @@ final class AudioCacheManager: NSObject, AVAssetResourceLoaderDelegate, @uncheck
 
     /// Detect audio format UTI from file magic bytes
     private func detectUTI(from data: Data) -> String {
-        guard data.count >= 12 else { return UTType.mp3.identifier }
+        guard data.count >= 12 else { return "public.mp3" }
         let bytes = [UInt8](data.prefix(12))
 
         // FLAC: "fLaC"
@@ -691,21 +691,21 @@ final class AudioCacheManager: NSObject, AVAssetResourceLoaderDelegate, @uncheck
         }
         // WAV: "RIFF"
         if bytes[0] == 0x52, bytes[1] == 0x49, bytes[2] == 0x46, bytes[3] == 0x46 {
-            return UTType.wav.identifier
+            return "com.microsoft.waveform-audio"
         }
         // MP4/M4A: "ftyp" at offset 4
         if data.count >= 8, bytes[4] == 0x66, bytes[5] == 0x74, bytes[6] == 0x79, bytes[7] == 0x70 {
-            return UTType.mpeg4Audio.identifier
+            return "public.mpeg-4-audio"
         }
         // MP3: ID3 tag
         if bytes[0] == 0x49, bytes[1] == 0x44, bytes[2] == 0x33 {
-            return UTType.mp3.identifier
+            return "public.mp3"
         }
         // MP3: frame sync
         if bytes[0] == 0xFF, (bytes[1] & 0xE0) == 0xE0 {
-            return UTType.mp3.identifier
+            return "public.mp3"
         }
         // Default to MP3 (most common transcoded format)
-        return UTType.mp3.identifier
+        return "public.mp3"
     }
 }

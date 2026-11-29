@@ -30,34 +30,34 @@ struct MixDetailView: View {
                 EditorialMixCover(mix: shown, size: 200)
                     .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
             } titles: { wide in
-                Text(shown.title).font(wide ? .title.bold() : .title2.bold())
-                Text(shown.subtitle).font(.subheadline).auraForegroundStyle(.secondary)
+                Text(shown.title).font(wide ? .title.bold() : .auraTitle2.bold())
+                Text(shown.subtitle).font(.subheadline).auraForegroundColor(.secondary)
             } controls: {
                 VStack(spacing: 12) {
                     HStack(spacing: 12) {
                         Button {
                             Task { await play(shuffled: false) }
                         } label: {
-                            Label("Play", systemImage: "play.fill")
+                            AuraLabel("Play", systemImage: "play.fill")
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(accentColor).auraForegroundStyle(.white)
+                                .background(accentColor).auraForegroundColor(.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
-                        .buttonStyle(.borderless)
+                        .auraButtonStyle(.borderless)
                         .disabled(!canPlay)
                         Button {
                             Task { await play(shuffled: true) }
                         } label: {
-                            Label("Shuffle", systemImage: "shuffle")
+                            AuraLabel("Shuffle", systemImage: "shuffle")
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
+                                .background(Color.primary.opacity(0.08)).auraForegroundColor(.primary)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
-                        .buttonStyle(.borderless)
+                        .auraButtonStyle(.borderless)
                         .disabled(!canPlay)
                     }
 
@@ -75,7 +75,7 @@ struct MixDetailView: View {
             .padding(.top, 12)
             .padding(.bottom, DetailListLayout.gap)
             .frame(maxWidth: .infinity)
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
 
@@ -102,7 +102,7 @@ struct MixDetailView: View {
             }
 
             ListEndSpacer()
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
@@ -113,12 +113,12 @@ struct MixDetailView: View {
         .auraNavigationTitle("")
         .auraNavigationBarTitleDisplayMode(.inline)
         .auraSettledNavigationDestination(item: $openedRelease) { RadarReleaseView(release: $0) }
-        .refreshable {
+        .auraRefreshable {
             guard mix.kind == .radar else { return }
             await radarService.refreshIfNeeded(force: true)
             await radarService.loadTrackLists()
         }
-        .task(id: shown.songs.map(\.id)) { isSaved = MixGenerator.shared.isSavedAsPlaylist(shown) }
+        .auraTask(id: shown.songs.map(\.id)) { isSaved = MixGenerator.shared.isSavedAsPlaylist(shown) }
         .auraTask {
             guard mix.kind == .radar else { return }
             await radarService.refreshIfNeeded()
@@ -127,7 +127,7 @@ struct MixDetailView: View {
             #endif
             await radarService.loadTrackLists()
         }
-        .task(id: spec.taskKey) {
+        .auraTask(id: spec.taskKey) {
             let art = await MixCoverArt.load(spec)
             if !Task.isCancelled { tint = PageTint.tone(spec.accent(art)) }
         }
@@ -152,14 +152,14 @@ struct MixDetailView: View {
             )
             MixGenerator.shared.markSavedAsPlaylist(shown)
             isSaved = true
-            ToastManager.shared.show(String(localized: "Saved “\(shown.title)” to your playlists"))
+            ToastManager.shared.show(auraLocalized("Saved “\(shown.title)” to your playlists"))
             // The mix's cover goes along, photo in, instead of the server's collage of its songs.
             if let cover = await EditorialMixCover.jpeg(of: shown) {
                 await PlaylistCovers.upload(cover, playlistId: existingId ?? saved.id, server: server)
             }
         } catch {
             AppLogger.shared.log("❌ Failed to save mix: \(error.localizedDescription)")
-            ToastManager.shared.show(String(localized: "Couldn’t save mix"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn’t save mix"), icon: "exclamationmark.triangle.fill")
         }
     }
 
@@ -175,11 +175,11 @@ struct MixDetailView: View {
     }
 
     private var countLabel: String {
-        guard let radar else { return String(localized: "\(mix.songs.count) songs") }
+        guard let radar else { return auraLocalized("\(mix.songs.count) songs") }
         // Counted once the previews are in, so it never reads "0 songs" over a page of them.
         let songs = radarService.queue.count
-        guard songs > 0 else { return String(localized: "\(radar.releases.count) new releases") }
-        return String(localized: "\(songs) songs · \(radar.releases.count) new releases")
+        guard songs > 0 else { return auraLocalized("\(radar.releases.count) new releases") }
+        return auraLocalized("\(songs) songs · \(radar.releases.count) new releases")
     }
 
     /// The radar plays its releases' previews too, so it has something to play as soon as it

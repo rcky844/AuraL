@@ -93,21 +93,21 @@ struct FullScreenImageViewer: View {
                 }
                 .auraCircleButtonBorderShape()
                 .auraGlassButton(in: Circle())
-                .accessibilityLabel("Close")
+                .auraAccessibilityLabel("Close")
             }
             Spacer()
             HStack(spacing: 12) {
                 if #available(iOS 16.0, *) {
                     ShareLink(item: Image(uiImage: displayImage),
                               preview: SharePreview("Image", image: Image(uiImage: displayImage))) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        AuraLabel("Share", systemImage: "square.and.arrow.up")
                             .frame(minHeight: 34)
                     }
                 } else {
                     Button {
                         shareItems = AuraShareItems(items: [displayImage])
                     } label: {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        AuraLabel("Share", systemImage: "square.and.arrow.up")
                             .frame(minHeight: 34)
                     }
                 }
@@ -115,7 +115,7 @@ struct FullScreenImageViewer: View {
                     // The sharpest copy we have: the 1500 px one once it's in, else the thumbnail.
                     Task { await CoverArtSaver.save(displayImage) }
                 } label: {
-                    Label("Save", systemImage: "square.and.arrow.down")
+                    AuraLabel("Save", systemImage: "square.and.arrow.down")
                         .frame(minHeight: 34)
                 }
             }
@@ -127,7 +127,7 @@ struct FullScreenImageViewer: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .auraForegroundStyle(.white)
+        .auraForegroundColor(.white)
     }
 
     /// Fetch a larger version of the artwork for crisp pinch-zoom detail.

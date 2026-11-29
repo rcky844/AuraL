@@ -79,7 +79,7 @@ struct MacPlayerBar: View {
             Text("\"\(existing.name)\" already exists. View it or generate a new one?")
         }
         .task(id: ServerManager.shared.currentServer?.id) { actions.refreshPlaylists() }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .auraSafeAreaInset(edge: .bottom, spacing: 0) {
             // While this Mac plays on another device, or another plays on it, the band says so.
             if let band = RemoteLink.shared.bandText {
                 RemoteBand(text: band.text, systemImage: band.symbol)
@@ -107,7 +107,7 @@ struct MacPlayerBar: View {
                 // Both lead somewhere, as they do on the phone. The bar sits outside the
                 // navigation stack, so they set the player's pending id and let
                 // MacPendingNavigation resolve and push it.
-                linkedText(song?.title ?? String(localized: "Nothing playing"),
+                linkedText(song?.title ?? auraLocalized("Nothing playing"),
                            size: 13, weight: .semibold, colour: .primary) {
                     guard let albumId = song?.albumId else { return }
                     player.pendingAlbumId = albumId
@@ -130,7 +130,7 @@ struct MacPlayerBar: View {
                     .padding(.vertical, 3)
                     .background(.primary.opacity(0.1), in: Capsule())
                     .contentTransition(.numericText())
-                    .help(badgeText(song) == String(localized: "Preview") ? String(localized: "Thirty-second preview") : badgeText(song))
+                    .help(badgeText(song) == auraLocalized("Preview") ? auraLocalized("Thirty-second preview") : badgeText(song))
             } else if song != nil {
                 Button { player.toggleFavorite() } label: {
                     Image(systemName: song?.starred != nil ? "heart.fill" : "heart")
@@ -152,7 +152,7 @@ struct MacPlayerBar: View {
             Spacer(minLength: 0)
         }
         .frame(width: flank, alignment: .leading)
-        .overlay { MacRightClick { song.map(MacCurrentSongMenu.make) } }
+        .auraOverlay { MacRightClick { song.map(MacCurrentSongMenu.make) } }
     }
 
     // MARK: Centre — transport and scrubber
@@ -338,18 +338,18 @@ struct MacPlayerBar: View {
         #if !APPSTORE_BUILD
         if let fetch = ReleaseFetcher.shared.fetch(covering: song) {
             switch fetch.stage {
-            case .searching: return String(localized: "Searching…")
+            case .searching: return auraLocalized("Searching…")
             case .downloading:
                 return fetch.progress > 0
                     ? fetch.progress.formatted(.percent.precision(.fractionLength(0)))
-                    : String(localized: "Queued…")
-            case .importing: return String(localized: "Adding…")
-            case .ready: return String(localized: "In your library")
+                    : auraLocalized("Queued…")
+            case .importing: return auraLocalized("Adding…")
+            case .ready: return auraLocalized("In your library")
             case .failed: break
             }
         }
         #endif
-        return String(localized: "Preview")
+        return auraLocalized("Preview")
     }
 
     private func iconButton(_ symbol: String, size: CGFloat = 16, active: Bool = false,
@@ -412,36 +412,36 @@ enum MacCurrentSongMenu {
         let player = AudioPlayer.shared, actions = MacSongActions.shared
         let menu = NSMenu()
         if let albumId = song.albumId {
-            menu.add(String(localized: "Go to Album")) { player.pendingAlbumId = albumId }
+            menu.add(auraLocalized("Go to Album")) { player.pendingAlbumId = albumId }
         }
         if let artistId = song.artistId {
-            menu.add(String(localized: "Go to Artist")) { player.pendingArtistId = artistId }
+            menu.add(auraLocalized("Go to Artist")) { player.pendingArtistId = artistId }
         }
-        menu.add(String(localized: "Start Radio")) { MainActor.assumeIsolated { MacRadioStarter.shared.start(song) } }
+        menu.add(auraLocalized("Start Radio")) { MainActor.assumeIsolated { MacRadioStarter.shared.start(song) } }
         menu.addItem(.separator())
-        menu.add(song.starred != nil ? String(localized: "Unfavourite") : String(localized: "Favourite")) { player.toggleFavorite() }
+        menu.add(song.starred != nil ? auraLocalized("Unfavourite") : auraLocalized("Favourite")) { player.toggleFavorite() }
         let ratings = SongRatings.shared, current = ratings.rating(for: song)
         let rating = NSMenu()
         for stars in 0...5 {
-            let item = rating.add(stars == 0 ? String(localized: "No Rating") : String(repeating: "★", count: stars)) {
+            let item = rating.add(stars == 0 ? auraLocalized("No Rating") : String(repeating: "★", count: stars)) {
                 ratings.set(stars, for: song)
             }
             item.state = stars == current ? .on : .off
         }
-        menu.addSubmenu(String(localized: "Rating"), rating)
-        menu.addSubmenu(String(localized: "Add to Playlist"), playlists(for: song))
+        menu.addSubmenu(auraLocalized("Rating"), rating)
+        menu.addSubmenu(auraLocalized("Add to Playlist"), playlists(for: song))
         menu.addItem(.separator())
-        menu.add(String(localized: "Copy Song Link")) { actions.copyLink(song) }
-        menu.add(String(localized: "Song Info…")) { actions.infoSong = song }
-        menu.addSubmenu(String(localized: "Sleep Timer"), sleepTimer())
+        menu.add(auraLocalized("Copy Song Link")) { actions.copyLink(song) }
+        menu.add(auraLocalized("Song Info…")) { actions.infoSong = song }
+        menu.addSubmenu(auraLocalized("Sleep Timer"), sleepTimer())
         menu.addItem(.separator())
         let downloads = DownloadManager.shared
         if downloads.isDownloaded(song.id) {
             // Kept once downloaded, as a statement, as on the phone.
-            menu.addItem(NSMenuItem(title: String(localized: "Downloaded"), action: nil, keyEquivalent: ""))
-            menu.add(String(localized: "Remove Download")) { downloads.deleteSong(song.id) }
+            menu.addItem(NSMenuItem(title: auraLocalized("Downloaded"), action: nil, keyEquivalent: ""))
+            menu.add(auraLocalized("Remove Download")) { downloads.deleteSong(song.id) }
         } else {
-            menu.add(String(localized: "Download")) { Task { await downloads.downloadAlbum([song]) } }
+            menu.add(auraLocalized("Download")) { Task { await downloads.downloadAlbum([song]) } }
         }
         return menu
     }
@@ -451,7 +451,7 @@ enum MacCurrentSongMenu {
         // The list as last fetched; a fresh one is asked for so the next menu has it.
         actions.refreshPlaylists()
         let menu = NSMenu()
-        menu.add(String(localized: "New Playlist…")) { actions.newPlaylistSongs = [song] }
+        menu.add(auraLocalized("New Playlist…")) { actions.newPlaylistSongs = [song] }
         if !actions.playlists.isEmpty { menu.addItem(.separator()) }
         let containing = PlaylistMembershipCache.shared.containing(song.id)
         for playlist in actions.playlists {
@@ -472,16 +472,16 @@ enum MacCurrentSongMenu {
         let menu = NSMenu()
         if player.sleepTimerActive {
             let status = player.sleepTimerEndOfSong
-                ? String(localized: "End of current song")
-                : String(localized: "\(player.sleepTimerFormatted) remaining")
+                ? auraLocalized("End of current song")
+                : auraLocalized("\(player.sleepTimerFormatted) remaining")
             menu.addItem(NSMenuItem(title: status, action: nil, keyEquivalent: ""))
-            menu.add(String(localized: "Turn Off Sleep Timer")) { player.cancelSleepTimer() }
+            menu.add(auraLocalized("Turn Off Sleep Timer")) { player.cancelSleepTimer() }
             menu.addItem(.separator())
         }
         for minutes in [15, 30, 45, 60] {
-            menu.add(String(localized: "\(minutes) min")) { player.startSleepTimer(minutes: minutes) }
+            menu.add(auraLocalized("\(minutes) min")) { player.startSleepTimer(minutes: minutes) }
         }
-        menu.add(String(localized: "End of Song")) { player.startSleepTimerEndOfSong() }
+        menu.add(auraLocalized("End of Song")) { player.startSleepTimerEndOfSong() }
         return menu
     }
 }

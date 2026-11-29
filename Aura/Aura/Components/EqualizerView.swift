@@ -5,10 +5,10 @@ import SwiftUI
 /// sheet also opens from Now Playing, where the settings page isn't there to save them.
 struct EqualizerView: View {
     @AuraStateObject private var appSettings = AppSettings.shared
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
 
-    private let presetColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
+    private let presetColumns = Array(repeating: AuraGridItem(.flexible(minimum: nil, maximum: nil), spacing: 8), count: 3)
     /// Flat isn't among them: it's what Reset goes back to, and the grid comes out even.
     private let presetChoices = EQPreset.allCases.filter { $0 != .flat }
 
@@ -31,7 +31,7 @@ struct EqualizerView: View {
                     .auraScrollIndicatorsHidden()
             }
         }
-        .background(alignment: .top) {
+        .auraBackground(alignment: .top) {
             // The accent washes in from the top, as on the app's pages, so the sheet
             // reads as part of Aura rather than a system panel.
             LinearGradient(colors: [accentColor.opacity(0.22), accentColor.opacity(0)],
@@ -55,7 +55,7 @@ struct EqualizerView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 16)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .auraBackground(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
             .padding(.horizontal, 16)
@@ -74,17 +74,17 @@ struct EqualizerView: View {
         HStack(alignment: .center) {
             Text("equalizer")
                 .auraDisplay(34)
-                .auraForegroundStyle(.primary)
+                .auraForegroundColor(.primary)
             Spacer()
             Button { dismiss() } label: {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.bold))
-                    .auraForegroundStyle(.white)
+                    .auraForegroundColor(.white)
                     .frame(width: 44, height: 44)
             }
-            .buttonStyle(.plain)
+            .auraButtonStyle(.plain)
             .auraGlass(in: Circle(), tint: accentColor, interactive: true)
-            .accessibilityLabel(Text("Done"))
+            .auraAccessibilityLabel(Text("Done"))
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
@@ -99,12 +99,12 @@ struct EqualizerView: View {
             ForEach(0..<EQCurveEditor.bandCount, id: \.self) { i in
                 VStack(spacing: 1) {
                     Text(Self.gain(bands[i]))
-                        .font(.subheadline.weight(bands[i] == 0 ? .medium : .semibold).monospacedDigit())
-                        .auraForegroundStyle(bands[i] == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+                        .font(.subheadline.weight(bands[i] == 0 ? .medium : .semibold).auraMonospacedDigit())
+                        .auraForegroundColor(bands[i] == 0 ? Color.auraTertiary : Color.primary)
                         .auraContentTransition(.numericTextValue(Double(bands[i])))
                     Text(EQPreset.bandLabels[i] + " Hz")
                         .font(.caption)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
                 .fixedSize()
                 .position(x: EQCurveEditor.x(for: i, width: geo.size.width), y: geo.size.height / 2)
@@ -127,25 +127,25 @@ struct EqualizerView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Presets")
-                    .font(.title3.weight(.semibold))
+                    .font(.auraTitle3.weight(.semibold))
                 Spacer()
                 if appSettings.eqPreset != .flat {
                     Button { choose(.flat) } label: {
-                        Label("Reset", systemImage: "arrow.counterclockwise")
+                        AuraLabel("Reset", systemImage: "arrow.counterclockwise")
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                            .auraForegroundStyle(accentColor)
+                            .auraForegroundColor(accentColor)
                             .padding(.horizontal, 12)
                             .frame(height: 30)
-                            .background(accentColor.opacity(0.14), in: Capsule())
+                            .auraBackground(accentColor.opacity(0.14), in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
                 }
             }
             .padding(.horizontal, 4)
-            LazyVGrid(columns: presetColumns, spacing: 8) {
+            AuraLazyVGrid(columns: presetColumns, spacing: 8) {
                 ForEach(presetChoices, id: \.self) { preset in
                     presetChip(preset)
                 }
@@ -164,12 +164,12 @@ struct EqualizerView: View {
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
-                .auraForegroundStyle(isOn ? Color.white : Color.primary.opacity(0.88))
-                .background(isOn ? AnyShapeStyle(accentColor) : AnyShapeStyle(Color.primary.opacity(0.07)),
+                .auraForegroundColor(isOn ? Color.white : Color.primary.opacity(0.88))
+                .auraBackground(isOn ? accentColor : Color.primary.opacity(0.07),
                             in: Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .auraButtonStyle(.plain)
+        .auraAccessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     // MARK: - Changes
@@ -233,11 +233,13 @@ private struct EQCurveEditor: View {
             .gesture(drag(in: size))
         }
         .auraSensoryFeedback(.selection, trigger: bands.map { $0 == 0 })
-        .accessibilityElement(children: .contain)
+        .auraAccessibilityElement(.contain)
     }
 
+    @ViewBuilder
     private var grid: some View {
-        Canvas { context, canvasSize in
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            Canvas { context, canvasSize in
             for db: Float in [-12, -6, 0, 6, 12] {
                 let y = Self.y(for: db, height: canvasSize.height)
                 var line = Path()
@@ -249,11 +251,14 @@ private struct EQCurveEditor: View {
                 if Self.scaleMarks.contains(db) {
                     let label = db == 0 ? "0" : String(format: "%+.0f", db).replacingOccurrences(of: "-", with: "\u{2212}")
                     context.draw(Text(label)
-                                    .font(.caption2.weight(.medium).monospacedDigit())
+                                    .font(.auraCaption2.weight(.medium).auraMonospacedDigit())
                                     .foregroundColor(Color.primary.opacity(0.35)),
                                  at: CGPoint(x: Self.axisGutter - 8, y: y), anchor: .trailing)
                 }
             }
+            }
+        } else {
+            EmptyView()
         }
     }
 
@@ -266,9 +271,9 @@ private struct EQCurveEditor: View {
             .shadow(color: accentColor.opacity(isActive ? 0.6 : 0), radius: 10)
             .position(position)
             .auraAnimation(.spring(response: 0.25, dampingFraction: 0.7), value: isActive)
-            .accessibilityElement()
-            .accessibilityLabel("\(EQPreset.bandLabels[i]) hertz")
-            .accessibilityValue(String(format: "%+.1f decibels", bands[i]))
+            .auraAccessibilityElement()
+            .auraAccessibilityLabel("\(EQPreset.bandLabels[i]) hertz")
+            .auraAccessibilityValue(String(format: "%+.1f decibels", bands[i]))
             .accessibilityAdjustableAction { direction in
                 let step: Float = direction == .increment ? 1 : -1
                 onChange(i, Self.clamp(bands[i] + step))

@@ -48,7 +48,7 @@ struct MacServerPicker: View {
                 Circle()
                     .fill(settings.offlineMode ? Color.secondary : serverManager.isConnected ? Color.green : .orange)
                     .frame(width: 7, height: 7)
-                Text(serverManager.currentServer?.friendlyName ?? String(localized: "No server"))
+                Text(serverManager.currentServer?.friendlyName ?? auraLocalized("No server"))
                     .font(.system(size: 12, weight: .medium))
                     .lineLimit(1)
                 Spacer(minLength: 0)

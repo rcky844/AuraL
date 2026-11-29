@@ -26,27 +26,27 @@ enum SetupDiagnosis: Equatable {
 
     var headline: String {
         switch self {
-        case .badURL: return String(localized: "That address doesn't look right")
-        case .unreachable: return String(localized: "Couldn't reach the server")
-        case .tls: return String(localized: "The secure connection was refused")
-        case .credentials: return String(localized: "The server said no")
-        case .notSubsonic: return String(localized: "Something answered, but it isn't Subsonic")
-        case .other: return String(localized: "The connection failed")
+        case .badURL: return auraLocalized("That address doesn't look right")
+        case .unreachable: return auraLocalized("Couldn't reach the server")
+        case .tls: return auraLocalized("The secure connection was refused")
+        case .credentials: return auraLocalized("The server said no")
+        case .notSubsonic: return auraLocalized("Something answered, but it isn't Subsonic")
+        case .other: return auraLocalized("The connection failed")
         }
     }
 
     var detail: String {
         switch self {
         case .badURL:
-            return String(localized: "Give a host name or an IP, with or without https://.")
+            return auraLocalized("Give a host name or an IP, with or without https://.")
         case .unreachable(let host):
-            return String(localized: "Nothing answered at \(host). Check the address and the port, and that you're on the right network or VPN.")
+            return auraLocalized("Nothing answered at \(host). Check the address and the port, and that you're on the right network or VPN.")
         case .tls(let reason):
-            return String(localized: "\(reason) A self-signed certificate will do this — try http:// if the server is on your own network.")
+            return auraLocalized("\(reason) A self-signed certificate will do this — try http:// if the server is on your own network.")
         case .credentials:
-            return String(localized: "The address is right and the server replied, but it rejected that username and password.")
+            return auraLocalized("The address is right and the server replied, but it rejected that username and password.")
         case .notSubsonic:
-            return String(localized: "The address answered with something Aura couldn't read. It may be a different app, or a reverse proxy sitting in front of the wrong service.")
+            return auraLocalized("The address answered with something Aura couldn't read. It may be a different app, or a reverse proxy sitting in front of the wrong service.")
         case .other(let message):
             return message
         }
@@ -101,7 +101,7 @@ struct MacServerSetupView: View {
         .padding(34)
         .frame(width: 330)
         .frame(maxHeight: .infinity)
-        .background {
+        .auraBackground {
             ZStack {
                 LinearGradient(
                     colors: [Color.appAccent.opacity(0.30), Color.appAccent.opacity(0.05), .clear],
@@ -138,7 +138,7 @@ struct MacServerSetupView: View {
                     field("Password", $password, prompt: "", field: .password, secure: true)
                 }
                 // For a server behind a proxy or a sign-in gateway that wants its own headers.
-                field("Custom headers (optional)", $headers, prompt: String(localized: "Name: value, one per line"),
+                field("Custom headers (optional)", $headers, prompt: auraLocalized("Name: value, one per line"),
                       field: .headers, multiline: true)
             }
 

@@ -18,7 +18,7 @@ struct SettingsView: View {
     static var appVersion: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         guard let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String else { return version }
-        return String(localized: "\(version) · build \(build)")
+        return auraLocalized("\(version) · build \(build)")
     }
 
     struct ServerStats {
@@ -84,9 +84,9 @@ struct SettingsView: View {
     @State private var scrollToScan = false
 
     private var quickAccessGrid: some View {
-        Section {
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
-            LazyVGrid(columns: columns, spacing: 12) {
+        AuraSection {
+            let columns = Array(repeating: AuraGridItem(.flexible(minimum: nil, maximum: nil), spacing: 12), count: 3)
+            AuraLazyVGrid(columns: columns, spacing: 12) {
                 // Row 1: Server Status | Equalizer | Downloads
                 // Offline mode counts as offline here, or the two tiles told opposite stories.
                 let online = serverManager.isConnected && !appSettings.offlineMode
@@ -115,7 +115,7 @@ struct SettingsView: View {
                 quickTile(
                     icon: appSettings.offlineMode ? "wifi.slash" : "wifi",
                     label: "Offline Mode",
-                    color: appSettings.offlineMode ? .red : .teal
+                    color: appSettings.offlineMode ? .red : Color.auraTeal
                 ) {
                     if appSettings.offlineMode {
                         serverManager.goBackOnline()
@@ -124,7 +124,7 @@ struct SettingsView: View {
                     }
                 }
 
-                quickTile(icon: "arrow.triangle.2.circlepath", label: "Scan", color: .mint) {
+                quickTile(icon: "arrow.triangle.2.circlepath", label: "Scan", color: Color.auraMint) {
                     Task { await quickScan() }
                 }
 
@@ -142,10 +142,10 @@ struct SettingsView: View {
             VStack(spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 26 * Pad.scale, weight: .medium))
-                    .auraForegroundStyle(color)
+                    .auraForegroundColor(color)
                 Text(label)
                     .font((BottomChrome.isPad ? Font.subheadline : .caption).weight(.medium))
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
@@ -155,7 +155,7 @@ struct SettingsView: View {
             .background(Color.themeGroupedBg)
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 
     private var settingsListContent: some View {
@@ -164,12 +164,12 @@ struct SettingsView: View {
             // with the cards/tiles below and matches the other tabs' left edge.
             Text("settings")
                 .auraSettingsTitleFont(Pad.titleSize)
-                .auraForegroundStyle(.primary)
+                .auraForegroundColor(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .auraSettingsTitleSpacing()
                 .scrollEnter()
                 .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             quickAccessGrid
             EnterRows {
@@ -219,7 +219,7 @@ struct SettingsView: View {
         .padding(.horizontal, BottomChrome.isPad ? 12 : 0)
         // Reserve room for the floating mini-player so the bottom version footer isn't
         // hidden behind it (matches LibraryView's convention).
-        .safeAreaInset(edge: .bottom) { ListEndSpacer() }
+        .auraSafeAreaInset(edge: .bottom) { ListEndSpacer() }
         // The page is painted by `tabRootGlass`, under its glow — see `body`.
         // Rebuilt on a theme change. Not on an accent change: the accent reaches every row
         // through the environment, and a rebuild would close the colour picker the moment
@@ -238,7 +238,7 @@ struct SettingsView: View {
     /// its live status (and tappable to open its details), the others tappable to
     /// switch. Swipe to remove, and an "Add Server" button.
     private var serversSection: some View {
-        Section {
+        AuraSection {
             ForEach(serverManager.servers) { server in
                 Group {
                     if server.id == serverManager.currentServer?.id {
@@ -252,16 +252,16 @@ struct SettingsView: View {
                         } label: {
                             serverRow(server, isActive: false)
                         }
-                        .buttonStyle(.plain)
+                        .auraButtonStyle(.plain)
                     }
                 }
                 // On each row rather than `.onDelete` on the ForEach, which never offered
                 // the swipe here (issue 9). A long press removes it too.
-                .swipeActions(edge: .trailing) {
-                    Button("Remove", role: .destructive) { serverManager.removeServer(server) }
+                .auraSwipeActions(edge: .trailing) {
+                    Button("Remove", role: AuraButtonRole.destructive) { serverManager.removeServer(server) }
                 }
                 .contextMenu {
-                    Button("Remove", systemImage: "trash", role: .destructive) { serverManager.removeServer(server) }
+                    Button("Remove", systemImage: "trash", role: AuraButtonRole.destructive) { serverManager.removeServer(server) }
                 }
             }
 
@@ -271,8 +271,8 @@ struct SettingsView: View {
             }
 
             Button { showAddServer = true } label: {
-                Label("Add Server", systemImage: "plus.circle.fill")
-                    .auraForegroundStyle(accentColor)
+                AuraLabel("Add Server", systemImage: "plus.circle.fill")
+                    .auraForegroundColor(accentColor)
             }
         } header: {
             Text("Servers")
@@ -288,18 +288,18 @@ struct SettingsView: View {
             // Unselected rows read as an empty radio button, not a server glyph: these
             // rows are a single-choice list, so the control should say "pick me".
             Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
-                .auraForegroundStyle(isActive ? accentColor : .secondary.opacity(0.5))
+                .font(.auraTitle3)
+                .auraForegroundColor(isActive ? accentColor : .secondary.opacity(0.5))
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(server.friendlyName).font(.subheadline.weight(.medium))
-                Text(server.url).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
+                Text(server.url).font(.caption).auraForegroundColor(.secondary).lineLimit(1)
             }
             Spacer()
             if isActive {
                 Text(serverManager.isConnected ? "Online" : "Offline")
                     .font(.subheadline)
-                    .auraForegroundStyle(serverManager.isConnected ? .green : .red)
+                    .auraForegroundColor(serverManager.isConnected ? .green : .red)
             }
         }
         .contentShape(Rectangle())
@@ -308,14 +308,14 @@ struct SettingsView: View {
     @ViewBuilder
     private var musicFolderSection: some View {
         if !musicFolders.isEmpty {
-            Section {
+            AuraSection {
                 // Navidrome takes `musicFolderId` several times, so any subset of folders
                 // can be shown at once. No tick, or every tick, means no filter at all.
-                folderRow(String(localized: "All Folders"), selected: appSettings.selectedMusicFolderIds.isEmpty) {
+                folderRow(auraLocalized("All Folders"), selected: appSettings.selectedMusicFolderIds.isEmpty) {
                     appSettings.selectedMusicFolderIds = []
                 }
                 ForEach(musicFolders) { folder in
-                    folderRow(folder.name ?? String(localized: "Folder \(folder.id)"),
+                    folderRow(folder.name ?? auraLocalized("Folder \(folder.id)"),
                               selected: appSettings.selectedMusicFolderIds.contains(folder.id)) {
                         toggleMusicFolder(folder.id)
                     }
@@ -335,15 +335,15 @@ struct SettingsView: View {
     private func folderRow(_ name: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(name).auraForegroundStyle(.primary)
+                Text(name).auraForegroundColor(.primary)
                 Spacer()
                 if selected {
-                    Image(systemName: "checkmark").auraForegroundStyle(accentColor)
+                    Image(systemName: "checkmark").auraForegroundColor(accentColor)
                 }
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
     }
 
     private func toggleMusicFolder(_ id: Int) {
@@ -354,17 +354,17 @@ struct SettingsView: View {
     }
 
     private var libraryScanSection: some View {
-        Section {
+        AuraSection {
             if isScanning {
                 HStack {
-                    ProgressView()
+                    AuraProgressView()
                         .padding(.trailing, 8)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Scanning…")
                         if let count = scanStatus?.count {
                             Text("\(count) items scanned")
                                 .font(.caption)
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                         }
                     }
                 }
@@ -372,19 +372,19 @@ struct SettingsView: View {
                 Button {
                     Task { await quickScan() }
                 } label: {
-                    Label("Quick Scan", systemImage: "arrow.clockwise")
+                    AuraLabel("Quick Scan", systemImage: "arrow.clockwise")
                 }
                 Button {
                     Task { await fullScan() }
                 } label: {
-                    Label("Full Scan", systemImage: "arrow.triangle.2.circlepath")
+                    AuraLabel("Full Scan", systemImage: "arrow.triangle.2.circlepath")
                 }
             }
             if let made = MixGenerator.shared.generatedAt {
                 auraLabeledContent {
-                    Text("Updated \(made, format: Calendar.current.isDateInToday(made) ? .dateTime.hour().minute() : .dateTime.weekday().hour().minute())")
+                    Text("Updated \(Calendar.current.isDateInToday(made) ? made.auraFormattedHourMinute() : made.auraFormattedWeekdayHourMinute())")
                 } label: {
-                    Label("Made For You", systemImage: "sparkles")
+                    AuraLabel("Made For You", systemImage: "sparkles")
                 }
             }
         } header: {
@@ -396,7 +396,7 @@ struct SettingsView: View {
 
 
     private var playbackSection: some View {
-        Section {
+        AuraSection {
             AuraSettingPicker(
                 title: "Transcode Quality",
                 options: StreamingQuality.allCases.map {
@@ -447,8 +447,8 @@ struct SettingsView: View {
                     Slider(value: $appSettings.crossfadeSeconds, in: 1...12, step: 1)
                         .auraTint(accentColor)
                     Text("\(Int(appSettings.crossfadeSeconds)) s")
-                        .monospacedDigit()
-                        .auraForegroundStyle(.secondary)
+                        .auraMonospacedDigit()
+                        .auraForegroundColor(.secondary)
                         .frame(minWidth: 36, alignment: .trailing)
                 }
             }
@@ -484,7 +484,7 @@ struct SettingsView: View {
     /// Both services on one level, each set on its own page, so the forms don't sit among
     /// the rows of this list.
     private var listeningHistorySection: some View {
-        Section {
+        AuraSection {
             auraNavigationLink {
                 Form { lastfmSection }
                     .auraNavigationTitle("Last.fm")
@@ -492,8 +492,8 @@ struct SettingsView: View {
             } label: {
                 auraLabeledContent("Last.fm") {
                     if appSettings.lastfmConfigured {
-                        Label(appSettings.lastfmUsername, systemImage: "checkmark.seal.fill")
-                            .labelStyle(SealLabelStyle())
+                        AuraLabel(appSettings.lastfmUsername, systemImage: "checkmark.seal.fill")
+                            .auraLabelStyle(SealLabelStyle())
                     } else {
                         Text("Off")
                     }
@@ -508,8 +508,8 @@ struct SettingsView: View {
                     if appSettings.listenbrainzUsername.isEmpty {
                         Text("Off")
                     } else {
-                        Label(appSettings.listenbrainzUsername, systemImage: "checkmark.seal.fill")
-                            .labelStyle(SealLabelStyle())
+                        AuraLabel(appSettings.listenbrainzUsername, systemImage: "checkmark.seal.fill")
+                            .auraLabelStyle(SealLabelStyle())
                     }
                 }
             }
@@ -521,16 +521,16 @@ struct SettingsView: View {
     }
 
     private var lastfmSection: some View {
-        Section {
+        AuraSection {
             if lastfmShowsAccount {
                 HStack(spacing: 12) {
-                    Image(systemName: "checkmark.seal.fill").auraForegroundStyle(.green)
+                    Image(systemName: "checkmark.seal.fill").auraForegroundColor(.green)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(appSettings.lastfmUsername)
                         if case .ok(_, let scrobbles?) = lfResult {
-                            Text("\(scrobbles) scrobbles").font(.caption).auraForegroundStyle(.secondary)
+                            Text("\(scrobbles) scrobbles").font(.caption).auraForegroundColor(.secondary)
                         } else {
-                            Text("Connected — powers your Wrapped").font(.caption).auraForegroundStyle(.secondary)
+                            Text("Connected — powers your Wrapped").font(.caption).auraForegroundColor(.secondary)
                         }
                     }
                     Spacer()
@@ -540,10 +540,10 @@ struct SettingsView: View {
                         lfResult = nil
                         lfEditing = true
                     }
-                    .auraForegroundStyle(accentColor)
-                    .buttonStyle(.borderless)
+                    .auraForegroundColor(accentColor)
+                    .auraButtonStyle(.borderless)
                 }
-                Button("Disconnect", role: .destructive) {
+                Button("Disconnect", role: AuraButtonRole.destructive) {
                     appSettings.lastfmUsername = ""
                     appSettings.lastfmApiKey = ""
                     appSettings.save()
@@ -553,39 +553,39 @@ struct SettingsView: View {
                 }
             } else {
                 TextField("Username", text: $lfUser)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
+                    .auraAutocorrectionDisabled()
+                    .auraTextInputAutocapitalization(.never)
                 // Hidden as it's typed, like any key. Changing an account leaves it empty, and
                 // the saved key is kept unless another is pasted.
-                SecureField("API Key", text: $lfKey,
-                            prompt: Text(appSettings.lastfmConfigured ? "Keep the saved key" : "API Key"))
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
+                SecureField("API Key", text: $lfKey)
+                    .auraPrompt(Text(appSettings.lastfmConfigured ? "Keep the saved key" : "API Key"))
+                    .auraAutocorrectionDisabled()
+                    .auraTextInputAutocapitalization(.never)
 
                 Button {
                     Task { await saveLastfm() }
                 } label: {
                     HStack {
                         if lfValidating {
-                            ProgressView().controlSize(.small)
+                            AuraProgressView().auraControlSize(.small)
                             Text("Checking…")
                         } else {
                             Text("Connect")
                         }
                         Spacer()
                     }
-                    .auraForegroundStyle(lastfmCanSave ? accentColor : .secondary)
+                    .auraForegroundColor(lastfmCanSave ? accentColor : .secondary)
                 }
                 .disabled(!lastfmCanSave)
 
                 if case .failed(let message) = lfResult {
-                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                    AuraLabel(message, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
-                        .auraForegroundStyle(.orange)
+                        .auraForegroundColor(.orange)
                 }
                 if lfEditing {
                     Button("Cancel") { lfEditing = false; lfResult = nil }
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
             }
         } header: {
@@ -603,10 +603,10 @@ struct SettingsView: View {
     }
 
     private var listenbrainzSection: some View {
-        Section {
+        AuraSection {
             TextField("Username", text: $appSettings.listenbrainzUsername)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
+                .auraAutocorrectionDisabled()
+                .auraTextInputAutocapitalization(.never)
         } header: {
             Text("ListenBrainz")
         } footer: {
@@ -615,11 +615,11 @@ struct SettingsView: View {
     }
 
     private var madeForYouSection: some View {
-        Section {
+        AuraSection {
             auraNavigationLink {
                 MadeForYouSettingsView()
             } label: {
-                Label("Choose Your Mixes", systemImage: "sparkles")
+                AuraLabel("Choose Your Mixes", systemImage: "sparkles")
             }
         } header: {
             Text("Made For You")
@@ -631,22 +631,22 @@ struct SettingsView: View {
     // Wrapped's permanent home: reachable any time from here, independent of the Home
     // card. The card itself is opt-in (toggle) and, when on, only surfaces seasonally.
     private var wrappedSection: some View {
-        Section {
+        AuraSection {
             auraNavigationLink {
                 WrappedView()
             } label: {
-                Label("Open your Wrapped", systemImage: "sparkles")
+                AuraLabel("Open your Wrapped", systemImage: "sparkles")
             }
             Toggle(isOn: $appSettings.wrappedShowOnHome) {
-                Label("Show on Home", systemImage: "house")
+                AuraLabel("Show on Home", systemImage: "house")
             }
             if appSettings.wrappedShowOnHome {
                 // Off its window the card is simply absent, which read as broken: say when.
                 auraLabeledContent("Next on Home") {
                     if !WrappedAvailability.offeredPeriods().isEmpty {
                         Text("Now")
-                    } else if let next = Calendar.current.dateInterval(of: .month, for: .now)?.end {
-                        Text(next, format: .dateTime.day().month(.wide))
+                    } else if let next = Calendar.current.dateInterval(of: .month, for: Date())?.end {
+                        Text(verbatim: next.auraFormattedDayMonth())
                     }
                 }
             }
@@ -660,15 +660,15 @@ struct SettingsView: View {
     }
 
     private var radarSection: some View {
-        Section {
+        AuraSection {
             Toggle(isOn: $appSettings.radarEnabled) {
-                Label("Show Radar on Home", systemImage: "dot.radiowaves.left.and.right")
+                AuraLabel("Show Radar on Home", systemImage: "dot.radiowaves.left.and.right")
             }
             if let watched = RadarService.shared.watched {
                 auraLabeledContent {
                     Text("\(watched.count)")
                 } label: {
-                    Label("Followed with SoulSync", systemImage: "arrow.down.circle")
+                    AuraLabel("Followed with SoulSync", systemImage: "arrow.down.circle")
                 }
             }
             if !RadarService.shared.unfollowed.isEmpty {
@@ -676,7 +676,7 @@ struct SettingsView: View {
                     auraLabeledContent {
                         Text("\(RadarService.shared.unfollowed.count)")
                     } label: {
-                        Label("Unfollowed Artists", systemImage: "person.crop.circle.badge.minus")
+                        AuraLabel("Unfollowed Artists", systemImage: "person.crop.circle.badge.minus")
                     }
                 }
             }
@@ -715,36 +715,36 @@ struct SettingsView: View {
     @State private var showEqualizer = false
 
     private var equalizerSection: some View {
-        Section("Equalizer") {
+        AuraSection("Equalizer") {
             Button {
                 showEqualizer = true
             } label: {
                 HStack {
-                    Label("Equalizer", systemImage: "slider.vertical.3")
+                    AuraLabel("Equalizer", systemImage: "slider.vertical.3")
                     Spacer()
                     Text(LocalizedStringKey(appSettings.eqPreset.rawValue))
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                     Image(systemName: "chevron.right")
                         .font(.caption)
-                        .auraForegroundStyle(.tertiary)
+                        .auraForegroundColor(Color.auraTertiary)
                 }
             }
-            .auraForegroundStyle(.primary)
+            .auraForegroundColor(.primary)
         }
     }
 
     @ViewBuilder
     private var downloadsSection: some View {
-        Section {
+        AuraSection {
             auraNavigationLink {
                 DownloadManagerView()
             } label: {
-                Label("Download Manager", systemImage: "arrow.down.circle")
+                AuraLabel("Download Manager", systemImage: "arrow.down.circle")
             }
         } header: {
             Text("Downloads")
         }
-        Section {
+        AuraSection {
             AuraSettingPicker(
                 title: "Download Quality",
                 options: DownloadQuality.allCases.map {
@@ -757,45 +757,45 @@ struct SettingsView: View {
                 Text("Downloaded Songs")
                 Spacer()
                 Text("\(downloadManager.downloadedSongs.count)")
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
             }
 
             HStack {
                 Text("Storage Used")
                 Spacer()
                 Text(downloadManager.totalDownloadSize)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
             }
 
             if isDownloadingLibrary {
                 HStack(spacing: 12) {
-                    ProgressView()
+                    AuraProgressView()
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Downloading Library...")
                             .font(.subheadline.weight(.medium))
                         if let progress = libraryDownloadProgress {
                             Text(progress)
                                 .font(.caption)
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                         }
                     }
                     Spacer()
                 }
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
             } else {
                 Button {
                     showDownloadAllConfirmation = true
                 } label: {
-                    Label("Download Entire Library", systemImage: "arrow.down.to.line")
+                    AuraLabel("Download Entire Library", systemImage: "arrow.down.to.line")
                 }
-                .confirmationDialog("Download Entire Library?", isPresented: $showDownloadAllConfirmation, titleVisibility: .visible) {
+                .auraConfirmationDialog("Download Entire Library?", isPresented: $showDownloadAllConfirmation, titleVisibility: .visible) {
                     Button("Download to App Storage") {
                         Task { await downloadEntireLibrary() }
                     }
                     Button("Export to External Location...") {
                         showFolderPicker = true
                     }
-                    Button("Cancel", role: .cancel) {}
+                    Button("Cancel", role: AuraButtonRole.cancel) {}
                 } message: {
                     Text("Download every song from your server. Choose \"Export to External Location\" to save to an external drive or custom folder.")
                 }
@@ -808,14 +808,14 @@ struct SettingsView: View {
             }
 
             if !downloadManager.downloadedSongs.isEmpty {
-                Button("Delete All Downloads", role: .destructive) {
+                Button("Delete All Downloads", role: AuraButtonRole.destructive) {
                     showDeleteConfirmation = true
                 }
-                .confirmationDialog("Delete All Downloads?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
-                    Button("Delete All", role: .destructive) {
+                .auraConfirmationDialog("Delete All Downloads?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
+                    Button("Delete All", role: AuraButtonRole.destructive) {
                         downloadManager.deleteAll()
                     }
-                    Button("Cancel", role: .cancel) {}
+                    Button("Cancel", role: AuraButtonRole.cancel) {}
                 } message: {
                     Text("This will permanently remove all \(downloadManager.downloadedSongs.count) downloaded songs from your device.")
                 }
@@ -824,7 +824,7 @@ struct SettingsView: View {
     }
 
     private var storageCacheSection: some View {
-        Section("Storage & Cache") {
+        AuraSection("Storage & Cache") {
             Toggle("Cache Enabled", isOn: $appSettings.cacheEnabled)
 
             if appSettings.cacheEnabled {
@@ -835,17 +835,17 @@ struct SettingsView: View {
                     Text("Audio Cache")
                     Spacer()
                     Text(AudioCacheManager.shared.currentCacheSizeFormatted)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                 }
 
-                Button(role: .destructive) {
+                Button(role: AuraButtonRole.destructive) {
                     pendingCacheClear = CacheAudit.measure()
                 } label: {
                     HStack {
                         Text("Clear Cache")
                         if isClearingCache {
                             Spacer()
-                            ProgressView()
+                            AuraProgressView()
                         }
                     }
                 }
@@ -856,7 +856,7 @@ struct SettingsView: View {
     }
 
     private var customiseSection: some View {
-        Section("Appearance") {
+        AuraSection("Appearance") {
             // Text, not Label: a Label renders its icon in the collapsed row too,
             // which crowds the value and squeezes the rows below.
             AuraSettingPicker(
@@ -879,7 +879,7 @@ struct SettingsView: View {
                                    .flatMap { Locale.current.localizedString(forLanguageCode: $0) }?
                                    .localizedCapitalized ?? "")
             }
-            .auraForegroundStyle(.primary)
+            .auraForegroundColor(.primary)
 
             auraNavigationLink("Tab Bar Order") {
                 TabOrderView()
@@ -897,11 +897,11 @@ struct SettingsView: View {
     /// Lyrics behaviour. Out of Dev/Beta: word highlighting and the fuller lyrics layout
     /// both ship, so their controls belong where everyone can reach them.
     private var lyricsSection: some View {
-        Section {
+        AuraSection {
             auraNavigationLink {
                 LyricsTranslationSettingsView()
             } label: {
-                auraLabeledContent("Translation", value: GeminiLyricsTranslator.isConfigured ? "Gemini" : String(localized: "Off"))
+                auraLabeledContent("Translation", value: GeminiLyricsTranslator.isConfigured ? "Gemini" : auraLocalized("Off"))
             }
             Toggle("Word-by-Word Highlight", isOn: $appSettings.betaKaraokeLyrics)
             VStack(alignment: .leading, spacing: 2) {
@@ -909,13 +909,13 @@ struct SettingsView: View {
                     Text("Timing")
                     Spacer()
                     Text(String(format: "%+.0f ms", appSettings.lyricsOffset * 1000))
-                        .font(.subheadline.monospacedDigit())
-                        .auraForegroundStyle(.secondary)
+                        .font(.subheadline.auraMonospacedDigit())
+                        .auraForegroundColor(.secondary)
                 }
                 Slider(value: $appSettings.lyricsOffset, in: -0.6...0.6, step: 0.025)
                 Text("Positive shows the words earlier. Bluetooth headphones usually need a nudge.")
-                    .font(.caption2)
-                    .auraForegroundStyle(.secondary)
+                    .font(.auraCaption2)
+                    .auraForegroundColor(.secondary)
             }
             #if !APPSTORE_BUILD
             if appSettings.betaFeaturesEnabled {
@@ -928,7 +928,7 @@ struct SettingsView: View {
     }
 
     private var homeCustomiseSection: some View {
-        Section("Home Screen") {
+        AuraSection("Home Screen") {
             AuraSettingPicker(
                 title: "Title",
                 options: HomeTitleStyle.allCases.map {
@@ -938,7 +938,7 @@ struct SettingsView: View {
             )
             if appSettings.homeTitleStyle == .custom {
                 TextField("Your title", text: $appSettings.homeCustomTitle)
-                    .autocorrectionDisabled()
+                    .auraAutocorrectionDisabled()
             }
             Toggle("Library Stats", isOn: $appSettings.showStatsOnHome)
             Toggle("Play Counts", isOn: $appSettings.showPlayCounts)
@@ -950,22 +950,22 @@ struct SettingsView: View {
 
     #if !APPSTORE_BUILD
     private var betaFeaturesSection: some View {
-        Section {
+        AuraSection {
             Toggle("Developer Options", isOn: $appSettings.betaFeaturesEnabled)
             if appSettings.betaFeaturesEnabled {
                 auraNavigationLink {
                     DevLogsView()
                 } label: {
-                    Label("View Logs", systemImage: "doc.text.magnifyingglass")
+                    AuraLabel("View Logs", systemImage: "doc.text.magnifyingglass")
                 }
                 // Shown from the app's root, like on first launch: hung on this row it was
                 // rebuilt with the list on coming back to the app, and started over.
                 Button { NotificationCenter.default.post(name: .replayWelcome, object: nil) } label: {
-                    Label("Replay Welcome", systemImage: "sparkles.rectangle.stack")
+                    AuraLabel("Replay Welcome", systemImage: "sparkles.rectangle.stack")
                 }
             }
         } header: {
-            Label("Developer", systemImage: "hammer.fill")
+            AuraLabel("Developer", systemImage: "hammer.fill")
         } footer: {
             Text("The logs, and what only this build has: Soulseek, Get It and lyrics saved to the server.")
         }
@@ -974,22 +974,22 @@ struct SettingsView: View {
     /// Searching comes first; where slskd runs and how to sign in to it sit one level down,
     /// set once and rarely seen again.
     private var externalServiceSection: some View {
-        Section("Soulseek") {
+        AuraSection("Soulseek") {
             auraNavigationLink {
                 ExternalServiceView()
             } label: {
-                Label("Search Soulseek", systemImage: "magnifyingglass")
+                AuraLabel("Search Soulseek", systemImage: "magnifyingglass")
             }
             auraNavigationLink {
                 slskdConnectionForm
             } label: {
                 HStack {
-                    Label("slskd Connection", systemImage: "server.rack")
+                    AuraLabel("slskd Connection", systemImage: "server.rack")
                     Spacer()
                     Text(appSettings.externalServiceURL.isEmpty
-                         ? String(localized: "Not set")
+                         ? auraLocalized("Not set")
                          : "\(appSettings.externalServiceURL):\(appSettings.externalServicePort)")
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -998,27 +998,30 @@ struct SettingsView: View {
 
     private var slskdConnectionForm: some View {
         Form {
-            Section {
+            AuraSection {
                 auraLabeledContent("Host") {
                     TextField("IP address", text: $appSettings.externalServiceURL)
                         .multilineTextAlignment(.trailing)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .auraAutocorrectionDisabled()
+                        .auraTextInputAutocapitalization(.never)
                 }
                 auraLabeledContent("Port") {
-                    TextField("Port", value: $appSettings.externalServicePort, format: .number.grouping(.never))
+                    TextField("Port", text: Binding(
+                        get: { String(appSettings.externalServicePort) },
+                        set: { appSettings.externalServicePort = Int($0) ?? appSettings.externalServicePort }
+                    ))
                         .multilineTextAlignment(.trailing)
                         .keyboardType(.numberPad)
                 }
             } header: {
                 Text("Address")
             }
-            Section {
+            AuraSection {
                 auraLabeledContent("Username") {
                     TextField("slskd", text: $appSettings.slskdUsername)
                         .multilineTextAlignment(.trailing)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .auraAutocorrectionDisabled()
+                        .auraTextInputAutocapitalization(.never)
                 }
                 auraLabeledContent("Password") {
                     SecureField("Password", text: $appSettings.slskdPassword)
@@ -1038,33 +1041,33 @@ struct SettingsView: View {
     @ViewBuilder
     private var serverStatsSection: some View {
         if let stats = serverStats {
-            Section("Server Statistics") {
+            AuraSection("Server Statistics") {
                 HStack {
-                    Label("Songs", systemImage: "music.note")
+                    AuraLabel("Songs", systemImage: "music.note")
                     Spacer()
-                    Text("\(stats.songCount)").auraForegroundStyle(.secondary).textSelection(.enabled)
+                    Text("\(stats.songCount)").auraForegroundColor(.secondary).auraTextSelection(.enabled)
                 }
                 HStack {
-                    Label("Albums", systemImage: "square.stack")
+                    AuraLabel("Albums", systemImage: "square.stack")
                     Spacer()
-                    Text("\(stats.albumCount)").auraForegroundStyle(.secondary).textSelection(.enabled)
+                    Text("\(stats.albumCount)").auraForegroundColor(.secondary).auraTextSelection(.enabled)
                 }
                 HStack {
-                    Label("Artists", systemImage: "music.mic")
+                    AuraLabel("Artists", systemImage: "music.mic")
                     Spacer()
-                    Text("\(stats.artistCount)").auraForegroundStyle(.secondary).textSelection(.enabled)
+                    Text("\(stats.artistCount)").auraForegroundColor(.secondary).auraTextSelection(.enabled)
                 }
                 HStack {
-                    Label("Playlists", systemImage: "music.note.list")
+                    AuraLabel("Playlists", systemImage: "music.note.list")
                     Spacer()
-                    Text("\(stats.playlistCount)").auraForegroundStyle(.secondary).textSelection(.enabled)
+                    Text("\(stats.playlistCount)").auraForegroundColor(.secondary).auraTextSelection(.enabled)
                 }
             }
         }
     }
 
     private var aboutSection: some View {
-        Section("About") {
+        AuraSection("About") {
             auraNavigationLink("About Aura") {
                 AboutView()
             }
@@ -1074,29 +1077,29 @@ struct SettingsView: View {
     /// Bottom-of-page version footer — the app's "signature" line, replacing the old
     /// App Version row and GitHub link (both moved into / removed from the About page).
     private var versionFooter: some View {
-        Section {
+        AuraSection {
             VStack(spacing: 4) {
                 Text("aura")
                     .font(AppTypography.display(20, relativeTo: .headline))
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                 Text("Version \(Self.appVersion)")
                     .font(.caption)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                 Text("© 2026 · Crafted with care in Italy")
-                    .font(.caption2)
-                    .auraForegroundStyle(.tertiary)
+                    .font(.auraCaption2)
+                    .auraForegroundColor(Color.auraTertiary)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
         }
     }
 
     private var logOutSection: some View {
         Group {
-            Section {
-                Button("Log Out", role: .destructive) {
+            AuraSection {
+                Button("Log Out", role: AuraButtonRole.destructive) {
                     serverManager.currentServer = nil
                     serverManager.servers.removeAll()
                     serverManager.saveServers()
@@ -1157,7 +1160,7 @@ struct SettingsView: View {
     private func exportEntireLibrary(to folderURL: URL) async {
         guard let server = serverManager.currentServer else { return }
         guard folderURL.startAccessingSecurityScopedResource() else {
-            ToastManager.shared.show(String(localized: "Cannot access selected folder"), icon: "xmark.circle")
+            ToastManager.shared.show(auraLocalized("Cannot access selected folder"), icon: "xmark.circle")
             return
         }
         defer { folderURL.stopAccessingSecurityScopedResource() }
@@ -1251,11 +1254,11 @@ struct CacheAudit: Equatable {
     var summary: String {
         var lines: [String] = []
         lines.append(songs == 1
-            ? String(localized: "1 recently played song (\(size(audioBytes)))")
-            : String(localized: "\(songs) recently played songs (\(size(audioBytes)))"))
-        lines.append(String(localized: "Cover art (\(size(artworkBytes)))"))
+            ? auraLocalized("1 recently played song (\(size(audioBytes)))")
+            : auraLocalized("\(songs) recently played songs (\(size(audioBytes)))"))
+        lines.append(auraLocalized("Cover art (\(size(artworkBytes)))"))
         lines.append("")
-        lines.append(String(localized: "Your downloads are not touched, and anything cleared is fetched again next time you play it."))
+        lines.append(auraLocalized("Your downloads are not touched, and anything cleared is fetched again next time you play it."))
         return lines.joined(separator: "\n")
     }
 }
@@ -1263,12 +1266,12 @@ struct CacheAudit: Equatable {
 extension View {
     /// Asks before emptying the cache, and says what that costs.
     func confirmsCacheClear(_ audit: Binding<CacheAudit?>, isClearing: Binding<Bool>) -> some View {
-        alert("Clear cache?",
+        auraAlert("Clear cache?",
               isPresented: Binding(get: { audit.wrappedValue != nil },
                                    set: { if !$0 { audit.wrappedValue = nil } }),
               presenting: audit.wrappedValue) { _ in
-            Button("Cancel", role: .cancel) { audit.wrappedValue = nil }
-            Button("Clear", role: .destructive) {
+            Button("Cancel", role: AuraButtonRole.cancel) { audit.wrappedValue = nil }
+            Button("Clear", role: AuraButtonRole.destructive) {
                 let freed = audit.wrappedValue?.total ?? ""
                 audit.wrappedValue = nil
                 isClearing.wrappedValue = true
@@ -1278,7 +1281,7 @@ extension View {
                     URLCache.shared.removeAllCachedResponses()
                     try? await Task.auraSleep(milliseconds: 500)
                     isClearing.wrappedValue = false
-                    ToastManager.shared.show(String(localized: "Cache cleared — \(freed) freed"), icon: "trash")
+                    ToastManager.shared.show(auraLocalized("Cache cleared — \(freed) freed"), icon: "trash")
                 }
             }
         } message: { audit in
@@ -1307,27 +1310,27 @@ private struct LyricsOnServerRows: View {
             // type when they match; the fields stay one tap away for when they don't.
             auraNavigationLink {
                 Form {
-                    Section {
+                    AuraSection {
                         fields
                     } footer: {
                         Text("Navidrome can't write files, so the lyrics go through File Browser on the same machine. Aura uses your server's address and sign-in unless you set others.")
                     }
-                    Section { result }
+                    AuraSection { result }
                 }
                 .auraNavigationTitle("File Browser Sign-In")
                 .auraNavigationBarTitleDisplayMode(.inline)
             } label: {
                 auraLabeledContent("File Browser Sign-In") {
                     switch testResult {
-                    case .success: Image(systemName: "checkmark.seal.fill").auraForegroundStyle(.green)
-                    case .failure: Image(systemName: "exclamationmark.triangle.fill").auraForegroundStyle(.orange)
-                    case nil: if isTesting { ProgressView() }
+                    case .success: Image(systemName: "checkmark.seal.fill").auraForegroundColor(.green)
+                    case .failure: Image(systemName: "exclamationmark.triangle.fill").auraForegroundColor(.orange)
+                    case nil: if isTesting { AuraProgressView() }
                     }
                 }
             }
             // Tried as soon as it's on, so the server's own sign-in needs nothing typed;
             // a refusal shows on the row, and the fields are one tap away.
-            .task(id: isOn) { if testResult == nil { await test() } }
+            .auraTask(id: isOn) { if testResult == nil { await test() } }
         }
     }
 
@@ -1335,13 +1338,13 @@ private struct LyricsOnServerRows: View {
     private var result: some View {
         switch testResult {
         case .success:
-            Label("File Browser accepted the sign-in.", systemImage: "checkmark.circle.fill")
+            AuraLabel("File Browser accepted the sign-in.", systemImage: "checkmark.circle.fill")
                 .font(.caption)
-                .auraForegroundStyle(.green)
+                .auraForegroundColor(.green)
         case .failure(let error):
-            Label(error.localizedDescription, systemImage: "exclamationmark.triangle.fill")
+            AuraLabel(error.localizedDescription, systemImage: "exclamationmark.triangle.fill")
                 .font(.caption)
-                .auraForegroundStyle(.orange)
+                .auraForegroundColor(.orange)
         case nil:
             EmptyView()
         }
@@ -1358,14 +1361,16 @@ private struct LyricsOnServerRows: View {
 
     @ViewBuilder
     private var fields: some View {
-        TextField("File Browser", text: $address, prompt: Text(LyricsOnServer.suggestedAddress))
+        TextField("File Browser", text: $address)
+            .auraPrompt(Text(LyricsOnServer.suggestedAddress))
             .keyboardType(.URL)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-        TextField("Username", text: $user, prompt: Text(ServerManager.shared.currentServer?.username ?? "Username"))
+            .auraTextInputAutocapitalization(.never)
+            .auraAutocorrectionDisabled()
+        TextField("Username", text: $user)
+            .auraPrompt(Text(ServerManager.shared.currentServer?.username ?? "Username"))
             .textContentType(.username)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
+            .auraTextInputAutocapitalization(.never)
+            .auraAutocorrectionDisabled()
         SecureField("Password", text: $password)
             .textContentType(.password)
             .auraOnChange(of: password) { _, value in
@@ -1381,7 +1386,7 @@ private struct LyricsOnServerRows: View {
             HStack {
                 Text("Test Sign-In")
                 Spacer()
-                if isTesting { ProgressView() }
+                if isTesting { AuraProgressView() }
             }
         }
         .disabled(isTesting)
@@ -1418,11 +1423,11 @@ private extension View {
 }
 
 /// The account name with the green seal of a working connection after it.
-private struct SealLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
+private struct SealLabelStyle: AuraLabelStyle {
+    func makeBody(_ configuration: AuraLabelConfiguration) -> some View {
         HStack(spacing: 6) {
             configuration.title
-            configuration.icon.auraForegroundStyle(.green)
+            configuration.icon.auraForegroundColor(.green)
         }
     }
 }
@@ -1458,7 +1463,7 @@ private struct AuraSettingPicker<Value: Hashable>: View {
                     Text(title)
                     Spacer()
                     Text(options.first { $0.value == selection }?.title ?? "")
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -1488,30 +1493,32 @@ private struct AuraSettingOptionList<Value: Hashable>: View {
                         Spacer(minLength: 8)
                         if option.value == selection {
                             Image(systemName: "checkmark")
-                                .auraForegroundStyle(accentColor)
-                                .accessibilityHidden(true)
+                                .auraForegroundColor(accentColor)
+                                .auraAccessibilityHidden(true)
                         }
                     }
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, minHeight: Self.rowHeight, alignment: .leading)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                 .listRowBackground(Color.themeGroupedBg)
             }
         }
-        .listStyle(.insetGrouped)
+        .auraListStyle(.insetGrouped)
         .auraSettingsRowHeight()
         .auraScrollContentBackgroundHidden()
         // iPadOS 15 reflects the visible navigation title as the window title in the app
         // switcher. A principal toolbar item keeps the same inline title on this page
         // without renaming the app there.
         .auraToolbar {
-            ToolbarItem(placement: .principal) {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .principal) {
                 Text(title)
                     .font(.headline)
                     .lineLimit(1)
+            }
             }
         }
     }
@@ -1525,7 +1532,7 @@ private struct EnterRows<Content: View>: View {
     var body: some View {
         if #available(iOS 18.0, *) {
             ForEach(sections: content) { section in
-                Section {
+                AuraSection {
                     ForEach(section.content) { $0.scrollEnter() }
                 } header: {
                     section.header

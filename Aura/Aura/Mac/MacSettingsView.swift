@@ -323,7 +323,7 @@ private struct MacLyricsSettings: View {
             SettingsRow(title: "Lyrics Timing", last: true) {
                 HStack(spacing: 10) {
                     step(-0.1, "minus")
-                    Text(settings.lyricsOffset == 0 ? String(localized: "In sync") : String(format: "%+.1f s", settings.lyricsOffset))
+                    Text(settings.lyricsOffset == 0 ? auraLocalized("In sync") : String(format: "%+.1f s", settings.lyricsOffset))
                         .font(.system(size: 12, weight: .medium).monospacedDigit())
                         .frame(minWidth: 64)
                     step(0.1, "plus")
@@ -359,7 +359,7 @@ private struct MacLibrarySettings: View {
             if folders.count > 1 {
                 SettingsCard(title: "Music Folders") {
                     ForEach(folders) { folder in
-                        SettingsRow(title: LocalizedStringKey(folder.name ?? String(localized: "Folder \(folder.id)")),
+                        SettingsRow(title: LocalizedStringKey(folder.name ?? auraLocalized("Folder \(folder.id)")),
                                     last: folder.id == folders.last?.id) {
                             Toggle("", isOn: Binding(
                                 get: { settings.selectedMusicFolderIds.isEmpty || settings.selectedMusicFolderIds.contains(folder.id) },
@@ -433,7 +433,7 @@ private struct MacHomeSettings: View {
         SettingsCard(title: "Home Screen") {
             SettingsRow(title: "Title") {
                 Chips(options: HomeTitleStyle.allCases, selection: $settings.homeTitleStyle) {
-                    String(localized: String.LocalizationValue($0.rawValue))
+                    auraLocalized(String.LocalizationValue($0.rawValue))
                 }
             }
             if settings.homeTitleStyle == .custom {
@@ -505,7 +505,7 @@ private struct MacAppearanceSettings: View {
         SettingsCard(title: "Appearance") {
             SettingsRow(title: "Theme") {
                 Chips(options: AppearanceMode.allCases, selection: $settings.appearanceMode) {
-                    String(localized: String.LocalizationValue($0.rawValue))
+                    auraLocalized(String.LocalizationValue($0.rawValue))
                 }
             }
             SettingsRow(title: "Cover Size", last: true) {
@@ -555,7 +555,7 @@ private struct MacLogsCard: View {
     var body: some View {
         SettingsCard(title: "View Logs") {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
+                AuraLazyVStack(alignment: .leading, spacing: 6) {
                     if logger.entries.isEmpty {
                         Text("No logs yet").auraForegroundStyle(.secondary)
                     }
@@ -577,7 +577,7 @@ private struct MacLogsCard: View {
                 Button("Copy All") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(logger.exportText(), forType: .string)
-                    ToastManager.shared.show(String(localized: "Logs copied"), icon: "doc.on.doc")
+                    ToastManager.shared.show(auraLocalized("Logs copied"), icon: "doc.on.doc")
                 }
                 Spacer()
                 Button("Clear Logs", role: .destructive) { logger.clear() }
@@ -614,7 +614,7 @@ private struct MacLyricsOnServerSettings: View {
                 }
                 SettingsRow(title: "Username") {
                     TextField("Username", text: $user,
-                              prompt: Text(ServerManager.shared.currentServer?.username ?? String(localized: "Username")))
+                              prompt: Text(ServerManager.shared.currentServer?.username ?? auraLocalized("Username")))
                         .textFieldStyle(.roundedBorder).frame(width: 240)
                 }
                 SettingsRow(title: "Password") {
@@ -724,7 +724,7 @@ private struct MacDownloadsSettings: View {
                 ArtworkCache.shared.clearAll()
                 URLCache.shared.removeAllCachedResponses()
                 cacheSize = AudioCacheManager.shared.currentCacheSizeFormatted
-                ToastManager.shared.show(String(localized: "Cache cleared — \(cost.total) freed"), icon: "trash")
+                ToastManager.shared.show(auraLocalized("Cache cleared — \(cost.total) freed"), icon: "trash")
             }
         } message: { cost in
             Text("This frees \(cost.total):\n\n\(cost.summary)")
@@ -738,11 +738,11 @@ private struct MacDownloadsSettings: View {
         let audio = AudioCacheManager.shared.currentCacheSizeBytes
         let artwork = ArtworkCache.shared.currentCacheSizeBytes
         let lines = [
-            songs == 1 ? String(localized: "1 recently played song (\(size(audio)))")
-                       : String(localized: "\(songs) recently played songs (\(size(audio)))"),
-            String(localized: "Cover art (\(size(artwork)))"),
+            songs == 1 ? auraLocalized("1 recently played song (\(size(audio)))")
+                       : auraLocalized("\(songs) recently played songs (\(size(audio)))"),
+            auraLocalized("Cover art (\(size(artwork)))"),
             "",
-            String(localized: "Your downloads are not touched, and anything cleared is fetched again next time you play it.")
+            auraLocalized("Your downloads are not touched, and anything cleared is fetched again next time you play it.")
         ]
         return (size(audio + artwork), lines.joined(separator: "\n"))
     }
@@ -780,7 +780,7 @@ private struct MacMadeForYouSettings: View {
         }
         if genreMixes {
             SettingsCard(title: "Genres", footer: "Automatic makes a mix for each of the four genres you play and like most. Tick genres to choose them yourself.") {
-                genreRow(String(localized: "Automatic"), selected: pickedGenres.isEmpty, last: serverGenres.isEmpty) { genresRaw = "" }
+                genreRow(auraLocalized("Automatic"), selected: pickedGenres.isEmpty, last: serverGenres.isEmpty) { genresRaw = "" }
                 ForEach(serverGenres, id: \.value) { genre in
                     genreRow(genre.value, selected: pickedGenres.contains(genre.value),
                              last: genre.value == serverGenres.last?.value) { pick(genre.value) }
@@ -924,7 +924,7 @@ private struct MacLastfmSettings: View {
                 SettingsRow(title: "Username") {
                     TextField("Username", text: $user)
                         .textFieldStyle(.roundedBorder).frame(width: 240)
-                        .autocorrectionDisabled()
+                        .auraAutocorrectionDisabled()
                 }
                 SettingsRow(title: "API Key") {
                     SecureField("API Key", text: $key,
@@ -1007,7 +1007,7 @@ private struct MacAboutSettings: View {
     private var version: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         guard let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String else { return version }
-        return String(localized: "\(version) · build \(build)")
+        return auraLocalized("\(version) · build \(build)")
     }
 
     var body: some View {
@@ -1016,7 +1016,7 @@ private struct MacAboutSettings: View {
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString("Aura \(version)", forType: .string)
-                    ToastManager.shared.show(String(localized: "Version copied"), icon: "doc.on.doc")
+                    ToastManager.shared.show(auraLocalized("Version copied"), icon: "doc.on.doc")
                 } label: { Image(systemName: "doc.on.doc") }
             }
         }

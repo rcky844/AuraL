@@ -36,14 +36,14 @@ struct MacDownloadsView: View {
                 ContentUnavailableView {
                     Label("No downloads yet", systemImage: "arrow.down.circle")
                 } description: {
-                    Text(libraryProgress ?? String(localized: "Download songs or albums to listen offline."))
+                    Text(libraryProgress ?? auraLocalized("Download songs or albums to listen offline."))
                 } actions: {
                     downloadAllButton
                 }
             } else {
                 VStack(spacing: 0) {
-                    MacDetailHeader(coverArt: songs.first?.coverArt, title: String(localized: "Downloads"),
-                                    subtitle: libraryProgress ?? String(localized: "\(songs.count) songs")) {
+                    MacDetailHeader(coverArt: songs.first?.coverArt, title: auraLocalized("Downloads"),
+                                    subtitle: libraryProgress ?? auraLocalized("\(songs.count) songs")) {
                         Button { player.playShuffled(songs, source: .songs) } label: {
                             Label("Shuffle Downloaded", systemImage: "shuffle")
                         }
@@ -151,9 +151,9 @@ private struct MacDownloadQueue: View {
                 case .paused:
                     Text("Paused").font(.caption).auraForegroundStyle(.orange)
                 case .failed:
-                    Text(item.error ?? String(localized: "Failed")).font(.caption).auraForegroundStyle(.red).lineLimit(1)
+                    Text(item.error ?? auraLocalized("Failed")).font(.caption).auraForegroundStyle(.red).lineLimit(1)
                 default:
-                    Text(item.song.artist ?? String(localized: "Unknown")).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
+                    Text(item.song.artist ?? auraLocalized("Unknown")).font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
@@ -219,7 +219,7 @@ struct MacDownloadNotice: View {
     private var card: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(downloads.isDownloading ? (downloads.currentDownloadTitle ?? String(localized: "Downloading…")) : String(localized: "Downloaded"))
+                Text(downloads.isDownloading ? (downloads.currentDownloadTitle ?? auraLocalized("Downloading…")) : auraLocalized("Downloaded"))
                     .font(.callout.weight(.semibold))
                     .lineLimit(1)
                 if downloads.isDownloading, downloads.totalQueueCount > 1 {

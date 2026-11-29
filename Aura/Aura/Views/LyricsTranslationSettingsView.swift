@@ -32,7 +32,7 @@ struct LyricsTranslationSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
+            AuraSection {
                 header
             }
             .listRowBackground(Color.clear)
@@ -43,18 +43,18 @@ struct LyricsTranslationSettingsView: View {
                 setupSection
             }
 
-            Section {
+            AuraSection {
                 auraLabeledContent("Translated Into", value: targetName)
             } footer: {
                 Text(Self.onMac ? LocalizedStringKey("Your Mac's language. Songs already in it aren't translated.") : LocalizedStringKey("Your iPhone's language. Songs already in it aren't translated."))
             }
 
-            Section {
-                Label("Only the lyrics you translate go to Google, with the song's title and artist.",
+            AuraSection {
+                AuraLabel("Only the lyrics you translate go to Google, with the song's title and artist.",
                       systemImage: "text.quote")
-                Label(Self.onMac ? LocalizedStringKey("A song translated once is kept on this Mac, and comes back offline.") : LocalizedStringKey("A song translated once is kept on this iPhone, and comes back offline."),
+                AuraLabel(Self.onMac ? LocalizedStringKey("A song translated once is kept on this Mac, and comes back offline.") : LocalizedStringKey("A song translated once is kept on this iPhone, and comes back offline."),
                       systemImage: "arrow.down.circle")
-                Label(Self.onMac ? LocalizedStringKey("The key stays in this Mac's Keychain.") : LocalizedStringKey("The key stays in this iPhone's Keychain."), systemImage: "key")
+                AuraLabel(Self.onMac ? LocalizedStringKey("The key stays in this Mac's Keychain.") : LocalizedStringKey("The key stays in this iPhone's Keychain."), systemImage: "key")
             } header: {
                 Text("Privacy")
             } footer: {
@@ -77,14 +77,14 @@ struct LyricsTranslationSettingsView: View {
         VStack(spacing: 10) {
             Image(systemName: "translate")
                 .font(.system(size: 30, weight: .semibold))
-                .auraForegroundStyle(.white)
+                .auraForegroundColor(.white)
                 .frame(width: 64, height: 64)
                 .background(headerBackground)
             Text("Every Line, Understood")
-                .font(.title3.weight(.semibold))
+                .font(.auraTitle3.weight(.semibold))
             Text("Gemini reads the whole song before translating it, so the meaning comes through: idioms, double negatives, slang and creoles. Each translation sits under its sung line.")
                 .font(.subheadline)
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -104,9 +104,9 @@ struct LyricsTranslationSettingsView: View {
     // MARK: No key yet
 
     private var setupSection: some View {
-        Section {
+        AuraSection {
             step(1) {
-                Link(destination: Self.keyPage) {
+                AuraLink(destination: Self.keyPage) {
                     HStack {
                         Text("Open Google AI Studio")
                         Spacer()
@@ -122,10 +122,10 @@ struct LyricsTranslationSettingsView: View {
                 HStack(spacing: 10) {
                     SecureField("Paste the key", text: $key)
                         #if os(iOS)
-                        .textInputAutocapitalization(.never)
+                        .auraTextInputAutocapitalization(.never)
                         #endif
-                        .autocorrectionDisabled()
-                        .onSubmit(save)
+                        .auraAutocorrectionDisabled()
+                        .auraOnSubmit(save)
                     // Pastes without the system's "Allow Paste" prompt, and saves at once.
                     AuraPasteButton { pasted in
                         Task { @MainActor in
@@ -149,9 +149,9 @@ struct LyricsTranslationSettingsView: View {
         HStack(spacing: 12) {
             Text(verbatim: "\(number)")
                 .font(.footnote.weight(.bold))
-                .auraForegroundStyle(accentColor)
+                .auraForegroundColor(accentColor)
                 .frame(width: 22, height: 22)
-                .background(accentColor.opacity(0.15), in: Circle())
+                .auraBackground(accentColor.opacity(0.15), in: Circle())
             content()
         }
     }
@@ -159,11 +159,11 @@ struct LyricsTranslationSettingsView: View {
     // MARK: With a key
 
     private var keySection: some View {
-        Section {
+        AuraSection {
             checkRow
             Button("Check the Key") { Task { await runCheck() } }
                 .disabled(check == .checking)
-            Button("Remove the Key", role: .destructive) {
+            Button("Remove the Key", role: AuraButtonRole.destructive) {
                 GeminiLyricsTranslator.removeKey()
                 hasKey = false
                 check = .idle
@@ -179,19 +179,19 @@ struct LyricsTranslationSettingsView: View {
     private var checkRow: some View {
         switch check {
         case .idle:
-            Label("Key saved", systemImage: "key.fill")
+            AuraLabel("Key saved", systemImage: "key.fill")
         case .checking:
             HStack {
                 Text("Checking…")
                 Spacer()
-                ProgressView()
+                AuraProgressView()
             }
         case .works:
-            Label("Ready: lyrics will be translated", systemImage: "checkmark.circle.fill")
-                .auraForegroundStyle(.green)
+            AuraLabel("Ready: lyrics will be translated", systemImage: "checkmark.circle.fill")
+                .auraForegroundColor(.green)
         case .failed(let reason):
-            Label(reason, systemImage: "exclamationmark.triangle.fill")
-                .auraForegroundStyle(.orange)
+            AuraLabel(reason, systemImage: "exclamationmark.triangle.fill")
+                .auraForegroundColor(.orange)
         }
     }
 

@@ -23,7 +23,7 @@ struct SongRowView: View {
         HStack(spacing: 12) {
             if showTrackNumber {
                 Text("\(song.track ?? 0)")
-                    .font(.subheadline).auraForegroundStyle(.secondary).frame(width: 24)
+                    .font(.subheadline).auraForegroundColor(.secondary).frame(width: 24)
             }
             if showArt {
                 CoverArtImage(coverArt: song.displayCoverArt, size: 50 * Pad.scale, cornerRadius: 6,
@@ -34,45 +34,45 @@ struct SongRowView: View {
                 HStack(spacing: 4) {
                     Text(song.title)
                         .font(.subheadline.weight(.medium))
-                        .auraForegroundStyle(player.currentSong?.id == song.id ? accentColor : .primary)
+                        .auraForegroundColor(player.currentSong?.id == song.id ? accentColor : .primary)
                         .lineLimit(1)
                     if song.isExplicit {
                         Text("E")
                             .font(.system(size: 9, weight: .bold))
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
-                            .background(.secondary.opacity(0.2))
+                            .background(Color.secondary.opacity(0.2))
                             .clipShape(RoundedRectangle(cornerRadius: 3))
                     }
                 }
                 if showArtist {
                     if tappableArtist {
                         TappableArtistText(
-                            artistString: song.artist ?? String(localized: "Unknown Artist"),
+                            artistString: song.artist ?? auraLocalized("Unknown Artist"),
                             primaryArtistId: song.artistId,
                             font: .caption,
-                            foregroundStyle: AnyShapeStyle(.secondary),
-                            tappableStyle: AnyShapeStyle(.secondary)
+                            foregroundStyle: Color.secondary,
+                            tappableStyle: Color.secondary
                         )
                     } else {
-                        Text(song.artist ?? String(localized: "Unknown Artist"))
+                        Text(song.artist ?? auraLocalized("Unknown Artist"))
                             .font(.caption)
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                             .lineLimit(1)
                     }
                 }
             }
             Spacer()
             SongDownloadBadge(songId: song.id, accentColor: accentColor)
-            Text(song.durationFormatted).font(.caption).auraForegroundStyle(.secondary)
+            Text(song.durationFormatted).font(.caption).auraForegroundColor(.secondary)
         }
         .contentShape(Rectangle())
         .onTapGesture { onTap?() }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(song.title), \(song.artist ?? String(localized: "Unknown Artist")), \(song.durationFormatted)")
-        .accessibilityValue(downloadAccessibilityValue)
-        .accessibilityHint("Double tap to play")
+        .auraAccessibilityElement(.combine)
+        .auraAccessibilityLabel("\(song.title), \(song.artist ?? auraLocalized("Unknown Artist")), \(song.durationFormatted)")
+        .auraAccessibilityValue(downloadAccessibilityValue)
+        .auraAccessibilityHint("Double tap to play")
         .scrollEnter()
         // A plain List paints its rows `systemBackground`, pure black, below the page's
         // own canvas; clear, the row sits on whatever the page is.
@@ -80,18 +80,18 @@ struct SongRowView: View {
         .modifier(SongRowSwipeModifier(song: song, player: player, disabled: disableSwipeActions))
         .contextMenu {
             Button { player.playNext(song) } label: {
-                Label("Play Next", systemImage: "text.insert")
+                AuraLabel("Play Next", systemImage: "text.insert")
             }
             Button { player.addToQueue(song) } label: {
-                Label("Add to Queue", systemImage: "text.append")
+                AuraLabel("Add to Queue", systemImage: "text.append")
             }
             Divider()
             Button { toggleStar() } label: {
-                Label(song.isStarred ? "Unfavorite" : "Favorite",
+                AuraLabel(song.isStarred ? "Unfavorite" : "Favorite",
                       systemImage: song.isStarred ? "heart.slash" : "heart")
             }
             Button { showAddToPlaylist = true } label: {
-                Label("Add to Playlist", systemImage: "text.badge.plus")
+                AuraLabel("Add to Playlist", systemImage: "text.badge.plus")
             }
             let isDownloaded = downloadManager.isDownloaded(song.id)
             let itemState = downloadManager.itemStates[song.id]
@@ -107,47 +107,47 @@ struct SongRowView: View {
                 }
             } label: {
                 if isDownloaded {
-                    Label("Downloaded", systemImage: "checkmark.circle.fill")
+                    AuraLabel("Downloaded", systemImage: "checkmark.circle.fill")
                 } else if itemState == .downloading {
-                    Label("Downloading…", systemImage: "arrow.down.circle")
+                    AuraLabel("Downloading…", systemImage: "arrow.down.circle")
                 } else if itemState == .waiting {
-                    Label("Queued…", systemImage: "clock")
+                    AuraLabel("Queued…", systemImage: "clock")
                 } else if itemState == .paused {
-                    Label("Resume", systemImage: "play.circle")
+                    AuraLabel("Resume", systemImage: "play.circle")
                 } else {
-                    Label("Download", systemImage: "arrow.down.circle")
+                    AuraLabel("Download", systemImage: "arrow.down.circle")
                 }
             }
             .disabled(isDownloaded || isInFlight)
             Divider()
             Button { showShareSheet = true } label: {
-                Label("Share", systemImage: "square.and.arrow.up")
+                AuraLabel("Share", systemImage: "square.and.arrow.up")
             }
             Button { showFileInfo = true } label: {
-                Label("File Info", systemImage: "info.circle")
+                AuraLabel("File Info", systemImage: "info.circle")
             }
             Button {
                 startRadioWithCheck()
             } label: {
-                Label("Start Radio", systemImage: "antenna.radiowaves.left.and.right")
+                AuraLabel("Start Radio", systemImage: "antenna.radiowaves.left.and.right")
             }
             if let albumId = song.albumId {
                 Divider()
                 Button {
                     player.pendingAlbumId = albumId
                 } label: {
-                    Label("Go to Album", systemImage: "square.stack")
+                    AuraLabel("Go to Album", systemImage: "square.stack")
                 }
             }
             if let artistId = song.artistId {
                 Button {
                     player.pendingArtistId = artistId
                 } label: {
-                    Label("Go to Artist", systemImage: "person")
+                    AuraLabel("Go to Artist", systemImage: "person")
                 }
             }
         }
-        .confirmationDialog("Radio already exists", isPresented: $showRadioExistsDialog) {
+        .auraConfirmationDialog("Radio already exists", isPresented: $showRadioExistsDialog) {
             if let savedId = existingRadioPlaylistId {
                 Button("View Saved Playlist") {
                     player.pendingPlaylistId = savedId
@@ -160,7 +160,7 @@ struct SongRowView: View {
             Button("Generate New Radio") {
                 player.startRadioFromSong(song)
             }
-            Button("Cancel", role: .cancel) { }
+            Button("Cancel", role: AuraButtonRole.cancel) { }
         } message: {
             Text("\"\(existingRadioPlaylistName)\" already exists. View it or generate a new one?")
         }
@@ -245,23 +245,23 @@ private struct SongRowSwipeModifier: ViewModifier {
             content
         } else {
             content
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                .auraSwipeActions(edge: .trailing, allowsFullSwipe: true) {
                     Button { player.playNext(song) } label: {
                         Image(systemName: "text.insert")
                     }
-                    .accessibilityLabel("Play Next")
+                    .auraAccessibilityLabel("Play Next")
                     .auraTint(.blue)
                     Button { toggleStar() } label: {
                         Image(systemName: song.isStarred ? "heart.slash" : "heart")
                     }
-                    .accessibilityLabel(song.isStarred ? "Unfavorite" : "Favorite")
+                    .auraAccessibilityLabel(song.isStarred ? "Unfavorite" : "Favorite")
                     .auraTint(.green)
                 }
-                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                .auraSwipeActions(edge: .leading, allowsFullSwipe: true) {
                     Button { player.addToQueue(song) } label: {
                         Image(systemName: "text.append")
                     }
-                    .accessibilityLabel("Add to Queue")
+                    .auraAccessibilityLabel("Add to Queue")
                     .auraTint(.orange)
                 }
         }
@@ -285,7 +285,7 @@ private struct SongRowSwipeModifier: ViewModifier {
 private struct SongDownloadBadge: View {
     let songId: String
     let accentColor: Color
-    @ScaledMetric(relativeTo: .caption2) private var ringSize: CGFloat = 13
+    @AuraScaledMetric(relativeTo: .auraCaption2) private var ringSize: CGFloat = 13
 
     private enum VisualState: Equatable {
         case downloaded, downloading, waiting, paused, none
@@ -307,8 +307,8 @@ private struct SongDownloadBadge: View {
             switch state {
             case .downloaded:
                 Image(systemName: "arrow.down.circle.fill")
-                    .font(.caption2)
-                    .auraForegroundStyle(accentColor.opacity(0.6))
+                    .font(.auraCaption2)
+                    .auraForegroundColor(accentColor.opacity(0.6))
             case .downloading:
                 SongDownloadRing(songId: songId, accentColor: accentColor, size: ringSize)
             case .waiting:
@@ -317,8 +317,8 @@ private struct SongDownloadBadge: View {
                     .frame(width: ringSize, height: ringSize)
             case .paused:
                 Image(systemName: "pause.circle")
-                    .font(.caption2)
-                    .auraForegroundStyle(.secondary)
+                    .font(.auraCaption2)
+                    .auraForegroundColor(.secondary)
             case .none:
                 EmptyView()
             }

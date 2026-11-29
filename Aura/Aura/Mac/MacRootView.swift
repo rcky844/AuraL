@@ -11,21 +11,21 @@ enum MacSection: String, Hashable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .home: return String(localized: "Home")
-        case .mixes: return String(localized: "Made For You")
-        case .radar: return String(localized: "Radar")
-        case .wrapped: return String(localized: "Wrapped")
-        case .downloads: return String(localized: "Downloads")
-        case .albums: return String(localized: "Albums")
-        case .artists: return String(localized: "Artists")
-        case .songs: return String(localized: "Songs")
-        case .favorites: return String(localized: "Favorites")
-        case .recentlyPlayed: return String(localized: "Recently Played")
-        case .frequentlyPlayed: return String(localized: "Frequently Played")
-        case .random: return String(localized: "Random")
-        case .albumArtists: return String(localized: "Album Artists")
-        case .genres: return String(localized: "Genres")
-        case .playlists: return String(localized: "Playlists")
+        case .home: return auraLocalized("Home")
+        case .mixes: return auraLocalized("Made For You")
+        case .radar: return auraLocalized("Radar")
+        case .wrapped: return auraLocalized("Wrapped")
+        case .downloads: return auraLocalized("Downloads")
+        case .albums: return auraLocalized("Albums")
+        case .artists: return auraLocalized("Artists")
+        case .songs: return auraLocalized("Songs")
+        case .favorites: return auraLocalized("Favorites")
+        case .recentlyPlayed: return auraLocalized("Recently Played")
+        case .frequentlyPlayed: return auraLocalized("Frequently Played")
+        case .random: return auraLocalized("Random")
+        case .albumArtists: return auraLocalized("Album Artists")
+        case .genres: return auraLocalized("Genres")
+        case .playlists: return auraLocalized("Playlists")
         }
     }
 
@@ -91,7 +91,7 @@ struct MacRootView: View {
             }
         }
         .blur(radius: panel.isShown || Self.fetchPanelShown || MacSupportPrompt.shared.isShown ? 10 : 0)
-        .overlay {
+        .auraOverlay {
             if panel.isShown {
                 ZStack {
                     Color.black.opacity(0.45)
@@ -104,7 +104,7 @@ struct MacRootView: View {
             }
         }
         .auraAnimation(.smooth(duration: 0.25), value: panel.isShown)
-        .overlay {
+        .auraOverlay {
             if MacSupportPrompt.shared.isShown {
                 ZStack {
                     // Takes the clicks meant for what's behind, and closes the card like its cross.
@@ -120,7 +120,7 @@ struct MacRootView: View {
         }
         .auraAnimation(.smooth(duration: 0.25), value: MacSupportPrompt.shared.isShown)
         #if !APPSTORE_BUILD
-        .overlay {
+        .auraOverlay {
             if MacFetchPanel.shared.isShown {
                 ZStack {
                     Color.black.opacity(0.45)
@@ -190,7 +190,7 @@ struct MacRootView: View {
                     // puts a toolbar back on every section change and `MacWindowChrome` takes it
                     // off a moment later, so each title landed low, then jumped up.
                     .safeAreaPadding(.top, Self.pageRoom)
-                    .auraIgnoresSafeArea(.container, edges: .top)
+                    .auraIgnoresSafeArea(region: .container, edges: .top)
                     .navigationDestination(for: Album.self) { pushed(MacAlbumDetailView(album: $0)) }
                     .navigationDestination(for: Artist.self) { pushed(MacArtistDetailView(artist: $0)) }
                     .navigationDestination(for: Playlist.self) { pushed(MacPlaylistDetailView(playlist: $0)) }
@@ -209,7 +209,7 @@ struct MacRootView: View {
                 // window's top edge or read through the field. Drawn here, once, for every
                 // page: the system's soft scroll edge only comes with a toolbar, and this
                 // window has none. Nothing rests in that room, so only scrolled content meets it.
-                .mask { Self.topFade.auraIgnoresSafeArea() }
+                .auraMask { Self.topFade.auraIgnoresSafeArea() }
             }
             // The way back, over the fade rather than in the page under it.
             .overlay(alignment: .topLeading) { if !path.isEmpty { backButton } }
@@ -232,14 +232,14 @@ struct MacRootView: View {
                     }
                 }
                     .padding(.top, 16)
-                    .auraIgnoresSafeArea(.container, edges: .top)
+                    .auraIgnoresSafeArea(region: .container, edges: .top)
             }
             // Picking a section leaves the search, as it hands the page back.
             .onChange(of: section) { _, _ in query = "" }
         }
         // Spans the full width, under the sidebar as well — the transport belongs to the
         // window, not to whichever section happens to be showing.
-        .overlay {
+        .auraOverlay {
             if player.isShowingNowPlaying {
                 MacNowPlayingView { withAnimation(.easeInOut(duration: 0.28)) { player.isShowingNowPlaying = false } }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -323,7 +323,7 @@ struct MacRootView: View {
             // The full room even in full screen, where the sections need less: the way back
             // sits in it, above the cover.
             .environment(\.macTopRoom, Self.pageRoom)
-            .auraIgnoresSafeArea(.container, edges: .top)
+            .auraIgnoresSafeArea(region: .container, edges: .top)
             .macPageEntrance()
     }
 
@@ -351,7 +351,7 @@ struct MacRootView: View {
         // them, and of the sidebar's while the sidebar is folded.
         .padding(.leading, preferences.sidebarVisible ? 18 : windowState.isFullScreen ? 56 : 118)
         .padding(.top, 18)
-        .auraIgnoresSafeArea(.container, edges: .top)
+        .auraIgnoresSafeArea(region: .container, edges: .top)
     }
 
     /// Kept in a preference so the View menu can reach it: with no toolbar there is no

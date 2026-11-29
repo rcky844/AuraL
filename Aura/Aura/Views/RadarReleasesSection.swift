@@ -27,7 +27,6 @@ struct RadarReleaseRow: View {
     let open: () -> Void
 
     @EnvironmentObject private var player: AudioPlayer
-    @Environment(\.openURL) private var openURL
     @Environment(\.appAccentColor) private var accentColor
     @State private var showSoulseek = false
     @State private var isLoadingPreview = false
@@ -63,103 +62,103 @@ struct RadarReleaseRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(release.title)
                     .font(Self.titleFont)
-                    .auraForegroundStyle(isCurrent ? AnyShapeStyle(accentColor) : AnyShapeStyle(.primary))
+                    .auraForegroundColor(isCurrent ? accentColor : Color.primary)
                     .lineLimit(1)
                 Text(details)
                     .font(Self.detailFont)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                     .lineLimit(1)
             }
             Spacer()
             Group {
                 if isLoadingPreview {
-                    ProgressView()
+                    AuraProgressView()
                 } else if isHeld {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.title3)
-                        .auraForegroundStyle(accentColor)
-                        .accessibilityLabel("In your library")
+                        .font(.auraTitle3)
+                        .auraForegroundColor(accentColor)
+                        .auraAccessibilityLabel("In your library")
                 } else if canSearchSoulseek {
                     getControl
                 } else {
                     Image(systemName: "play.circle")
-                        .font(.title3)
-                        .auraForegroundStyle(.tertiary)
+                        .font(.auraTitle3)
+                        .auraForegroundColor(Color.auraTertiary)
                 }
             }
             .frame(width: 32)
         }
         .contentShape(Rectangle())
         .onTapGesture { Task { await tap() } }
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+        .auraSwipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { Task { await enqueue(next: false) } } label: { Image(systemName: "text.append") }
-                .accessibilityLabel("Add to Queue").auraTint(.orange)
+                .auraAccessibilityLabel("Add to Queue").auraTint(.orange)
         }
         // Play Next on a full swipe; Hide only on a deliberate tap — there's no list to bring
         // it back from.
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        .auraSwipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button { Task { await enqueue(next: true) } } label: { Image(systemName: "text.insert") }
-                .accessibilityLabel("Play Next").auraTint(.blue)
+                .auraAccessibilityLabel("Play Next").auraTint(.blue)
             #if !APPSTORE_BUILD
             if canSearchSoulseek && !isHeld && ReleaseFetcher.shared.fetch(for: release.id) == nil {
                 Button { ReleaseFetcher.shared.get(release) } label: { Image(systemName: "arrow.down.circle") }
-                    .accessibilityLabel("Get It").auraTint(accentColor)
+                    .auraAccessibilityLabel("Get It").auraTint(accentColor)
             }
             #endif
-            Button(role: .destructive) {
+            Button(role: AuraButtonRole.destructive) {
                 withAnimation { RadarService.shared.hide(release) }
             } label: {
-                Label("Hide", systemImage: "xmark")
+                AuraLabel("Hide", systemImage: "xmark")
             }
         }
         .contextMenu {
             Button { Task { await enqueue(next: true) } } label: {
-                Label("Play Next", systemImage: "text.insert")
+                AuraLabel("Play Next", systemImage: "text.insert")
             }
             Button { Task { await enqueue(next: false) } } label: {
-                Label("Add to Queue", systemImage: "text.append")
+                AuraLabel("Add to Queue", systemImage: "text.append")
             }
             Divider()
             if isHeld {
                 Button { Task { await tap() } } label: {
-                    Label(heldSingle == nil ? "Open" : "Play", systemImage: "play.circle")
+                    AuraLabel(heldSingle == nil ? "Open" : "Play", systemImage: "play.circle")
                 }
             } else {
                 Button { Task { await playPreviews() } } label: {
-                    Label("Play Previews", systemImage: "play.circle")
+                    AuraLabel("Play Previews", systemImage: "play.circle")
                 }
             }
             if let deezerURL {
-                Button { openURL(deezerURL) } label: {
-                    Label("Open in Deezer", systemImage: "arrow.up.right")
+                Button { auraOpen(deezerURL) } label: {
+                    AuraLabel("Open in Deezer", systemImage: "arrow.up.right")
                 }
             }
             if canSearchSoulseek && !isHeld {
                 #if !APPSTORE_BUILD
                 Button { ReleaseFetcher.shared.get(release) } label: {
-                    Label("Get It", systemImage: "arrow.down.circle")
+                    AuraLabel("Get It", systemImage: "arrow.down.circle")
                 }
                 #endif
                 Button { showSoulseek = true } label: {
-                    Label("Search by Hand", systemImage: "magnifyingglass")
+                    AuraLabel("Search by Hand", systemImage: "magnifyingglass")
                 }
             }
             if let artistId = release.artist.libraryId {
                 Button { player.pendingArtistId = artistId } label: {
-                    Label("Go to Artist", systemImage: "person")
+                    AuraLabel("Go to Artist", systemImage: "person")
                 }
             }
-            Button(role: .destructive) {
+            Button(role: AuraButtonRole.destructive) {
                 withAnimation { RadarService.shared.unfollow(release.artist) }
             } label: {
-                Label("Stop Following \(release.artist.name)", systemImage: "person.crop.circle.badge.minus")
+                AuraLabel("Stop Following \(release.artist.name)", systemImage: "person.crop.circle.badge.minus")
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(release.title), \(release.typeLabel) by \(release.byline), \(dateLabel)")
-        .accessibilityHint(isHeld ? (heldSingle == nil ? "Opens its songs" : "Plays it from your library")
+        .auraAccessibilityElement(.combine)
+        .auraAccessibilityLabel("\(release.title), \(release.typeLabel) by \(release.byline), \(dateLabel)")
+        .auraAccessibilityHint(isHeld ? (heldSingle == nil ? "Opens its songs" : "Plays it from your library")
                                   : isOneSong ? "Plays its preview" : "Opens its songs")
-        .accessibilityAddTraits(.isButton)
+        .auraAccessibilityAddTraits(.isButton)
         .sheet(isPresented: $showSoulseek) { soulseekSheet }
         .scrollEnter()
     }
@@ -187,7 +186,7 @@ struct RadarReleaseRow: View {
         if let song = heldSingle {
             let queue = RadarService.shared.queue(playing: [song], of: release)
             player.playSong(song, fromQueue: queue, startIndex: queue.firstIndex { $0.id == song.id } ?? 0,
-                            source: .mix(id: "radar", name: String(localized: "Radar")))
+                            source: .mix(id: "radar", name: auraLocalized("Radar")))
             return
         }
         if isHeld { return open() }
@@ -203,19 +202,19 @@ struct RadarReleaseRow: View {
         isLoadingPreview = true
         defer { isLoadingPreview = false }
         guard let tracks = await RadarService.shared.tracks(of: release) else {
-            ToastManager.shared.show(String(localized: "Deezer couldn't be reached"), icon: "wifi.exclamationmark")
+            ToastManager.shared.show(auraLocalized("Deezer couldn't be reached"), icon: "wifi.exclamationmark")
             return
         }
         if fromRow, tracks.count > 1 { return open() }
         let songs = tracks.compactMap { $0.previewSong(of: release) }
         guard let first = songs.first else {
-            ToastManager.shared.show(String(localized: "No previews for this release"), icon: "speaker.slash")
+            ToastManager.shared.show(auraLocalized("No previews for this release"), icon: "speaker.slash")
             return
         }
         let queue = RadarService.shared.queue(playing: songs, of: release)
         let index = queue.firstIndex { $0.id == first.id } ?? 0
         player.playSong(first, fromQueue: queue, startIndex: index,
-                        source: .mix(id: "radar", name: String(localized: "Radar")))
+                        source: .mix(id: "radar", name: auraLocalized("Radar")))
         if !fromRow { player.isShowingNowPlaying = true }
     }
 
@@ -225,13 +224,13 @@ struct RadarReleaseRow: View {
         var songs = isHeld ? RadarService.shared.current?.inLibrary[release.id] ?? [] : []
         if songs.isEmpty {
             guard let tracks = await RadarService.shared.tracks(of: release) else {
-                ToastManager.shared.show(String(localized: "Deezer couldn't be reached"), icon: "wifi.exclamationmark")
+                ToastManager.shared.show(auraLocalized("Deezer couldn't be reached"), icon: "wifi.exclamationmark")
                 return
             }
             songs = tracks.compactMap { $0.previewSong(of: release) }
         }
         guard !songs.isEmpty else {
-            ToastManager.shared.show(String(localized: "No previews for this release"), icon: "speaker.slash")
+            ToastManager.shared.show(auraLocalized("No previews for this release"), icon: "speaker.slash")
             return
         }
         // Play Next one by one would land them in reverse.
@@ -248,19 +247,19 @@ struct RadarReleaseRow: View {
             FetchRing(fetch: fetch!)
         case .ready?:
             Image(systemName: "checkmark.circle.fill")
-                .font(.title3)
-                .auraForegroundStyle(accentColor)
-                .accessibilityLabel("In your library")
+                .font(.auraTitle3)
+                .auraForegroundColor(accentColor)
+                .auraAccessibilityLabel("In your library")
         default:
             Button { ReleaseFetcher.shared.get(release) } label: {
                 Image(systemName: fetch?.stage == .failed ? "arrow.clockwise.circle" : "arrow.down.circle")
-                    .font(.title3)
-                    .auraForegroundStyle(fetch?.stage == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .font(.auraTitle3)
+                    .auraForegroundColor(fetch?.stage == .failed ? Color.orange : Color.secondary)
                     .frame(width: 32, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Get It")
+            .auraButtonStyle(.borderless)
+            .auraAccessibilityLabel("Get It")
         }
         #endif
     }
@@ -270,15 +269,15 @@ struct RadarReleaseRow: View {
     private var details: String {
         var parts = [release.byline, release.typeLabel, dateLabel]
         if let lacking = RadarService.shared.current?.lacking?[release.id] {
-            parts.append(String(localized: "\(lacking) to get"))
+            parts.append(auraLocalized("\(lacking) to get"))
         } else if !isHeld && RadarService.shared.isComing(release) {
-            parts.append(String(localized: "On its way"))
+            parts.append(auraLocalized("On its way"))
         }
         return parts.joined(separator: " · ")
     }
 
     private var dateLabel: String {
-        release.releaseDate?.formatted(.dateTime.month(.abbreviated).day()) ?? release.released
+        release.releaseDate?.auraFormattedMonthDay() ?? release.released
     }
 
     @ViewBuilder
@@ -289,8 +288,10 @@ struct RadarReleaseRow: View {
                 .auraNavigationTitle("Soulseek")
                 .auraNavigationBarTitleDisplayMode(.inline)
                 .auraToolbar {
-                    ToolbarItem(placement: .confirmationAction) {
+                    if #available(iOS 14.0, *) {
+                        AuraToolbarItem(placement: .confirmationAction) {
                         Button("Done") { showSoulseek = false }
+                    }
                     }
                 }
         }
@@ -329,11 +330,11 @@ struct FetchRing: View {
                 .auraAnimation(.easeInOut(duration: 0.3), value: fetch.progress)
             Image(systemName: fetch.stage == .importing ? "tray.and.arrow.down.fill" : "arrow.down")
                 .font(.system(size: 9, weight: .bold))
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
         }
         .frame(width: 22, height: 22)
         .onAppear { spin = true }
-        .accessibilityLabel(fetch.headline)
+        .auraAccessibilityLabel(fetch.headline)
     }
 }
 #endif

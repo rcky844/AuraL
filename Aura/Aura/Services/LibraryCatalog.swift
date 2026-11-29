@@ -85,8 +85,8 @@ enum LibraryCatalog {
             mixes.insert(WatchItem(kind: .mix, id: "radar", title: radar.mix.title,
                                    subtitle: radar.mix.subtitle, coverArt: cover), at: 0)
         }
-        let favourites = WatchItem(kind: .favorites, id: "favorites", title: String(localized: "Favorites"),
-                                   subtitle: String(localized: "Your starred songs"), coverArt: nil)
+        let favourites = WatchItem(kind: .favorites, id: "favorites", title: auraLocalized("Favorites"),
+                                   subtitle: auraLocalized("Your starred songs"), coverArt: nil)
         var playlists = [favourites]
         if let server = ServerManager.shared.currentServer {
             do {
@@ -221,7 +221,7 @@ enum LibraryCatalog {
     }
 
     static func item(_ playlist: Playlist) -> WatchItem {
-        let count = playlist.songCount.map { String(localized: "\($0) songs") } ?? ""
+        let count = playlist.songCount.map { auraLocalized("\($0) songs") } ?? ""
         return WatchItem(kind: .playlist, id: playlist.id, title: playlist.name, subtitle: count,
                          coverArt: playlist.coverArt)
     }
@@ -232,12 +232,12 @@ enum LibraryCatalog {
     }
 
     static func item(_ artist: Artist) -> WatchItem {
-        WatchItem(kind: .artist, id: artist.id, title: artist.name, subtitle: String(localized: "Artist"),
+        WatchItem(kind: .artist, id: artist.id, title: artist.name, subtitle: auraLocalized("Artist"),
                   coverArt: artist.coverArt)
     }
 
     static func item(_ song: Song) -> WatchItem {
-        WatchItem(kind: .song, id: song.id, title: song.title, subtitle: song.artist ?? String(localized: "Unknown Artist"),
+        WatchItem(kind: .song, id: song.id, title: song.title, subtitle: song.artist ?? auraLocalized("Unknown Artist"),
                   coverArt: song.coverArt)
     }
 }

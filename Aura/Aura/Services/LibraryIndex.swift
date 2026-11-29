@@ -236,9 +236,9 @@ final class LibraryIndex {
             for page in results {
                 all += page
                 // A library under a batch ends here; counted all the same, or Home sat at 0.
-                if page.count < pageSize { if let progress { let n = all.count; await progress(n) }; return all }
+                if page.count < pageSize { if let progress { let n = all.count; progress(n) }; return all }
             }
-            if let progress { let n = all.count; await progress(n) }
+            if let progress { let n = all.count; progress(n) }
             offset += batch * pageSize
         }
     }

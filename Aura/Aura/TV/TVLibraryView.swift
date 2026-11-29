@@ -39,7 +39,7 @@ struct TVLibraryView: View {
     @State private var playlists: [Playlist] = []
     @State private var loading = false
 
-    private let columns = Array(repeating: GridItem(.fixed(300), spacing: 48, alignment: .top), count: 5)
+    private let columns = Array(repeating: AuraGridItem(.fixed(300), spacing: 48, alignment: .top), count: 5)
 
     var body: some View {
         ScrollView {
@@ -48,7 +48,7 @@ struct TVLibraryView: View {
                     Picker("Library", selection: $section) {
                         ForEach(Section.allCases) { Text($0.title).tag($0) }
                     }
-                    .pickerStyle(.segmented)
+                    .auraPickerStyle(.segmented)
                     .frame(maxWidth: 1100)
                     if section != .playlists && section != .genres { options }
                 }
@@ -88,9 +88,9 @@ struct TVLibraryView: View {
     @ViewBuilder private var content: some View {
         switch section {
         case .albums:
-            LazyVGrid(columns: columns, spacing: 60) { ForEach(albums) { TVAlbumLink(album: $0) } }
+            AuraLazyVGrid(columns: columns, spacing: 60) { ForEach(albums) { TVAlbumLink(album: $0) } }
         case .artists:
-            LazyVGrid(columns: columns, spacing: 60) { ForEach(shownArtists) { TVArtistLink(artist: $0, width: 300) } }
+            AuraLazyVGrid(columns: columns, spacing: 60) { ForEach(shownArtists) { TVArtistLink(artist: $0, width: 300) } }
         case .songs:
             if !songs.isEmpty {
                 VStack(alignment: .leading, spacing: 24) {
@@ -98,7 +98,7 @@ struct TVLibraryView: View {
                         Button { TVPlayback.shared.play(songs, source: songSource) } label: { Label("Play", systemImage: "play.fill") }
                         Button { TVPlayback.shared.play(songs, source: songSource, shuffled: true) } label: { Label("Shuffle", systemImage: "shuffle") }
                     }
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 40), GridItem(.flexible())], spacing: 6) {
+                    AuraLazyVGrid(columns: [AuraGridItem(.flexible(minimum: nil, maximum: nil), spacing: 40), AuraGridItem(.flexible(minimum: nil, maximum: nil))], spacing: 6) {
                         ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
                             TVSongRow(song: song, showsArtwork: true) {
                                 TVPlayback.shared.play(songs, from: index, source: songSource)
@@ -109,7 +109,7 @@ struct TVLibraryView: View {
                 .padding(.horizontal, 80)
             }
         case .genres:
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 4), spacing: 40) {
+            AuraLazyVGrid(columns: Array(repeating: AuraGridItem(.flexible(minimum: nil, maximum: nil), spacing: 40), count: 4), spacing: 40) {
                 ForEach(genres, id: \.value) { genre in
                     NavigationLink(value: TVGenre(name: genre.value)) {
                         VStack(alignment: .leading, spacing: 6) {
@@ -126,7 +126,7 @@ struct TVLibraryView: View {
             }
             .padding(.horizontal, 80)
         case .playlists:
-            LazyVGrid(columns: columns, spacing: 60) { ForEach(playlists) { TVPlaylistLink(playlist: $0) } }
+            AuraLazyVGrid(columns: columns, spacing: 60) { ForEach(playlists) { TVPlaylistLink(playlist: $0) } }
         }
     }
 
@@ -256,11 +256,11 @@ struct TVSearchView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 50) {
+            AuraLazyVStack(alignment: .leading, spacing: 50) {
                 if let songs = result?.song, !songs.isEmpty {
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Songs").font(.system(size: 36, weight: .bold))
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 40), GridItem(.flexible())], spacing: 6) {
+                        AuraLazyVGrid(columns: [AuraGridItem(.flexible(minimum: nil, maximum: nil), spacing: 40), AuraGridItem(.flexible(minimum: nil, maximum: nil))], spacing: 6) {
                             ForEach(Array(songs.prefix(10).enumerated()), id: \.offset) { index, song in
                                 TVSongRow(song: song, showsArtwork: true) {
                                     TVPlayback.shared.play(songs, from: index, source: .search(query: query))

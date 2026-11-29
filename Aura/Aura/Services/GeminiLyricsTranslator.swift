@@ -55,15 +55,15 @@ enum GeminiLyricsTranslator {
 
         var errorDescription: String? {
             switch self {
-            case .refusedKey: return String(localized: "Google refused the key.")
+            case .refusedKey: return auraLocalized("Google refused the key.")
             case .quota(let until?):
-                return String(localized: "Gemini's free quota is spent until \(until.formatted(date: .omitted, time: .shortened)).")
-            case .quota(nil): return String(localized: "Gemini's free quota is spent for now.")
-            case .busy: return String(localized: "Google is busy. Tap to try again.")
+                return auraLocalized("Gemini's free quota is spent until \(until.auraFormattedTimeShortened()).")
+            case .quota(nil): return auraLocalized("Gemini's free quota is spent for now.")
+            case .busy: return auraLocalized("Google is busy. Tap to try again.")
             // Google's own message is for the log: in place of the artist it was a line of
             // jargon cut off halfway.
-            case .server(let status, _): return String(localized: "Google couldn't translate this song (\(status)).")
-            case .unreadable: return String(localized: "Google's answer couldn't be read.")
+            case .server(let status, _): return auraLocalized("Google couldn't translate this song (\(status)).")
+            case .unreadable: return auraLocalized("Google's answer couldn't be read.")
             }
         }
     }

@@ -35,7 +35,7 @@ struct MacSongRow: View {
                     .font(.system(size: 14, weight: .medium))
                     .auraForegroundStyle(isCurrent ? Color.appAccent : .primary)
                     .lineLimit(1)
-                Text(song.artist ?? String(localized: "Unknown Artist"))
+                Text(song.artist ?? auraLocalized("Unknown Artist"))
                     .font(.system(size: 12))
                     .auraForegroundStyle(.secondary)
                     .lineLimit(1)
@@ -148,7 +148,7 @@ final class MacSongActions {
                 try await PlaylistEditQueue.shared.add(songs, to: playlist.id)
                 await MainActor.run {
                     songs.forEach { PlaylistMembershipCache.shared.markSongInPlaylist(songId: $0.id, playlistId: playlist.id) }
-                    ToastManager.shared.show(String(localized: "Added to \(playlist.name)"), icon: "text.badge.plus")
+                    ToastManager.shared.show(auraLocalized("Added to \(playlist.name)"), icon: "text.badge.plus")
                 }
                 refreshPlaylists()
             } catch {
@@ -163,7 +163,7 @@ final class MacSongActions {
         Task {
             do {
                 try await SubsonicClient.shared.createPlaylist(server: server, name: name, songIds: songs.map(\.id))
-                await MainActor.run { ToastManager.shared.show(String(localized: "Created \(name)"), icon: "plus.circle.fill") }
+                await MainActor.run { ToastManager.shared.show(auraLocalized("Created \(name)"), icon: "plus.circle.fill") }
                 refreshPlaylists()
             } catch {
                 AppLogger.shared.log("Failed to create playlist: \(error.localizedDescription)")
@@ -177,12 +177,12 @@ final class MacSongActions {
             let links = await SongLinkService.shared.fetchLinks(title: song.title, artist: song.artist ?? "")
             await MainActor.run {
                 guard let url = links?.pageUrl else {
-                    ToastManager.shared.show(String(localized: "No link found for this song"), icon: "link")
+                    ToastManager.shared.show(auraLocalized("No link found for this song"), icon: "link")
                     return
                 }
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(url, forType: .string)
-                ToastManager.shared.show(String(localized: "Link copied"), icon: "link")
+                ToastManager.shared.show(auraLocalized("Link copied"), icon: "link")
             }
         }
     }
@@ -246,23 +246,23 @@ struct MacSongMenuItems: View {
 /// Everything known about a song: the phone's File Info and Credits sheets in one.
 struct MacSongInfoSheet: View {
     let song: Song
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @State private var credits: SongCredits?
     @State private var loadingCredits = true
 
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                Section {
+                AuraSection {
                     HStack(spacing: 14) {
                         CoverArtImage(coverArt: song.coverArt ?? song.albumId, size: 72, cornerRadius: 8, fallbackCoverArt: song.albumId)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(song.title).font(.headline)
-                            Text(song.artist ?? String(localized: "Unknown Artist")).auraForegroundStyle(.secondary)
+                            Text(song.artist ?? auraLocalized("Unknown Artist")).auraForegroundStyle(.secondary)
                         }
                     }
                 }
-                Section("Track Info") {
+                AuraSection("Track Info") {
                     row("Title", song.title)
                     row("Artist", song.artist)
                     row("Album", song.album)
@@ -277,14 +277,14 @@ struct MacSongInfoSheet: View {
                 SongFileSections(song: song)
                 // MusicBrainz's credits, when it knows the song; nothing at all when it doesn't.
                 if loadingCredits {
-                    Section("Credits") {
+                    AuraSection("Credits") {
                         HStack {
                             ProgressView().controlSize(.small)
                             Text("Looking up credits…").auraForegroundStyle(.secondary)
                         }
                     }
                 } else if let credits, credits.hasAnyCredits {
-                    Section("Credits") {
+                    AuraSection("Credits") {
                         people("Written By", credits.writers)
                         people("Composed By", credits.composers)
                         people("Lyrics By", credits.lyricists)

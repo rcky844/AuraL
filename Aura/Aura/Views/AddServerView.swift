@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AddServerView: View {
     @EnvironmentObject private var serverManager: ServerManager
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
 
     @State private var url = ""
     @State private var username = ""
@@ -23,24 +23,24 @@ struct AddServerView: View {
     var body: some View {
         AuraPlainNavigationStack {
             Form {
-                Section {
+                AuraSection {
                     TextField("http:// example.com:4533", text: $url)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                        .auraTextInputAutocapitalization(.never)
+                        .auraAutocorrectionDisabled()
                         .keyboardType(.URL)
                     TextField("Username", text: $username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                        .auraTextInputAutocapitalization(.never)
+                        .auraAutocorrectionDisabled()
                     SecureField("Password", text: $password)
                     TextField("Server Name (required)", text: $friendlyName)
-                        .autocorrectionDisabled()
+                        .auraAutocorrectionDisabled()
                 }
 
-                Section {
+                AuraSection {
                     auraMultilineTextField("Name: value, one per line", text: $headers, maxLines: 6)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .font(.callout.monospaced())
+                        .auraTextInputAutocapitalization(.never)
+                        .auraAutocorrectionDisabled()
+                        .font(.callout.auraMonospaced())
                 } header: {
                     Text("Custom Headers")
                 } footer: {
@@ -48,33 +48,33 @@ struct AddServerView: View {
                 }
 
                 if isInsecureURL {
-                    Section {
-                        Label {
+                    AuraSection {
+                        AuraLabel {
                             Text("This server uses an unencrypted (HTTP) connection — your password and music are sent in the clear. Use HTTPS when possible.")
                         } icon: {
-                            Image(systemName: "lock.open.fill").auraForegroundStyle(.orange)
+                            Image(systemName: "lock.open.fill").auraForegroundColor(.orange)
                         }
                         .font(.caption)
                     }
                 }
 
                 if isTesting {
-                    Section {
+                    AuraSection {
                         HStack(spacing: 12) {
-                            ProgressView()
+                            AuraProgressView()
                             Text("Testing connection…")
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                         }
                     }
                 }
 
                 if let error = error {
-                    Section {
-                        Label {
+                    AuraSection {
+                        AuraLabel {
                             Text(error)
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .auraForegroundStyle(.red)
+                                .auraForegroundColor(.red)
                         }
                         .font(.callout)
                     }
@@ -85,12 +85,16 @@ struct AddServerView: View {
             .auraNavigationTitle("add new server")
             .auraNavigationBarTitleDisplayMode(.inline)
             .auraToolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                }
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .confirmationAction) {
                     Button("Add") { Task { await addServer() } }
                         .disabled(!formValid || isTesting)
+                }
                 }
             }
         }
@@ -108,7 +112,7 @@ struct AddServerView: View {
               let scheme = comps.scheme?.lowercased(), scheme == "http" || scheme == "https",
               let host = comps.host, !host.isEmpty else {
             await MainActor.run {
-                error = String(localized: "Enter a valid server address (e.g. https://music.example.com)")
+                error = auraLocalized("Enter a valid server address (e.g. https://music.example.com)")
                 isTesting = false
             }
             return
@@ -134,13 +138,13 @@ struct AddServerView: View {
                 await MainActor.run { serverManager.addServer(server); dismiss() }
             } else {
                 await MainActor.run {
-                    error = String(localized: "Server rejected the connection — check your credentials")
+                    error = auraLocalized("Server rejected the connection — check your credentials")
                     isTesting = false
                 }
             }
         } catch is ConnectionError {
             await MainActor.run {
-                error = String(localized: "Connection timed out — is the server address correct and reachable?")
+                error = auraLocalized("Connection timed out — is the server address correct and reachable?")
                 isTesting = false
             }
         } catch let urlError as URLError {
@@ -150,7 +154,7 @@ struct AddServerView: View {
             }
         } catch {
             await MainActor.run {
-                self.error = String(localized: "Connection failed: \(error.localizedDescription)")
+                self.error = auraLocalized("Connection failed: \(error.localizedDescription)")
                 isTesting = false
             }
         }
@@ -159,19 +163,19 @@ struct AddServerView: View {
     private static func friendlyMessage(for error: URLError) -> String {
         switch error.code {
         case .notConnectedToInternet:
-            return String(localized: "No internet connection")
+            return auraLocalized("No internet connection")
         case .cannotFindHost:
-            return String(localized: "Server not found — check the address")
+            return auraLocalized("Server not found — check the address")
         case .cannotConnectToHost:
-            return String(localized: "Cannot reach server — is it running?")
+            return auraLocalized("Cannot reach server — is it running?")
         case .timedOut:
-            return String(localized: "Connection timed out — is the server address correct and reachable?")
+            return auraLocalized("Connection timed out — is the server address correct and reachable?")
         case .secureConnectionFailed:
-            return String(localized: "SSL/TLS error — try using http:// instead of https://")
+            return auraLocalized("SSL/TLS error — try using http:// instead of https://")
         case .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:
-            return String(localized: "Server certificate is not trusted — try using http://")
+            return auraLocalized("Server certificate is not trusted — try using http://")
         default:
-            return String(localized: "Connection failed: \(error.localizedDescription)")
+            return auraLocalized("Connection failed: \(error.localizedDescription)")
         }
     }
 }

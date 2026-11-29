@@ -63,8 +63,8 @@ struct TappableArtistText: View {
     let artistString: String
     let primaryArtistId: String?
     var font: Font = .caption
-    var foregroundStyle: AnyShapeStyle = AnyShapeStyle(.secondary)
-    var tappableStyle: AnyShapeStyle = AnyShapeStyle(.secondary)
+    var foregroundStyle: Color = .secondary
+    var tappableStyle: Color = .secondary
     /// If true, dismiss the NowPlaying sheet before navigating (used in NowPlayingView)
     var dismissNowPlaying: Bool = false
     /// Optional closure for in-view navigation (e.g. within NowPlayingView's NavigationStack)
@@ -104,14 +104,14 @@ struct TappableArtistText: View {
                 } label: {
                     Text(artistString)
                         .font(font)
-                        .auraForegroundStyle(tappableStyle)
+                        .auraForegroundColor(tappableStyle)
                         .lineLimit(1)
                 }
-                .buttonStyle(.borderless)
+                .auraButtonStyle(.borderless)
             } else {
                 Text(artistString)
                     .font(font)
-                    .auraForegroundStyle(foregroundStyle)
+                    .auraForegroundColor(foregroundStyle)
                     .lineLimit(1)
             }
         } else {
@@ -131,7 +131,7 @@ struct TappableArtistText: View {
                     // and lost the trailing one — the dot ended up glued to the next name.
                     Text("·")
                         .font(font)
-                        .auraForegroundStyle(foregroundStyle)
+                        .auraForegroundColor(foregroundStyle)
                         .padding(.horizontal, 5)
                 }
                 ArtistNameButton(
@@ -157,7 +157,7 @@ private struct ArtistNameButton: View {
     let name: String
     let fallbackId: String?
     let font: Font
-    let style: AnyShapeStyle
+    let style: Color
     let dismissNowPlaying: Bool
     var onNavigate: ((String) -> Void)? = nil
 
@@ -170,10 +170,10 @@ private struct ArtistNameButton: View {
         } label: {
             Text(name)
                 .font(font)
-                .auraForegroundStyle(style)
+                .auraForegroundColor(style)
                 .opacity(isSearching ? 0.5 : 1.0)
         }
-        .buttonStyle(.borderless)
+        .auraButtonStyle(.borderless)
         .disabled(isSearching)
     }
 

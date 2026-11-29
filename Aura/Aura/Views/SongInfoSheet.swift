@@ -5,14 +5,14 @@ import SwiftUI
 #if os(iOS)
 struct SongInfoSheet: View {
     let song: Song
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     var body: some View {
         AuraPlainNavigationStack {
             List {
-                Section("Track Info") {
+                AuraSection("Track Info") {
                     infoRow("Title", song.title)
-                    infoRow("Artist", song.artist ?? String(localized: "Unknown"))
-                    infoRow("Album", song.album ?? String(localized: "Unknown"))
+                    infoRow("Artist", song.artist ?? auraLocalized("Unknown"))
+                    infoRow("Album", song.album ?? auraLocalized("Unknown"))
                     if let track = song.track { infoRow("Track #", "\(track)") }
                     if let year = song.year { infoRow("Year", "\(year)") }
                     if let genre = song.genre { infoRow("Genre", genre) }
@@ -28,11 +28,15 @@ struct SongInfoSheet: View {
             .auraNavigationTitle("")
             .auraNavigationBarTitleDisplayMode(.inline)
             .auraToolbar {
-                ToolbarItem(placement: .principal) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .principal) {
                     Text("File Info").font(.headline)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                }
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarTrailing) {
                     Button("Done") { dismiss() }
+                }
                 }
             }
         }
@@ -43,10 +47,10 @@ struct SongInfoSheet: View {
             Text(LocalizedStringKey(label))
             Spacer()
             Text(value)
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .lineLimit(2)
                 .multilineTextAlignment(.trailing)
-                .textSelection(.enabled)
+                .auraTextSelection(.enabled)
         }
     }
 }
@@ -63,11 +67,11 @@ struct SongFileSections: View {
         let suffix = song.suffix?.lowercased() ?? ""
         let format: String
         if suffix == "ogg" || suffix == "opus" || suffix == "wma" {
-            format = String(localized: "MP3 (Auto-transcoded from \(suffix.uppercased()))")
+            format = auraLocalized("MP3 (Auto-transcoded from \(suffix.uppercased()))")
         } else if let br = settings.effectiveStreamingQuality.bitRate, suffix == "flac" || suffix == "alac" {
-            format = String(localized: "MP3 \(br) kbps (Transcoded from \(suffix.uppercased()))")
+            format = auraLocalized("MP3 \(br) kbps (Transcoded from \(suffix.uppercased()))")
         } else {
-            format = String(localized: "\(suffix.uppercased()) (Original)")
+            format = auraLocalized("\(suffix.uppercased()) (Original)")
         }
         var file: [(String, String)] = []
         if let bitRate = song.bitRate { file.append(("Bitrate", "\(bitRate) kbps")) }
@@ -83,7 +87,7 @@ struct SongFileSections: View {
 
     var body: some View {
         ForEach(Array(Self.groups(for: song).enumerated()), id: \.offset) { _, group in
-            Section(group.title) {
+            AuraSection(group.title) {
                 ForEach(Array(group.rows.enumerated()), id: \.offset) { _, row in infoRow(row.label, row.value) }
             }
         }
@@ -94,10 +98,10 @@ struct SongFileSections: View {
             Text(LocalizedStringKey(label))
             Spacer()
             Text(value)
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .lineLimit(2)
                 .multilineTextAlignment(.trailing)
-                .textSelection(.enabled)
+                .auraTextSelection(.enabled)
         }
     }
 }
@@ -114,32 +118,32 @@ struct SongRatingMenu: View {
         #if os(iOS)
         // Stars in a row inside the menu: a submenu closed itself whenever the menu redrew.
         // Tapping the current rating clears it.
-        ControlGroup {
+        AuraControlGroup {
             ForEach(1...5, id: \.self) { stars in
                 Button {
                     songs.forEach { ratings.set(stars == current ? 0 : stars, for: $0) }
                 } label: {
                     // Small, so the first and last stars keep inside the other rows' icon margins.
                     Image(systemName: stars <= current ? "star.fill" : "star")
-                        .imageScale(.small)
-                        .accessibilityLabel(String(repeating: "★", count: stars))
+                        .auraImageScale(.small)
+                        .auraAccessibilityLabel(String(repeating: "★", count: stars))
                 }
             }
         }
         .auraPaletteControlGroup()
         .disabled(songs.isEmpty)
         #else
-        Menu {
+        AuraMenu {
             ForEach(0...5, id: \.self) { stars in
                 Button {
                     songs.forEach { ratings.set(stars, for: $0) }
                 } label: {
-                    let label = stars == 0 ? String(localized: "No Rating") : String(repeating: "★", count: stars)
-                    if stars == current { Label(label, systemImage: "checkmark") } else { Text(label) }
+                    let label = stars == 0 ? auraLocalized("No Rating") : String(repeating: "★", count: stars)
+                    if stars == current { AuraLabel(label, systemImage: "checkmark") } else { Text(label) }
                 }
             }
         } label: {
-            Label("Rating", systemImage: "star")
+            AuraLabel("Rating", systemImage: "star")
         }
         .disabled(songs.isEmpty)
         #endif
@@ -156,25 +160,25 @@ struct SongRatingSection: View {
         if !song.isPreview {
             let ratings = SongRatings.shared
             let rating = ratings.rating(for: song)
-            Section("Rating") {
+            AuraSection("Rating") {
                 HStack(spacing: 16) {
                     ForEach(1...5, id: \.self) { star in
                         Button {
                             ratings.set(rating == star ? 0 : star, for: song)
                         } label: {
                             Image(systemName: star <= rating ? "star.fill" : "star")
-                                .font(.title3)
-                                .auraForegroundStyle(accentColor)
+                                .font(.auraTitle3)
+                                .auraForegroundColor(accentColor)
                         }
-                        .buttonStyle(.plain)
+                        .auraButtonStyle(.plain)
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 .auraSensoryFeedback(.selection, trigger: rating)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Rating")
-                .accessibilityValue("\(rating) of 5")
+                .auraAccessibilityElement(.ignore)
+                .auraAccessibilityLabel("Rating")
+                .auraAccessibilityValue("\(rating) of 5")
                 .accessibilityAdjustableAction { direction in
                     switch direction {
                     case .increment: ratings.set(min(rating + 1, 5), for: song)

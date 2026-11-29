@@ -6,6 +6,7 @@ import CarPlay
 /// the library's newest albums. Each opens as the phone's detail pages do, Play and Shuffle
 /// above the songs, and starting anything brings up Now Playing.
 @MainActor
+@available(iOS 14.0, *)
 final class CarPlayBrowser {
     private weak var interfaceController: CPInterfaceController?
     private let player = AudioPlayer.shared
@@ -27,7 +28,7 @@ final class CarPlayBrowser {
     // MARK: - Tabs
 
     private func home() -> CPListTemplate {
-        let template = tab(String(localized: "Home"), symbol: "house.fill")
+        let template = tab(auraLocalized("Home"), symbol: "house.fill")
         Task {
             async let recent = albums("recent", count: 12)
             let mixes = await madeForYou()
@@ -36,12 +37,12 @@ final class CarPlayBrowser {
                 // The name as the section's header, not the row's: a row's title reads as a
                 // link, and there is no page beyond the covers to go to.
                 sections.append(CPListSection(items: [await shelf(mixes)],
-                                              header: String(localized: "Made For You"), sectionIndexTitle: nil))
+                                              header: auraLocalized("Made For You"), sectionIndexTitle: nil))
             }
             let played = await recent
             if !played.isEmpty {
                 sections.append(CPListSection(items: albumGrid(played),
-                                              header: String(localized: "Recently Played"), sectionIndexTitle: nil))
+                                              header: auraLocalized("Recently Played"), sectionIndexTitle: nil))
             }
             fill(template, with: sections)
         }
@@ -49,7 +50,7 @@ final class CarPlayBrowser {
     }
 
     private func playlists() -> CPListTemplate {
-        let template = tab(String(localized: "Playlists"), symbol: "music.note.list")
+        let template = tab(auraLocalized("Playlists"), symbol: "music.note.list")
         fillPlaylists(template)
         playlistsTab = template
         return template
@@ -84,8 +85,8 @@ final class CarPlayBrowser {
                 favouriteSongs = library.favourites
             }
             playlistsListedOffline = available != nil
-            let favourites = WatchItem(kind: .favorites, id: "favorites", title: String(localized: "Favorites"),
-                                       subtitle: String(localized: "Your starred songs"), coverArt: nil)
+            let favourites = WatchItem(kind: .favorites, id: "favorites", title: auraLocalized("Favorites"),
+                                       subtitle: auraLocalized("Your starred songs"), coverArt: nil)
             var pinned = [row(favourites, placeholder: "heart.fill", tint: CarPlayArtwork.accent, songs: favouriteSongs)]
             let settings = AppSettings.shared
             let playlistRow = { (playlist: Playlist) in
@@ -101,14 +102,14 @@ final class CarPlayBrowser {
     }
 
     private func library() -> CPListTemplate {
-        let template = tab(String(localized: "Library"), symbol: "square.stack.fill")
-        let shuffle = action(String(localized: "Shuffle Library"), symbol: "shuffle") { [weak self] in
+        let template = tab(auraLocalized("Library"), symbol: "square.stack.fill")
+        let shuffle = action(auraLocalized("Shuffle Library"), symbol: "shuffle") { [weak self] in
             await self?.shuffleLibrary()
         }
-        let artists = action(String(localized: "Artists"), symbol: "music.mic") { [weak self] in
+        let artists = action(auraLocalized("Artists"), symbol: "music.mic") { [weak self] in
             await self?.showArtists()
         }
-        let radio = action(String(localized: "Radio"), symbol: "antenna.radiowaves.left.and.right") { [weak self] in
+        let radio = action(auraLocalized("Radio"), symbol: "antenna.radiowaves.left.and.right") { [weak self] in
             await self?.showRadio()
         }
         template.updateSections([CPListSection(items: [shuffle, artists, radio])])
@@ -118,7 +119,7 @@ final class CarPlayBrowser {
             fill(template, with: [
                 CPListSection(items: [shuffle, artists, radio]),
                 CPListSection(items: albumGrid(newest),
-                              header: String(localized: "Recently Added"), sectionIndexTitle: nil),
+                              header: auraLocalized("Recently Added"), sectionIndexTitle: nil),
             ])
         }
         return template
@@ -127,7 +128,7 @@ final class CarPlayBrowser {
     /// What this iPhone holds, for the road where the network drops: a shuffle of it all,
     /// then its albums, newest first. Read again each time the tab is shown.
     private func downloaded() -> CPListTemplate {
-        let template = tab(String(localized: "Downloaded"), symbol: "arrow.down.circle.fill")
+        let template = tab(auraLocalized("Downloaded"), symbol: "arrow.down.circle.fill")
         fillDownloaded(template)
         downloadedTab = template
         return template
@@ -150,11 +151,11 @@ final class CarPlayBrowser {
         let songs = library.songs
         guard !songs.isEmpty else {
             template.updateSections([])
-            template.emptyViewTitleVariants = [String(localized: "Download music on your iPhone to play it here without a connection")]
+            template.emptyViewTitleVariants = [auraLocalized("Download music on your iPhone to play it here without a connection")]
             return
         }
-        let shuffle = action(String(localized: "Shuffle Downloaded"), symbol: "shuffle") { [weak self] in
-            let item = WatchItem(kind: .mix, id: "downloaded", title: String(localized: "Downloaded"),
+        let shuffle = action(auraLocalized("Shuffle Downloaded"), symbol: "shuffle") { [weak self] in
+            let item = WatchItem(kind: .mix, id: "downloaded", title: auraLocalized("Downloaded"),
                                  subtitle: "", coverArt: nil)
             await self?.play(songs, of: item, at: 0, shuffled: true)
         }
@@ -176,7 +177,7 @@ final class CarPlayBrowser {
         }
         fill(template, with: [
             CPListSection(items: [shuffle]),
-            CPListSection(items: albums, header: String(localized: "Albums"), sectionIndexTitle: nil),
+            CPListSection(items: albums, header: auraLocalized("Albums"), sectionIndexTitle: nil),
         ])
     }
 
@@ -198,7 +199,7 @@ final class CarPlayBrowser {
             if (lhs.key == "#") != (rhs.key == "#") { return rhs.key == "#" }
             return lhs.key < rhs.key
         }
-        let template = CPListTemplate(title: String(localized: "Artists"), sections: [])
+        let template = CPListTemplate(title: auraLocalized("Artists"), sections: [])
         if sorted.count <= Self.rowLimit, letters.count <= Int(CPListTemplate.maximumSectionCount) {
             fill(template, with: letters.map { letter, artists in
                 CPListSection(items: artists.map { row(LibraryCatalog.item($0), placeholder: "music.mic") },
@@ -252,9 +253,9 @@ final class CarPlayBrowser {
                 self?.play(station)
             }
         }
-        let template = CPListTemplate(title: String(localized: "Radio"), sections: [])
+        let template = CPListTemplate(title: auraLocalized("Radio"), sections: [])
         fill(template, with: [CPListSection(items: rows)])
-        template.emptyViewTitleVariants = [String(localized: "No radio stations on your server")]
+        template.emptyViewTitleVariants = [auraLocalized("No radio stations on your server")]
         interfaceController?.pushTemplate(template, animated: true, completion: nil)
     }
 
@@ -275,7 +276,7 @@ final class CarPlayBrowser {
         let template = CPListTemplate(title: title, sections: [])
         template.tabTitle = title
         template.tabImage = UIImage(systemName: symbol)
-        template.emptyViewTitleVariants = [String(localized: "Loading…")]
+        template.emptyViewTitleVariants = [auraLocalized("Loading…")]
         return template
     }
 
@@ -289,10 +290,10 @@ final class CarPlayBrowser {
             return CPListSection(items: items, header: section.header, sectionIndexTitle: section.sectionIndexTitle)
         }
         template.emptyViewTitleVariants = [ServerManager.shared.currentServer == nil
-            ? String(localized: "Sign in to Aura on your iPhone")
+            ? auraLocalized("Sign in to Aura on your iPhone")
             : !ServerManager.shared.hasNetwork
-            ? String(localized: "No connection — your downloads are in Downloaded")
-            : String(localized: "Nothing here yet")]
+            ? auraLocalized("No connection — your downloads are in Downloaded")
+            : auraLocalized("Nothing here yet")]
         template.updateSections(kept)
     }
 
@@ -345,25 +346,35 @@ final class CarPlayBrowser {
 
     /// Covers without captions: iOS 26's elements, the older image grid before that.
     private static func imageRow(images: [UIImage]) -> CPListImageRowItem {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             CPListImageRowItem(text: nil, elements: elements(images), allowsMultipleLines: true)
         } else {
             CPListImageRowItem(text: "", images: images)
         }
+        #else
+        CPListImageRowItem(text: "", images: images)
+        #endif
     }
 
+    #if compiler(>=6.2)
     @available(iOS 26.0, *)
     private static func elements(_ covers: [UIImage]) -> [CPListImageRowItemRowElement] {
         covers.map { CPListImageRowItemRowElement(image: $0, title: nil, subtitle: nil) }
     }
+    #endif
 
     private static func update(_ row: CPListImageRowItem?, with images: [UIImage]) {
         guard let row else { return }
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             row.elements = elements(images)
         } else {
             row.update(images)
         }
+        #else
+        row.update(images)
+        #endif
     }
 
     /// Albums as rows of covers, the name and artist under each, as the phone's grids show
@@ -400,34 +411,53 @@ final class CarPlayBrowser {
     /// Albums as a grid of covers, with their names underneath. iOS 18 has one line of
     /// caption per image, so the artist rides along in the name there.
     private static func imageRow(images: [UIImage], titles: [String], subtitles: [String?]) -> CPListImageRowItem {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             CPListImageRowItem(text: nil, elements: elements(images: images, titles: titles, subtitles: subtitles),
                                allowsMultipleLines: true)
         } else if #available(iOS 17.4, *) {
-            CPListImageRowItem(text: "", images: images,
-                               imageTitles: zip(titles, subtitles).map { pair in
-                                   pair.1.map { "\(pair.0) — \($0)" } ?? pair.0
-                               })
+            legacyImageRow(images: images, titles: titles, subtitles: subtitles)
         } else {
             CPListImageRowItem(text: "", images: images)
         }
+        #else
+        if #available(iOS 17.4, *) {
+            legacyImageRow(images: images, titles: titles, subtitles: subtitles)
+        } else {
+            CPListImageRowItem(text: "", images: images)
+        }
+        #endif
     }
 
+    @available(iOS 17.4, *)
+    private static func legacyImageRow(images: [UIImage], titles: [String], subtitles: [String?]) -> CPListImageRowItem {
+        CPListImageRowItem(text: "", images: images,
+                           imageTitles: zip(titles, subtitles).map { pair in
+                               pair.1.map { "\(pair.0) — \($0)" } ?? pair.0
+                           })
+    }
+
+    #if compiler(>=6.2)
     @available(iOS 26.0, *)
     private static func elements(images: [UIImage], titles: [String], subtitles: [String?]) -> [CPListImageRowItemRowElement] {
         images.indices.map { index in
             CPListImageRowItemRowElement(image: images[index], title: titles[index], subtitle: subtitles[index])
         }
     }
+    #endif
 
     private static func update(_ row: CPListImageRowItem?, with images: [UIImage],
                                titles: [String], subtitles: [String?]) {
         guard let row else { return }
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             row.elements = elements(images: images, titles: titles, subtitles: subtitles)
         } else {
             row.update(images)
         }
+        #else
+        row.update(images)
+        #endif
     }
 
     // MARK: - Detail
@@ -442,9 +472,11 @@ final class CarPlayBrowser {
         if songs.count == 1 { return await play(songs, of: item, at: 0, shuffled: false) }
         // Under a header the name is already there, large: the bar above goes without it.
         var headed = false
+        #if compiler(>=6.2)
         if #available(iOS 26.4, *) { headed = !songs.isEmpty }
+        #endif
         let template = CPListTemplate(title: headed ? nil : item.title, sections: [])
-        template.emptyViewTitleVariants = [String(localized: "Nothing to play")]
+        template.emptyViewTitleVariants = [auraLocalized("Nothing to play")]
         if !songs.isEmpty {
             let playAll: () async -> Void = { [weak self] in
                 await self?.play(songs, of: item, at: 0, shuffled: false)
@@ -464,23 +496,34 @@ final class CarPlayBrowser {
             if item.kind == .artist, let server = ServerManager.shared.currentServer,
                let albums = try? await SubsonicClient.shared.getArtist(server: server, id: item.id).album,
                !albums.isEmpty {
-                sections = [CPListSection(items: rows, header: String(localized: "Top Songs"), sectionIndexTitle: nil),
+                sections = [CPListSection(items: rows, header: auraLocalized("Top Songs"), sectionIndexTitle: nil),
                             CPListSection(items: albumGrid(Array(albums.prefix(Self.rowLimit - 12))),
-                                          header: String(localized: "Albums"), sectionIndexTitle: nil)]
+                                          header: auraLocalized("Albums"), sectionIndexTitle: nil)]
             }
+            #if compiler(>=6.2)
             if #available(iOS 26.4, *) {
                 template.listHeader = await header(item, cover: cover, play: playAll, shuffle: shuffleAll)
             } else {
-                sections.insert(CPListSection(items: [
-                    action(String(localized: "Play"), symbol: "play.fill", perform: playAll),
-                    action(String(localized: "Shuffle"), symbol: "shuffle", perform: shuffleAll),
-                ]), at: 0)
+                sections.insert(headerActions(play: playAll, shuffle: shuffleAll), at: 0)
             }
+            #else
+            sections.insert(headerActions(play: playAll, shuffle: shuffleAll), at: 0)
+            #endif
             fill(template, with: sections)
         }
         interfaceController?.pushTemplate(template, animated: true, completion: nil)
     }
 
+    /// Before a header can hold them, Play and Shuffle are the first rows on the page.
+    private func headerActions(play: @escaping () async -> Void,
+                               shuffle: @escaping () async -> Void) -> CPListSection {
+        CPListSection(items: [
+            action(auraLocalized("Play"), symbol: "play.fill", perform: play),
+            action(auraLocalized("Shuffle"), symbol: "shuffle", perform: shuffle),
+        ])
+    }
+
+    #if compiler(>=6.2)
     /// The page's head: its cover — the favourites' heart where it has none — its name, and
     /// Play and Shuffle, over a background drawn from the cover.
     @available(iOS 26.4, *)
@@ -510,6 +553,7 @@ final class CarPlayBrowser {
         header.wantsAdaptiveBackgroundStyle = picture != nil
         return header
     }
+    #endif
 
     // MARK: - Up Next
 
@@ -526,18 +570,18 @@ final class CarPlayBrowser {
                 self?.playUpcoming(song, slot: first + offset, queued: false)
             }
         }
-        let template = CPListTemplate(title: String(localized: "Up Next"), sections: [])
+        let template = CPListTemplate(title: auraLocalized("Up Next"), sections: [])
         var sections: [CPListSection] = []
         if !queued.isEmpty {
-            sections.append(CPListSection(items: queued, header: String(localized: "Next in Queue"),
+            sections.append(CPListSection(items: queued, header: auraLocalized("Next in Queue"),
                                           sectionIndexTitle: nil))
         }
         if !autoplay.isEmpty {
-            sections.append(CPListSection(items: autoplay, header: String(localized: "Autoplay"),
+            sections.append(CPListSection(items: autoplay, header: auraLocalized("Autoplay"),
                                           sectionIndexTitle: nil))
         }
         fill(template, with: sections)
-        template.emptyViewTitleVariants = [String(localized: "Nothing in the queue")]
+        template.emptyViewTitleVariants = [auraLocalized("Nothing in the queue")]
         interfaceController?.pushTemplate(template, animated: true, completion: nil)
     }
 

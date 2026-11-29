@@ -159,6 +159,7 @@ enum CoverPortraits {
 
     /// The person cut out of the photo, and the row where the top of their head is.
     private static func cutout(_ cg: CGImage) -> (image: UIImage, headTop: CGFloat)? {
+        guard #available(iOS 14.0, macOS 11.0, tvOS 14.0, *) else { return nil }
         let request = VNGeneratePersonSegmentationRequest()
         request.qualityLevel = .accurate
         request.outputPixelFormat = kCVPixelFormatType_OneComponent8
@@ -231,7 +232,7 @@ struct FramedPortrait: View {
             Image(uiImage: image)
                 .resizable()
                 .frame(width: framing.size.width, height: framing.size.height)
-                .mask {
+                .auraMask {
                     if backdrop != nil && framing.origin.y > 0 {
                         LinearGradient(stops: [.init(color: .clear, location: 0),
                                                .init(color: .black, location: 0.06)],

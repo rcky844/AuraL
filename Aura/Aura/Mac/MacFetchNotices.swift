@@ -246,7 +246,7 @@ struct MacFetchPanelView: View {
                     .frame(maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 2) {
+                    AuraLazyVStack(spacing: 2) {
                         ForEach(fetcher.shown) { MacFetchPanelRow(fetch: $0) }
                     }
                     .padding(10)

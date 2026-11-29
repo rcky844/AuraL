@@ -2,7 +2,7 @@ import AppIntents
 
 // Live Activities are the phone's; the Mac gets the Shortcuts below.
 #if os(iOS)
-@available(iOS 17.0, *)
+@available(iOS 17.0, iOSApplicationExtension 17.0, *)
 struct PlayPauseIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Play or Pause"
     static var description: IntentDescription = "Toggles playback"
@@ -17,7 +17,7 @@ struct PlayPauseIntent: LiveActivityIntent {
     }
 }
 
-@available(iOS 17.0, *)
+@available(iOS 17.0, iOSApplicationExtension 17.0, *)
 struct NextTrackIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Next Track"
     static var description: IntentDescription = "Skips to next track"
@@ -32,7 +32,7 @@ struct NextTrackIntent: LiveActivityIntent {
     }
 }
 
-@available(iOS 17.0, *)
+@available(iOS 17.0, iOSApplicationExtension 17.0, *)
 struct PreviousTrackIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Previous Track"
     static var description: IntentDescription = "Goes to previous track"
@@ -48,7 +48,7 @@ struct PreviousTrackIntent: LiveActivityIntent {
 }
 
 /// The widget's heart. Runs in the app, like the transport above.
-@available(iOS 17.0, *)
+@available(iOS 17.0, iOSApplicationExtension 17.0, *)
 struct FavoriteIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Favourite Current Song"
     static var openAppWhenRun: Bool = false
@@ -158,7 +158,7 @@ struct SiriPlayFavouritesIntent: AudioStartingIntent {
             throw AuraIntentError.unreachable
         }
         let songs = starred.song ?? []
-        guard !songs.isEmpty else { throw AuraIntentError.empty(String(localized: "Favourites")) }
+        guard !songs.isEmpty else { throw AuraIntentError.empty(NSLocalizedString("Favourites", comment: "")) }
         await MainActor.run { AudioPlayer.shared.playShuffled(songs, source: .favorites) }
         return .result()
     }

@@ -46,7 +46,7 @@ struct MacMenuBarPlayer: View {
                 Spacer()
                 Text("-" + MacFormat.time(max(0, player.duration - player.currentTime)))
             }
-            .font(.caption2.monospacedDigit())
+            .font(.auraCaption2.monospacedDigit())
             .auraForegroundStyle(.secondary)
         }
     }
@@ -59,7 +59,7 @@ struct MacMenuBarPlayer: View {
             }
             Button { player.next() } label: { Image(systemName: "forward.fill") }
         }
-        .font(.title3)
+        .font(.auraTitle3)
         .buttonStyle(.borderless)
     }
 }

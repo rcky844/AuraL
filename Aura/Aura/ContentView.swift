@@ -33,7 +33,6 @@ struct ContentView: View {
     @EnvironmentObject private var serverManager: ServerManager
     @EnvironmentObject private var audioPlayer: AudioPlayer
     @State private var selectedTab = 0
-    @Environment(\.scenePhase) private var scenePhase
     @AuraStateObject private var appSettings = AppSettings.shared
     @Environment(\.appAccentColor) private var accentColor
     @State private var showDownloadManager = false
@@ -70,7 +69,7 @@ struct ContentView: View {
             NowPlayingView()
                 .duoPreview()
         }
-        .auraOnChange(of: scenePhase, initial: true) { _, phase in
+        .auraScenePhaseChange(initial: true) { phase in
             // A rating prompt that came due while the app was in the background.
             guard phase == .active else { return }
             Task { try? await Task.auraSleep(seconds: 2); audioPlayer.requestReviewIfDue() }
@@ -150,7 +149,7 @@ struct ContentView: View {
                     TabView(selection: tabSelection) {
                         ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
                             tabContent(for: tab).readTabBottomInset($tabBottomInset)
-                                .tabItem { Label(tab.title, systemImage: tab.icon) }
+                                .tabItem { AuraLabel(tab.title, systemImage: tab.icon) }
                                 .tag(index)
                         }
                     }
@@ -203,7 +202,7 @@ struct ContentView: View {
             }
             // The keyboard doesn't carry them up over what's being typed for: they stay put
             // behind it, faded so they don't show through its glass.
-            .auraIgnoresSafeArea(.keyboard)
+            .auraIgnoresSafeArea(region: .keyboard)
             .opacity(keyboardVisible ? 0 : 1)
             .allowsHitTesting(!keyboardVisible)
 
@@ -212,7 +211,7 @@ struct ContentView: View {
         .readWindowBottomInset($windowBottomInset)
         // Floats, and tab roots reserve its height via TabChrome.contentTop — they ignore
         // the top safe area, so an inset here would do nothing.
-        .overlay(alignment: .top) {
+        .auraOverlay(alignment: .top) {
             ConnectionBanner()
         }
         .sheet(isPresented: $showDownloadManager) {
@@ -303,7 +302,7 @@ struct ContentView: View {
                     TabView(selection: tabSelection) {
                         ForEach(Array(appSettings.tabOrder.enumerated()), id: \.element.id) { index, tab in
                             offlineTabContent(for: tab).readTabBottomInset($tabBottomInset)
-                                .tabItem { Label(tab.title, systemImage: tab.icon) }
+                                .tabItem { AuraLabel(tab.title, systemImage: tab.icon) }
                                 .tag(index)
                         }
                     }
@@ -318,7 +317,7 @@ struct ContentView: View {
                         .padding(.bottom, tabBarGap)
                 }
             }
-            .auraIgnoresSafeArea(.keyboard)
+            .auraIgnoresSafeArea(region: .keyboard)
             .opacity(keyboardVisible ? 0 : 1)
             .allowsHitTesting(!keyboardVisible)
 
@@ -345,7 +344,7 @@ struct ContentView: View {
             if newId != nil { switchToHomeTab() }
         }
         .auraTask {
-            OfflineLibrary.shared.refresh()
+            await OfflineLibrary.shared.refresh()
             await serverManager.testConnection()
             serverManager.startMonitoring()
         }
@@ -367,9 +366,9 @@ struct ContentView: View {
     private func offlineTabContent(for tab: TabItem) -> some View {
         switch tab {
         case .home: OfflineHomeView().padRoom()
-        case .library: OfflineLibraryView().dynamicTypeSize(Self.listText).padRoom()
-        case .playlists: PlaylistsView(offline: true).dynamicTypeSize(Self.listText).padRoom()
-        case .settings: SettingsView().dynamicTypeSize(Self.listText).padRoom()
+        case .library: OfflineLibraryView().auraDynamicTypeSize(isPad: BottomChrome.isPad).padRoom()
+        case .playlists: PlaylistsView(offline: true).auraDynamicTypeSize(isPad: BottomChrome.isPad).padRoom()
+        case .settings: SettingsView().auraDynamicTypeSize(isPad: BottomChrome.isPad).padRoom()
         case .search: OfflineSearchView().padRoom()
         }
     }
@@ -386,17 +385,13 @@ struct ContentView: View {
         #endif
     }
 
-    /// On an iPad, the tabs made of rows of text read a size above the rest.
-    private static let listText: ClosedRange<DynamicTypeSize> =
-        BottomChrome.isPad ? .xxxLarge ... .accessibility5 : .xSmall ... .accessibility5
-
     @ViewBuilder
     private func tabContent(for tab: TabItem) -> some View {
         switch tab {
         case .home: HomeView().padRoom()
-        case .library: LibraryView().dynamicTypeSize(Self.listText).padRoom()
-        case .playlists: PlaylistsView().dynamicTypeSize(Self.listText).padRoom()
-        case .settings: SettingsView().dynamicTypeSize(Self.listText).padRoom()
+        case .library: LibraryView().auraDynamicTypeSize(isPad: BottomChrome.isPad).padRoom()
+        case .playlists: PlaylistsView().auraDynamicTypeSize(isPad: BottomChrome.isPad).padRoom()
+        case .settings: SettingsView().auraDynamicTypeSize(isPad: BottomChrome.isPad).padRoom()
         case .search: SearchView().padRoom()
         }
     }
@@ -537,30 +532,30 @@ struct DownloadIndicatorView: View {
                         .auraAnimation(.easeInOut(duration: 0.2), value: ring)
                     Image(systemName: "arrow.down")
                         .font(.system(size: 12, weight: .bold))
-                        .auraForegroundStyle(.primary)
+                        .auraForegroundColor(.primary)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(group?.name ?? dm.currentDownloadTitle ?? String(localized: "Downloading…"))
+                    Text(group?.name ?? dm.currentDownloadTitle ?? auraLocalized("Downloading…"))
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                     if let group {
                         Text(verbatim: "\(min(group.completed + 1, group.total)) / \(group.total) · \(dm.currentDownloadTitle ?? "")")
-                            .font(.caption.monospacedDigit())
-                            .auraForegroundStyle(.secondary)
+                            .font(.caption.auraMonospacedDigit())
+                            .auraForegroundColor(.secondary)
                             .lineLimit(1)
                     } else {
                     HStack(spacing: 4) {
                         if let album = dm.currentDownloadAlbum {
                             Text(album)
                                 .font(.caption)
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                                 .lineLimit(1)
                         }
                         if dm.totalQueueCount > 1 {
                             Text("• \(min(dm.completedQueueCount + 1, dm.totalQueueCount))/\(dm.totalQueueCount)")
                                 .font(.caption)
-                                .auraForegroundStyle(.secondary)
+                                .auraForegroundColor(.secondary)
                         }
                     }
                     }
@@ -571,7 +566,7 @@ struct DownloadIndicatorView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .contentShape(Rectangle())
-            .auraForegroundStyle(.primary)
+            .auraForegroundColor(.primary)
             .auraGlass(in: RoundedRectangle(cornerRadius: 22))
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .padding(.horizontal, 16)
@@ -608,7 +603,7 @@ struct ConnectionBanner: View {
             HStack(spacing: 8) {
                 Image(systemName: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
                     .font(.caption.weight(.semibold))
-                    .auraForegroundStyle(.orange)
+                    .auraForegroundColor(.orange)
 
                 Text(serverManager.hasNetwork ? "Server unreachable" : "No connection")
                     .font(.caption.weight(.semibold))
@@ -624,8 +619,8 @@ struct ConnectionBanner: View {
                         }
                     } label: {
                         if isRetrying {
-                            ProgressView()
-                                .controlSize(.mini)
+                            AuraProgressView()
+                                .auraControlSize(.mini)
                         } else {
                             Text("Retry")
                                 .font(.caption.weight(.bold))
@@ -633,7 +628,7 @@ struct ConnectionBanner: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(.secondary.opacity(0.2))
+                    .background(Color.secondary.opacity(0.2))
                     .clipShape(Capsule())
                 }
 
@@ -646,13 +641,13 @@ struct ConnectionBanner: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(.secondary.opacity(0.2))
+                    .background(Color.secondary.opacity(0.2))
                     .clipShape(Capsule())
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(.ultraThinMaterial, in: Capsule())
+            .auraMaterialBackground(AuraMaterial.ultraThin, in: Capsule())
             .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
             .padding(.top, 4)
             .transition(.move(edge: .top).combined(with: .opacity))
@@ -673,7 +668,7 @@ struct LoadErrorView: View {
 
     var body: some View {
         auraContentUnavailable {
-            Label(
+            AuraLabel(
                 serverManager.hasNetwork ? "Server Unreachable" : "No Internet Connection",
                 systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash"
             )
@@ -681,7 +676,7 @@ struct LoadErrorView: View {
             Text("Check your connection or server, then try again.")
         } actions: {
             Button("Retry", action: retry)
-                .buttonStyle(.borderedProminent)
+                .auraButtonStyle(.borderedProminent)
         }
     }
 }
@@ -719,7 +714,7 @@ extension View {
                     .scaleEffect(scale)
                     .frame(width: geo.size.width, height: geo.size.height)
             }
-            .background(.black)
+            .auraBackgroundColor(.black)
             .auraIgnoresSafeArea()
         } else {
             self

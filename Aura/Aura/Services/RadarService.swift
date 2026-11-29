@@ -34,13 +34,13 @@ struct Radar: Codable {
 
     /// The radar's page before its first run, filled in live once the run lands.
     static var emptyMix: Mix {
-        Mix(id: "radar", title: String(localized: "Radar"),
-            subtitle: String(localized: "New releases from your artists"), songs: [], kind: .radar)
+        Mix(id: "radar", title: auraLocalized("Radar"),
+            subtitle: auraLocalized("New releases from your artists"), songs: [], kind: .radar)
     }
 
     var mix: Mix {
-        Mix(id: "radar", title: String(localized: "Radar"),
-            subtitle: String(localized: "New releases from your artists"),
+        Mix(id: "radar", title: auraLocalized("Radar"),
+            subtitle: auraLocalized("New releases from your artists"),
             songs: songs, kind: .radar, coverArtists: coverArtists ?? Self.artists(of: releases))
     }
 

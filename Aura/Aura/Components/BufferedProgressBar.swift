@@ -28,7 +28,7 @@ struct BufferedProgressBar: View {
                 Capsule()
                     .fill(.white.opacity(0.22))
                     .frame(height: barHeight)
-                    .overlay {
+                    .auraOverlay {
                         if loading && !isDragging {
                             Capsule()
                                 .fill(accentColor.opacity(0.35))

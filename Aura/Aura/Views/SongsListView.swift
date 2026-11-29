@@ -207,7 +207,7 @@ struct SongsListView: View {
             guard !sortedSongs.isEmpty else { return }
             player.playShuffled(sortedSongs, source: playbackSource)
         } label: {
-            Label("Shuffle All", systemImage: "shuffle")
+            AuraLabel("Shuffle All", systemImage: "shuffle")
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
@@ -216,14 +216,14 @@ struct SongsListView: View {
                 // block rather than a button — and the same control in Mix detail was
                 // already neutral, so the two disagreed.
                 .background(Color.primary.opacity(0.08))
-                .auraForegroundStyle(accentColor)
+                .auraForegroundColor(accentColor)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
         .padding(.horizontal, 16)
         .padding(.top, 4)
         .padding(.bottom, 8)
-        .listRowSeparator(.hidden)
+        .auraListRowSeparator(.hidden)
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
     }
@@ -231,9 +231,9 @@ struct SongsListView: View {
     private var songCountRow: some View {
         Text("\(songs.count) songs")
             .font(.subheadline)
-            .auraForegroundStyle(.secondary)
+            .auraForegroundColor(.secondary)
             .frame(maxWidth: .infinity)
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }
 
@@ -267,7 +267,7 @@ struct SongsListView: View {
         return sortAscending ? titles : titles.reversed()
     }
 
-    private func jump(to letter: String, proxy: ScrollViewProxy) {
+    private func jump(to letter: String, proxy: AuraScrollProxy) {
         guard let target = sortedSongs.firstIndex(where: { AlphabetIndex.key(for: indexValue($0)) == letter })
         else { return }
 
@@ -293,10 +293,10 @@ struct SongsListView: View {
     private var loadingMoreRow: some View {
         HStack {
             Spacer()
-            ProgressView()
+            AuraProgressView()
             Spacer()
         }
-        .listRowSeparator(.hidden)
+        .auraListRowSeparator(.hidden)
     }
 
     /// The loading branch, kept on its own so the type checker doesn't have to solve the
@@ -306,9 +306,9 @@ struct SongsListView: View {
             if !loadingProgress.isEmpty {
                 Text(verbatim: loadingProgress)
                     .font(.caption)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
                     .frame(maxWidth: .infinity)
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
             ForEach(0..<15, id: \.self) { _ in
@@ -324,7 +324,7 @@ struct SongsListView: View {
     /// The error and empty states, out of the body's branch chain.
     @ViewBuilder private func loadErrorView(_ error: String) -> some View {
         auraContentUnavailable {
-            Label(error, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
+            AuraLabel(error, systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
         } description: {
             Text("Check your connection or server, then try again.")
         } actions: {
@@ -333,7 +333,7 @@ struct SongsListView: View {
                 self.loadError = nil
                 Task { await loadSongs() }
             }
-            .buttonStyle(.borderedProminent)
+            .auraButtonStyle(.borderedProminent)
         }
     }
 
@@ -346,7 +346,7 @@ struct SongsListView: View {
     /// The song list and its index rail, out of `body` so the type checker never has to solve
     /// the reader's closures alongside the navigation and toolbar chain.
     private var songList: some View {
-        ScrollViewReader { proxy in
+        AuraScrollViewReader { proxy in
             List {
                 songListContent
             }
@@ -354,7 +354,7 @@ struct SongsListView: View {
             .auraScrollContentBackgroundHidden()
             .background(Color.themeBg)
             .auraScrollIndicatorsHidden()
-            .overlay(alignment: .trailing) {
+            .auraOverlay(alignment: .trailing) {
                 songIndexOverlay(proxy: proxy)
             }
         }
@@ -386,7 +386,7 @@ struct SongsListView: View {
 
         if sortedSongs.isEmpty, !searchText.isEmpty {
             auraContentUnavailableSearch(text: searchText)
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
 
@@ -395,7 +395,7 @@ struct SongsListView: View {
         }
 
         ListEndSpacer(height: 60)
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
     }
 
     /// One row and its loader, out of the `ForEach` closure.
@@ -419,7 +419,7 @@ struct SongsListView: View {
     }
 
     /// The index rail and its jump, kept out of the list modifier chain.
-    @ViewBuilder private func songIndexOverlay(proxy: ScrollViewProxy) -> some View {
+    @ViewBuilder private func songIndexOverlay(proxy: AuraScrollProxy) -> some View {
         if !indexTitles.isEmpty {
             AlphabetIndexBar(titles: indexTitles, tint: accentColor) { letter in
                 jump(to: letter, proxy: proxy)
@@ -432,7 +432,7 @@ struct SongsListView: View {
 
     /// The sort and Favorites menus, out of the toolbar builder.
     private var sortMenu: some View {
-        Menu {
+        AuraMenu {
             Picker("Sort By", selection: $sortOrder) {
                 // BPM only where the files carry it.
                 ForEach(SongSortOrder.allCases.filter { $0 != .bpm || sortedSongs.contains { ($0.bpm ?? 0) > 0 } },
@@ -444,7 +444,7 @@ struct SongsListView: View {
             Button {
                 sortAscending.toggle()
             } label: {
-                Label(sortAscending ? "Descending" : "Ascending",
+                AuraLabel(sortAscending ? "Descending" : "Ascending",
                       systemImage: sortAscending ? "arrow.down" : "arrow.up")
             }
             if !languages.isEmpty || language != nil {
@@ -457,13 +457,13 @@ struct SongsListView: View {
     }
 
     private var favoritesMenu: some View {
-        Menu {
+        AuraMenu {
             favoritesDownloadButton
             Toggle(isOn: Binding(
                 get: { DownloadManager.shared.keptPlaylistIds.contains(DownloadManager.favoritesId) },
                 set: { DownloadManager.shared.setKeepDownloaded(DownloadManager.favoritesId, $0) }
             )) {
-                Label("Keep Downloaded", systemImage: "arrow.down.circle.dotted")
+                AuraLabel("Keep Downloaded", systemImage: "arrow.down.circle.dotted")
             }
         } label: {
             // While Favorite Songs download, the button itself shows how far along.
@@ -503,11 +503,15 @@ struct SongsListView: View {
         songContent
             .auraNavigationTitle(title)
             .auraToolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarTrailing) {
                     sortMenu
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                }
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarTrailing) {
                     favoritesToolbarContent
+                }
                 }
             }
     }
@@ -516,13 +520,13 @@ struct SongsListView: View {
     private var lifecycleContent: some View {
         navigatedContent
             .auraTask { await loadSongs() }
-            .refreshable {
+            .auraRefreshable {
                 SongsCache.shared.invalidate(fetchType)
                 displayLimit = 44
                 await refreshTabContent { await loadSongs() }
             }
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic),
-                        prompt: Text("Search these songs"))
+            .auraSearchable(text: $searchText, placement: .navigationBarDrawer,
+                        prompt: "Search these songs")
             .onAppear { resort() }
     }
 
@@ -544,7 +548,7 @@ struct SongsListView: View {
     private var observedContent: some View {
         sortObservedContent
             // Languages are told once the list is whole, not on every page of a streaming library.
-            .task(id: songs.count) { if !isStreaming { SongLanguages.shared.detect(songs) } }
+            .auraTask(id: songs.count) { if !isStreaming { SongLanguages.shared.detect(songs) } }
             .auraOnChange(of: SongLanguages.shared.codes.count) { _, _ in resort() }
             .auraOnChange(of: language) { _, _ in
                 displayLimit = 44
@@ -564,17 +568,17 @@ struct SongsListView: View {
     @ViewBuilder private var favoritesDownloadButton: some View {
         let downloads = DownloadManager.shared
         if downloads.isGroupDownloading(DownloadManager.favoritesId) {
-            Button(role: .destructive) { downloads.cancelGroupDownload(DownloadManager.favoritesId) } label: {
-                Label("Cancel Download", systemImage: "xmark.circle")
+            Button(role: AuraButtonRole.destructive) { downloads.cancelGroupDownload(DownloadManager.favoritesId) } label: {
+                AuraLabel("Cancel Download", systemImage: "xmark.circle")
             }
         } else if !songs.isEmpty, downloads.allDownloaded(songs.map(\.id)) {
-            Button {} label: { Label("Downloaded", systemImage: "checkmark.circle.fill") }
+            Button {} label: { AuraLabel("Downloaded", systemImage: "checkmark.circle.fill") }
                 .disabled(true)
         } else {
             Button {
-                Task { await downloads.downloadAlbum(songs, groupId: DownloadManager.favoritesId, name: String(localized: "Favorite Songs")) }
+                Task { await downloads.downloadAlbum(songs, groupId: DownloadManager.favoritesId, name: auraLocalized("Favorite Songs")) }
             } label: {
-                Label("Download", systemImage: "arrow.down.circle")
+                AuraLabel("Download", systemImage: "arrow.down.circle")
             }
         }
     }
@@ -598,7 +602,7 @@ struct SongsListView: View {
                 .frame(width: 160, height: 160)
             Image(systemName: "heart.fill")
                 .font(.system(size: 60))
-                .auraForegroundStyle(.white)
+                .auraForegroundColor(.white)
         }
         .allowsHitTesting(false)
     }
@@ -608,13 +612,13 @@ struct SongsListView: View {
             guard !sortedSongs.isEmpty else { return }
             player.playSong(sortedSongs[0], fromQueue: sortedSongs, startIndex: 0, source: .favorites)
         } label: {
-            Label("Play", systemImage: "play.fill")
+            AuraLabel("Play", systemImage: "play.fill")
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(Color.primary.opacity(0.08))
-                .auraForegroundStyle(accentColor)
+                .auraForegroundColor(accentColor)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
@@ -624,13 +628,13 @@ struct SongsListView: View {
             guard !sortedSongs.isEmpty else { return }
             player.playShuffled(sortedSongs, source: .favorites)
         } label: {
-            Label("Shuffle", systemImage: "shuffle")
+            AuraLabel("Shuffle", systemImage: "shuffle")
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(Color.primary.opacity(0.08))
-                .auraForegroundStyle(accentColor)
+                .auraForegroundColor(accentColor)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
@@ -642,7 +646,7 @@ struct SongsListView: View {
         }
         // Borderless: two buttons in one List row each keep their own tap,
         // instead of the row swallowing it (iOS 26 ignored both).
-        .buttonStyle(.borderless)
+        .auraButtonStyle(.borderless)
         .padding(.horizontal, 20)
     }
 
@@ -652,13 +656,13 @@ struct SongsListView: View {
 
             songCountLabel
                 .font(.subheadline)
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
 
             favoritesActions
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .listRowSeparator(.hidden)
+        .auraListRowSeparator(.hidden)
         .listRowInsets(EdgeInsets())
         // Every other row clears its background; this one never did. At rest
         // the default row fill is invisible against the page, but pulling the
@@ -681,7 +685,7 @@ struct SongsListView: View {
                 languageLabel(for: code).tag(Optional(code))
             }
         }
-        .pickerStyle(.menu)
+        .auraPickerStyle(.menu)
     }
 
     /// "Default" said nothing about what order it was; each list names its own.
@@ -831,7 +835,7 @@ struct SongsListView: View {
                 // Only surface an error state when there's nothing to show — with
                 // cached songs on screen, a failed refresh shouldn't interrupt.
                 if songs.isEmpty {
-                    loadError = serverManager.hasNetwork ? String(localized: "Server Unreachable") : String(localized: "No Internet Connection")
+                    loadError = serverManager.hasNetwork ? auraLocalized("Server Unreachable") : auraLocalized("No Internet Connection")
                 }
             }
         }

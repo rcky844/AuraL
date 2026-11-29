@@ -24,31 +24,31 @@ struct AccentColourPicker: View {
                     Button { accent = preset } label: {
                         swatch(preset.color, selected: accent == preset)
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .contentShape(Rectangle())
-                    .accessibilityLabel(Text(LocalizedStringKey(preset.rawValue)))
-                    .accessibilityAddTraits(accent == preset ? .isSelected : [])
+                    .auraAccessibilityLabel(Text(LocalizedStringKey(preset.rawValue)))
+                    .auraAccessibilityAddTraits(accent == preset ? .isSelected : [])
                 }
-                ColorPicker(selection: custom, supportsOpacity: false) {
+                AuraColorPicker(selection: custom, supportsOpacity: false) {
                     Text("Custom Colour")
                 }
                 .labelsHidden()
-                .overlay {
+                .auraOverlay {
                     if accent == .custom {
                         Image(systemName: "checkmark")
                             .font(.system(size: 10, weight: .bold))
-                            .auraForegroundStyle(.white)
+                            .auraForegroundColor(.white)
                             .allowsHitTesting(false)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: 36)
-                .accessibilityAddTraits(accent == .custom ? .isSelected : [])
+                .auraAccessibilityAddTraits(accent == .custom ? .isSelected : [])
             }
             if accent == .custom, let warning {
-                Label(warning, systemImage: "exclamationmark.circle")
+                AuraLabel(warning, systemImage: "exclamationmark.circle")
                     .font(.caption)
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -58,11 +58,11 @@ struct AccentColourPicker: View {
         Circle()
             .fill(colour)
             .frame(width: Self.swatch, height: Self.swatch)
-            .overlay {
+            .auraOverlay {
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
-                        .auraForegroundStyle(.white)
+                        .auraForegroundColor(.white)
                 }
             }
     }
@@ -83,10 +83,10 @@ struct AccentColourPicker: View {
     private var warning: String? {
         let luminance = Self.relativeLuminance(customRGB)
         if luminance < Self.darkest {
-            return String(localized: "This colour is hard to see on Aura's dark background.")
+            return auraLocalized("This colour is hard to see on Aura's dark background.")
         }
         if luminance > Self.lightest {
-            return String(localized: "White labels are hard to read on this colour.")
+            return auraLocalized("White labels are hard to read on this colour.")
         }
         return nil
     }

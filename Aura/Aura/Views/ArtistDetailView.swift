@@ -56,33 +56,33 @@ struct ArtistDetailView: View {
                             player.startArtistInstantMix(artistId: artistId, artistName: name, topSongs: topSongs)
                         }
                     } label: {
-                        Label("Instant Mix", systemImage: "wand.and.stars")
+                        AuraLabel("Instant Mix", systemImage: "wand.and.stars")
                             .lineLimit(1).minimumScaleFactor(0.75)
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 8)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(accentColor)
-                            .auraForegroundStyle(.white)
+                            .auraForegroundColor(.white)
                             .clipShape(Capsule())
                     }
-                    .buttonStyle(.borderless)
+                    .auraButtonStyle(.borderless)
                     .disabled(topSongs.isEmpty)
                     .opacity(topSongs.isEmpty ? 0.5 : 1)
 
                     Button {
                         player.playShuffled(topSongs, source: .artist(id: artistId, name: displayName))
                     } label: {
-                        Label("Shuffle", systemImage: "shuffle")
+                        AuraLabel("Shuffle", systemImage: "shuffle")
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(Color.primary.opacity(0.08))
-                            .auraForegroundStyle(accentColor)
+                            .auraForegroundColor(accentColor)
                             .clipShape(Capsule())
                     }
-                    .buttonStyle(.borderless)
+                    .auraButtonStyle(.borderless)
                     .disabled(topSongs.isEmpty)
                     .opacity(topSongs.isEmpty ? 0.5 : 1)
 
@@ -92,13 +92,13 @@ struct ArtistDetailView: View {
                         toggleArtistStar()
                     } label: {
                         Image(systemName: isStarred ? "heart.fill" : "heart")
-                            .font(.title3)
-                            .auraForegroundStyle(accentColor)
+                            .font(.auraTitle3)
+                            .auraForegroundColor(accentColor)
                             .frame(width: 38, height: 36)
                             .background(Color.primary.opacity(0.08))
                             .clipShape(Capsule())
                     }
-                    .buttonStyle(.borderless)
+                    .auraButtonStyle(.borderless)
                     // Live once the page has its artist, from the phone or the server.
                     .opacity(artist == nil ? 0.4 : 1)
                     .disabled(artist == nil)
@@ -109,7 +109,7 @@ struct ArtistDetailView: View {
                 .padding(.horizontal, 16)
             }
             .frame(maxWidth: .infinity)
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
 
@@ -117,9 +117,9 @@ struct ArtistDetailView: View {
             if isLoading && topSongs.isEmpty {
                 // Skeleton placeholder rows
                 Text("Top Songs")
-                    .font(.title2.bold())
+                    .font(.auraTitle2.bold())
                     .scrollEnter()
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 4, trailing: 16))
 
@@ -139,7 +139,7 @@ struct ArtistDetailView: View {
                         Spacer()
                     }
                     .padding(.vertical, 4)
-                    .redacted(reason: .placeholder)
+                    .auraRedactedPlaceholder()
                     .shimmering()
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: AppSettings.shared.listDensity.verticalPadding,
@@ -149,9 +149,9 @@ struct ArtistDetailView: View {
                 }
             } else if !topSongs.isEmpty {
                 Text("Top Songs")
-                    .font(.title2.bold())
+                    .font(.auraTitle2.bold())
                     .scrollEnter()
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 4, trailing: 16))
 
@@ -171,10 +171,10 @@ struct ArtistDetailView: View {
                     } label: {
                         Text("See All Songs")
                             .font(.subheadline.weight(.semibold))
-                            .auraForegroundStyle(accentColor)
+                            .auraForegroundColor(accentColor)
                     }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
             }
@@ -183,13 +183,13 @@ struct ArtistDetailView: View {
             if isLoading && artist == nil {
                 // Skeleton album grid
                 Text("Albums")
-                    .font(.title2.bold())
+                    .font(.auraTitle2.bold())
                     .scrollEnter()
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 4, trailing: 16))
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)], spacing: 16) {
+                AuraLazyVGrid(columns: [AuraGridItem(.adaptive(minimum: 160 * Pad.scale), spacing: 16)], spacing: 16) {
                     ForEach(0..<4, id: \.self) { _ in
                         VStack(alignment: .leading, spacing: 6) {
                             RoundedRectangle(cornerRadius: 8)
@@ -202,11 +202,11 @@ struct ArtistDetailView: View {
                                 .fill(Color(.systemGray6))
                                 .frame(width: 60, height: 12)
                         }
-                        .redacted(reason: .placeholder)
+                        .auraRedactedPlaceholder()
                         .shimmering()
                     }
                 }
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
             } else if !albums.isEmpty {
@@ -219,27 +219,29 @@ struct ArtistDetailView: View {
             }
 
             ListEndSpacer()
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
         .artistHeroPage($heroScroll, title: displayName)
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
                 // Download all albums
                 Button {
                     if !allAlbumsDownloaded { downloadAllAlbums() }
                 } label: {
                     if isDownloadingAll {
-                        ProgressView()
+                        AuraProgressView()
                     } else {
                         // White to fetch, a green tick once everything is here. Not disabled
                         // when done: the bar would grey the tick out.
                         Image(systemName: allAlbumsDownloaded ? "checkmark" : "arrow.down")
                             .auraFontWeight(.semibold)
-                            .auraForegroundStyle(allAlbumsDownloaded ? .green : .white)
+                            .auraForegroundColor(allAlbumsDownloaded ? .green : .white)
                     }
                 }
                 .disabled(albums.isEmpty || isDownloadingAll)
+            }
             }
         }
         .auraSettledNavigationDestination(item: $selectedAlbumId) { albumId in
@@ -251,28 +253,28 @@ struct ArtistDetailView: View {
     @ViewBuilder
     private func albumGrid(_ title: LocalizedStringKey, _ albums: [Album]) -> some View {
         Text(title)
-            .font(.title2.bold())
+            .font(.auraTitle2.bold())
             .scrollEnter()
-            .listRowSeparator(.hidden)
+            .auraListRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 4, trailing: 16))
 
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 170 * Pad.scale), spacing: 16)], spacing: 16) {
+        AuraLazyVGrid(columns: [AuraGridItem(.adaptive(minimum: 170 * Pad.scale), spacing: 16)], spacing: 16) {
             ForEach(albums) { album in
                 Button {
                     selectedAlbumId = album.id
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         CoverArtImage(coverArt: album.coverArt, size: 180 * Pad.scale, cornerRadius: 12)
-                        Text(album.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundStyle(.primary)
-                        Text(album.year != nil ? String(album.year!) : " ").font(.caption2).auraForegroundStyle(.secondary).lineLimit(1)
+                        Text(album.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundColor(.primary)
+                        Text(album.year != nil ? String(album.year!) : " ").font(.auraCaption2).auraForegroundColor(.secondary).lineLimit(1)
                     }
                     .frame(width: 180 * Pad.scale)
                 }
-                .buttonStyle(.plain)
+                .auraButtonStyle(.plain)
             }
         }
-        .listRowSeparator(.hidden)
+        .auraListRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
     }
@@ -437,7 +439,7 @@ struct ArtistAllSongsView: View {
                                           trailing: 16))
             }
             ListEndSpacer()
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
@@ -468,7 +470,7 @@ extension View {
             // out of the top safe area and starts at the very top of the screen — the move the
             // tab roots already make, with no margin put back because the photograph is meant
             // to be there.
-            .auraIgnoresSafeArea(.container, edges: .top)
+            .auraIgnoresSafeArea(region: .container, edges: .top)
             .auraContentMargins(.top, 0, for: .scrollContent)
             .auraOnScrollGeometryChange(for: ArtistHeroScroll.self) { geo in
                 let y = geo.contentOffset.y + geo.contentInsets.top
@@ -556,16 +558,16 @@ struct ArtistHero: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(name)
                     .font(.largeTitle.bold())
-                    .auraForegroundStyle(.white)
+                    .auraForegroundColor(.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
                     .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
                 // What the reader has of the artist, small under the name: their plays. The
                 // album count said what the grid below says anyway.
                 if let plays {
-                    Text(plays == 1 ? "1 play" : "\(plays.formatted()) plays")
+                    Text(plays == 1 ? "1 play" : "\(plays.auraFormattedNumber()) plays")
                         .font(.footnote.weight(.medium))
-                        .auraForegroundStyle(.white.opacity(0.75))
+                        .auraForegroundColor(.white.opacity(0.75))
                 } else if isLoading {
                     // The shape of the line to come, over the photo: white, not the grey
                     // skeletons use on the page.
@@ -665,7 +667,7 @@ struct ArtistImageView: View {
                     show(cached, for: key)
                 }
             }
-            .task(id: cacheKey) {
+            .auraTask(id: cacheKey) {
                 await loadImage()
                 await analyseFace()
             }
@@ -693,9 +695,9 @@ struct ArtistImageView: View {
                 Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)
             } else {
                 Circle().fill(Color(.systemGray5))
-                    .overlay {
+                    .auraOverlay {
                         Image(systemName: "music.mic")
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                             .font(.system(size: size * 0.3))
                     }
             }
@@ -710,7 +712,7 @@ struct ArtistImageView: View {
         if let faceTarget, let img = currentImage {
             if let analysis = currentAnalysis {
                 FaceFramedPhoto(image: img, analysis: analysis, target: faceTarget)
-                    .overlay(alignment: .top) {
+                    .auraOverlay(alignment: .top) {
                         // No dark band across the top of every portrait: the floating buttons
                         // carry their own glass. Only a photo whose top is bright enough to
                         // swallow the white clock gets a veil, and just the clock's height.
@@ -748,10 +750,10 @@ struct ArtistImageView: View {
     private var wash: some View {
         LinearGradient(colors: GeneratedCoverView.hashedPalette(coverArt ?? "artist"),
                        startPoint: .topLeading, endPoint: .bottomTrailing)
-            .overlay {
+            .auraOverlay {
                 Image(systemName: "music.mic")
                     .font(.system(size: 72, weight: .semibold))
-                    .auraForegroundStyle(.white.opacity(0.2))
+                    .auraForegroundColor(.white.opacity(0.2))
             }
     }
 

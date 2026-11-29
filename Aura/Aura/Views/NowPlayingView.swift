@@ -7,7 +7,7 @@ struct NowPlayingView: View {
     @EnvironmentObject private var player: AudioPlayer
     /// The one-second clock on iOS 15 lives here, not on the player's global publisher.
     @ObservedObject private var ticker = AudioPlayer.shared.ticker
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @AuraStateObject private var appSettings = AppSettings.shared
     @AuraAppStorage(PlayerButton.key) private var playerButtons = ""
     @AuraStateObject private var serverManager = ServerManager.shared
@@ -152,15 +152,15 @@ struct NowPlayingView: View {
                 player.isShowingNowPlaying = false
             } label: {
                 Image(systemName: "chevron.down")
-                    .font(.title3.weight(.semibold))
-                    .auraForegroundStyle(.white)
+                    .font(.auraTitle3.weight(.semibold))
+                    .auraForegroundColor(.white)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Color.black.opacity(0.42)))
             }
-            .buttonStyle(.plain)
+            .auraButtonStyle(.plain)
             .padding(.leading, 18)
             .padding(.top, max(safeTop - 10, 8))
-            .accessibilityLabel("Close player")
+            .auraAccessibilityLabel("Close player")
         }
     }
 
@@ -193,7 +193,7 @@ struct NowPlayingView: View {
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
                     .auraOnGeometryChange(for: CGSize.self) { $0.size } action: { screenWidth = $0.width; screenHeight = $0.height }
                     // Under the action row, in the room it leaves above the home indicator.
-                    .overlay(alignment: .bottom) {
+                    .auraOverlay(alignment: .bottom) {
                         if let band = RemoteLink.shared.bandText {
                             RemoteBand(text: band.text, systemImage: band.symbol, bottomInset: safeBottom)
                                 .transition(.move(edge: .bottom))
@@ -211,7 +211,7 @@ struct NowPlayingView: View {
             .auraIgnoresSafeArea()
             // The full-screen player is normally swiped away. On iOS 15 that drag can be
             // swallowed by the navigation controller, so give it a real escape hatch.
-            .overlay(alignment: .topLeading) { legacyCloseControl }
+            .auraOverlay(alignment: .topLeading) { legacyCloseControl }
             .auraToolbarHidden()
             .modifier(AuraToolbarBackground(style: .clear, visibility: .hidden))
             .gesture(
@@ -253,7 +253,7 @@ struct NowPlayingView: View {
         // ready, and a song translated before shows its translation — but a song is only sent
         // to Gemini when the reader taps the button for it. Each translation is a request on
         // the reader's own quota, and most songs played are songs nobody reads along with.
-        .task(id: player.lyrics.map(\.text)) {
+        .auraTask(id: player.lyrics.map(\.text)) {
             await translator.show(songId: player.currentSong?.id,
                                   song: LyricsSong(title: player.currentSong?.title,
                                                    artist: player.currentSong?.artist),
@@ -269,8 +269,10 @@ struct NowPlayingView: View {
             AuraPlainNavigationStack {
                 LyricsTranslationSettingsView()
                     .auraToolbar {
-                        ToolbarItem(placement: .confirmationAction) {
+                        if #available(iOS 14.0, *) {
+                            AuraToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showTranslationSetup = false }
+                        }
                         }
                     }
             }
@@ -329,9 +331,9 @@ struct NowPlayingView: View {
             sleepTimerPickerSheet
                 .auraPresentationDetents([.height(320)])
                 .auraPresentationDragIndicator(.visible)
-                .auraPresentationBackground(.ultraThinMaterial)
+                .auraPresentationBackground(.ultraThin)
         }
-        .confirmationDialog("A radio already exists", isPresented: $showRadioExistsDialog) {
+        .auraConfirmationDialog("A radio already exists", isPresented: $showRadioExistsDialog) {
             if let savedId = existingRadioPlaylistId {
                 // Saved playlist on server
                 Button("View Saved Playlist") {
@@ -351,7 +353,7 @@ struct NowPlayingView: View {
                     player.isShowingNowPlaying = false
                 }
             }
-            Button("Cancel", role: .cancel) { }
+            Button("Cancel", role: AuraButtonRole.cancel) { }
         } message: {
             Text("\"\(existingRadioPlaylistName)\" already exists. View it or generate a new one?")
         }
@@ -435,7 +437,7 @@ struct NowPlayingView: View {
         fadedLyrics
             .padding(.top, max(safeTop, 20))
             .padding(.bottom, 20)
-            .overlay(alignment: .topTrailing) {
+            .auraOverlay(alignment: .topTrailing) {
                 if translator.isAvailable {
                     translateButton
                         .padding(.top, max(safeTop, 20))
@@ -539,10 +541,10 @@ struct NowPlayingView: View {
                 Button { showQueue() } label: {
                     Image(systemName: "infinity")
                         .font(.footnote.weight(.regular))
-                        .auraForegroundStyle(.white.opacity(0.5))
+                        .auraForegroundColor(.white.opacity(0.5))
                         .frame(minWidth: 44, minHeight: 20)
                 }
-                .accessibilityLabel(Text("Nonstop"))
+                .auraAccessibilityLabel(Text("Nonstop"))
                 .padding(.bottom, duo ? 0 : 4)
             } else if player.playbackSource != .unknown {
                 Button {
@@ -550,13 +552,13 @@ struct NowPlayingView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: player.playbackSource.systemImage)
-                            .font(.caption2)
+                            .font(.auraCaption2)
                         Text(player.playbackSource.displayName)
                             .font(.caption)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
-                    .auraForegroundStyle(.white.opacity(0.5))
+                    .auraForegroundColor(.white.opacity(0.5))
                     .frame(maxWidth: w - 80)
                 }
                 .disabled(!player.playbackSource.isNavigable)
@@ -585,7 +587,7 @@ struct NowPlayingView: View {
             artworkView(song: song, size: showLyrics ? Self.lyricsArtSize : artSize, slideWidth: w)
                 .frame(maxWidth: .infinity, alignment: showLyrics ? .leading : .center)
                 // Facing the small title, at the far end of the header.
-                .overlay(alignment: .trailing) {
+                .auraOverlay(alignment: .trailing) {
                     if showLyrics && !queueInline && translator.isAvailable {
                         translateButton
                             // A quick fade on close, done before the cover grows back over this
@@ -635,22 +637,22 @@ struct NowPlayingView: View {
                         player.isShowingNowPlaying = false
                     } label: {
                         MarqueeText(text: displayTitle(for: song),
-                                    font: .title2.bold(),
+                                    font: .auraTitle2.bold(),
                                     color: .white,
                                     isActive: !showLyrics)
                     }
                 } else {
                     MarqueeText(text: displayTitle(for: song),
-                                font: .title2.bold(),
+                                font: .auraTitle2.bold(),
                                 color: .white,
                                 isActive: !showLyrics)
                 }
                 TappableArtistText(
-                    artistString: song.artist ?? String(localized: "Unknown Artist"),
+                    artistString: song.artist ?? auraLocalized("Unknown Artist"),
                     primaryArtistId: song.artistId,
                     font: .body,
-                    foregroundStyle: AnyShapeStyle(.white.opacity(0.7)),
-                    tappableStyle: AnyShapeStyle(.white.opacity(0.7)),
+                    foregroundStyle: .white.opacity(0.7),
+                    tappableStyle: .white.opacity(0.7),
                     onNavigate: { artistId in
                         player.pendingArtistId = artistId
                         player.isShowingNowPlaying = false
@@ -724,17 +726,17 @@ struct NowPlayingView: View {
                 if song.year != nil || song.genre != nil {
                     HStack(spacing: 4) {
                         if let year = song.year {
-                            Text(String(year)).font(.caption).auraForegroundStyle(.white.opacity(0.5))
+                            Text(String(year)).font(.caption).auraForegroundColor(.white.opacity(0.5))
                         }
                         if song.year != nil && song.genre != nil {
-                            Text("·").font(.caption).auraForegroundStyle(.white.opacity(0.5))
+                            Text("·").font(.caption).auraForegroundColor(.white.opacity(0.5))
                         }
                         if let genre = song.genre {
                             Button {
                                 player.pendingGenreName = genre
                                 player.isShowingNowPlaying = false
                             } label: {
-                                Text(genre).font(.caption).auraForegroundStyle(.white.opacity(0.5)).lineLimit(1)
+                                Text(genre).font(.caption).auraForegroundColor(.white.opacity(0.5)).lineLimit(1)
                             }
                         }
                     }
@@ -802,8 +804,8 @@ struct NowPlayingView: View {
             )
             .contentShape(Capsule(style: .continuous))
             .onTapGesture { revealOptionsBar() }
-            .accessibilityLabel("Show player options")
-            .accessibilityAddTraits(.isButton)
+            .auraAccessibilityLabel("Show player options")
+            .auraAccessibilityAddTraits(.isButton)
     }
 
     /// True when the bar should be on screen: always, unless the alpha setting is on and
@@ -873,10 +875,10 @@ struct NowPlayingView: View {
                 }
             } label: {
                 Image(systemName: lyricsUp ? "quote.bubble.fill" : "quote.bubble")
-                    .font(.title2)
-                    .auraForegroundStyle(lyricsUp ? accentColor : .white.opacity(0.6))
+                    .font(.auraTitle2)
+                    .auraForegroundColor(lyricsUp ? accentColor : .white.opacity(0.6))
             }
-            .accessibilityLabel(lyricsUp ? "Hide lyrics" : "Show lyrics")
+            .auraAccessibilityLabel(lyricsUp ? "Hide lyrics" : "Show lyrics")
         case .radio:
             Button {
                 if let current = player.currentSong {
@@ -893,36 +895,36 @@ struct NowPlayingView: View {
                 }
             } label: {
                 Image(systemName: "antenna.radiowaves.left.and.right")
-                    .font(.title2)
-                    .auraForegroundStyle(.white.opacity(radioUnavailable ? 0.25 : 0.6))
+                    .font(.auraTitle2)
+                    .auraForegroundColor(.white.opacity(radioUnavailable ? 0.25 : 0.6))
             }
             .disabled(radioUnavailable)
-            .accessibilityLabel("Start radio from this song")
+            .auraAccessibilityLabel("Start radio from this song")
         case .queue:
             Button { showQueue() } label: {
                 Image(systemName: "list.bullet")
-                    .font(.title2)
-                    .auraForegroundStyle((lyricsBeside ? queueBeside : showLyrics && queueInline) ? accentColor : .white.opacity(0.6))
+                    .font(.auraTitle2)
+                    .auraForegroundColor((lyricsBeside ? queueBeside : showLyrics && queueInline) ? accentColor : .white.opacity(0.6))
             }
-            .accessibilityLabel("Show queue")
+            .auraAccessibilityLabel("Show queue")
         case .sleep:
             Button {
                 showSleepTimerSheet = true
             } label: {
                 Image(systemName: player.sleepTimerActive ? "moon.fill" : "moon.zzz")
-                    .font(.title2)
-                    .auraForegroundStyle(player.sleepTimerActive ? accentColor : .white.opacity(0.6))
+                    .font(.auraTitle2)
+                    .auraForegroundColor(player.sleepTimerActive ? accentColor : .white.opacity(0.6))
             }
-            .accessibilityLabel(player.sleepTimerActive ? "Sleep timer active" : "Sleep timer")
+            .auraAccessibilityLabel(player.sleepTimerActive ? "Sleep timer active" : "Sleep timer")
         case .output:
             AudioOutputButtonWrapper(accentColor: accentColor)
         case .share:
             Button { showShareSheet = true } label: {
                 Image(systemName: "square.and.arrow.up")
-                    .font(.title2)
-                    .auraForegroundStyle(.white.opacity(0.6))
+                    .font(.auraTitle2)
+                    .auraForegroundColor(.white.opacity(0.6))
             }
-            .accessibilityLabel("Share song")
+            .auraAccessibilityLabel("Share song")
         }
     }
 
@@ -1001,7 +1003,7 @@ struct NowPlayingView: View {
             CoverArtAsyncImage(coverArt: song.coverArt ?? song.albumId, size: size,
                                fallbackCoverArt: song.albumId,
                                cornerRadius: 12 * size / max(heroSize, 1))
-                .overlay {
+                .auraOverlay {
                     AnimatedCoverOverlay(coverArt: song.coverArt ?? song.albumId)
                         .clipShape(RoundedRectangle(cornerRadius: 12 * size / max(heroSize, 1)))
                 }
@@ -1033,7 +1035,7 @@ struct NowPlayingView: View {
         // something the artwork had been hiding.
         //
         // Still only built while lyrics are open, so no marquee keeps scrolling out of sight.
-        .background(alignment: .topLeading) {
+        .auraBackground(alignment: .topLeading) {
             if showLyrics {
                 lyricsHeaderText(song: song)
                     .frame(width: max(0, heroSize - Self.lyricsArtSize - Self.lyricsTitleGap
@@ -1075,14 +1077,14 @@ struct NowPlayingView: View {
             // accent (it clashed with every cover's colour up there), and no disc behind it.
             Image(systemName: "translate")
                 .font(.system(size: 14, weight: .regular))
-                .auraForegroundStyle(.white.opacity(on ? 0.7 : 0.32))
+                .auraForegroundColor(.white.opacity(on ? 0.7 : 0.32))
                 .frame(width: 34, height: 34)
                 .auraSymbolEffect(.pulse, isActive: on && translator.isWorking)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
         .auraAnimation(.easeOut(duration: 0.2), value: on)
-        .accessibilityLabel(on ? "Hide translation" : "Translate lyrics")
+        .auraAccessibilityLabel(on ? "Hide translation" : "Translate lyrics")
     }
 
     /// Title and artist beside the shrunken artwork once lyrics are open, so the song stays
@@ -1098,10 +1100,10 @@ struct NowPlayingView: View {
             if appSettings.translateLyrics, let failure = translator.failure {
                 Text(failure)
                     .font(.caption)
-                    .auraForegroundStyle(.white.opacity(0.6))
+                    .auraForegroundColor(.white.opacity(0.6))
                     .lineLimit(1)
             } else {
-                MarqueeText(text: song.artist ?? String(localized: "Unknown Artist"),
+                MarqueeText(text: song.artist ?? auraLocalized("Unknown Artist"),
                             font: .caption,
                             color: .white.opacity(0.6),
                             alignment: .leading)
@@ -1318,7 +1320,7 @@ struct NowPlayingView: View {
     }
 
     private var lyricsScrollView: some View {
-        ScrollViewReader { proxy in
+        AuraScrollViewReader { proxy in
             ScrollView {
                 if player.lyrics.isEmpty && player.isLoadingLyrics {
                     // Still searching every source — don't claim "no lyrics" yet.
@@ -1330,7 +1332,7 @@ struct NowPlayingView: View {
                         if !player.lyricsStatus.isEmpty {
                             Text(player.lyricsStatus)
                                 .font(.callout)
-                                .auraForegroundStyle(.white.opacity(0.45))
+                                .auraForegroundColor(.white.opacity(0.45))
                                 .multilineTextAlignment(.center)
                         }
                     }
@@ -1339,37 +1341,37 @@ struct NowPlayingView: View {
                     .padding(.horizontal, 16)
                 } else if player.lyricsAreInstrumental {
                     // Not words to sing: a lyric line's size and place, greyed so it doesn't read as one.
-                    Text(String(localized: "Instrumental"))
+                    Text(auraLocalized("Instrumental"))
                         .font(lyricFont(isCurrent: true))
-                        .auraForegroundStyle(.white.opacity(0.35))
+                        .auraForegroundColor(.white.opacity(0.35))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .auraViewportHeight()
                         .padding(.horizontal, 10)
-                        .task(id: player.currentSong?.id) { await leaveWordless() }
+                        .auraTask(id: player.currentSong?.id) { await leaveWordless() }
                 } else if player.lyrics.isEmpty {
                     VStack(spacing: 16) {
                         Image(systemName: "text.quote").font(.system(size: 40))
-                            .auraForegroundStyle(.white.opacity(0.3))
+                            .auraForegroundColor(.white.opacity(0.3))
                         Text("No lyrics available")
-                            .font(.title3)
-                            .auraForegroundStyle(.white.opacity(0.5))
+                            .font(.auraTitle3)
+                            .auraForegroundColor(.white.opacity(0.5))
                         if !player.lyricsStatus.isEmpty {
                             Text(player.lyricsStatus)
                                 .font(.caption)
-                                .auraForegroundStyle(.white.opacity(0.35))
+                                .auraForegroundColor(.white.opacity(0.35))
                                 .multilineTextAlignment(.center)
                         }
                         Button { player.refetchLyrics() } label: {
-                            Label("Try Again", systemImage: "arrow.clockwise")
-                                .font(.callout).auraForegroundStyle(accentColor)
+                            AuraLabel("Try Again", systemImage: "arrow.clockwise")
+                                .font(.callout).auraForegroundColor(accentColor)
                         }
                     }
                     .frame(maxWidth: .infinity)
                     .auraViewportHeight()
                     .padding(.horizontal, 16)
-                    .task(id: player.currentSong?.id) { await leaveWordless() }
+                    .auraTask(id: player.currentSong?.id) { await leaveWordless() }
                 } else {
-                    LazyVStack(alignment: .leading, spacing: 18) {
+                    AuraLazyVStack(alignment: .leading, spacing: 18) {
                         Spacer().frame(height: 120)
                             .id("lyrics-top-spacer")
                         ForEach(Array(player.lyrics.enumerated()), id: \.element.id) { index, line in
@@ -1386,7 +1388,7 @@ struct NowPlayingView: View {
                             // nothing — which makes a per-frame fade affordable in a list.
                             // iOS 15 pauses every line and steps words with the line focus.
                             VStack(alignment: .leading, spacing: 6) {
-                                TimelineView(.animation(minimumInterval: Self.lyricFrameInterval,
+                                auraTimeline(.animated(minimumInterval: Self.lyricFrameInterval,
                                                         paused: !isCurrent || !player.isPlaying
                                                             || Self.lyricTimelinePausedOnIOS15)) { _ in
                                     lyricLineText(line: line, index: index, isCurrent: isCurrent)
@@ -1409,7 +1411,7 @@ struct NowPlayingView: View {
                             }
                                 .auraAnimation(Self.translationMotion, value: translator.lines[line.text])
                                 .auraAnimation(Self.translationMotion, value: appSettings.translateLyrics)
-                                .auraForegroundStyle(.white.opacity(
+                                .auraForegroundColor(.white.opacity(
                                     isUserScrolling ? 0.8
                                     : opacityForDistance(distance) * (isAnticipated ? 0.45 : 1)
                                 ))
@@ -1499,14 +1501,14 @@ struct NowPlayingView: View {
 
     /// Keeps the line being sung centred while the lines change height, in the same motion
     /// as they do: one glide, rather than the list jumping and then scrolling back.
-    private func recenterLyrics(_ proxy: ScrollViewProxy) {
+    private func recenterLyrics(_ proxy: AuraScrollProxy) {
         guard !isUserScrolling else { return }
         withAnimation(Self.translationMotion) { scrollToSungLine(proxy) }
     }
 
     /// The line being sung, centred. Before the first one begins, the open Duo keeps the
     /// sheet at its top instead, the first line just clear of the top fade.
-    private func scrollToSungLine(_ proxy: ScrollViewProxy) {
+    private func scrollToSungLine(_ proxy: AuraScrollProxy) {
         if lyricsBeside && nearestLineIndex == nil {
             proxy.scrollTo("lyrics-top-spacer", anchor: .top)
         } else if let id = currentLyricId {
@@ -1532,42 +1534,42 @@ struct NowPlayingView: View {
 
             HStack {
                 Text(formatTime(player.displayTime))
-                    .font(.caption2).auraForegroundStyle(.white.opacity(0.5))
+                    .font(.auraCaption2).auraForegroundColor(.white.opacity(0.5))
                 Spacer()
                 Text("-\(formatTime(max(0, player.duration - player.displayTime)))")
-                    .font(.caption2).auraForegroundStyle(.white.opacity(0.5))
+                    .font(.auraCaption2).auraForegroundColor(.white.opacity(0.5))
             }
 
             HStack(spacing: 36) {
                 Button { UIImpactFeedbackGenerator(style: .light).impactOccurred(); player.toggleShuffle() } label: {
-                    Image(systemName: "shuffle").font(.title3)
+                    Image(systemName: "shuffle").font(.auraTitle3)
                         .frame(minWidth: 32, minHeight: 32)
-                        .auraForegroundStyle(player.isShuffled ? accentColor : .white.opacity(0.7))
+                        .auraForegroundColor(player.isShuffled ? accentColor : .white.opacity(0.7))
                 }
-                .accessibilityLabel("Shuffle \(player.isShuffled ? "on" : "off")")
+                .auraAccessibilityLabel("Shuffle \(player.isShuffled ? "on" : "off")")
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred(); player.previous()
                 } label: {
-                    Image(systemName: "backward.fill").font(.title).auraForegroundStyle(.white)
+                    Image(systemName: "backward.fill").font(.title).auraForegroundColor(.white)
                 }
-                .accessibilityLabel("Previous track")
+                .auraAccessibilityLabel("Previous track")
                 Button { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); player.togglePlayPause() } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 50)).auraForegroundStyle(.white)
+                        .font(.system(size: 50)).auraForegroundColor(.white)
                 }
-                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                .auraAccessibilityLabel(player.isPlaying ? "Pause" : "Play")
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred(); player.next()
                 } label: {
-                    Image(systemName: "forward.fill").font(.title).auraForegroundStyle(.white)
+                    Image(systemName: "forward.fill").font(.title).auraForegroundColor(.white)
                 }
-                .accessibilityLabel("Next track")
+                .auraAccessibilityLabel("Next track")
                 Button { UIImpactFeedbackGenerator(style: .light).impactOccurred(); player.cycleRepeat() } label: {
-                    Image(systemName: player.repeatMode.systemImage).font(.title3)
+                    Image(systemName: player.repeatMode.systemImage).font(.auraTitle3)
                         .frame(minWidth: 32, minHeight: 32)
-                        .auraForegroundStyle(player.repeatMode == .off ? .white.opacity(0.7) : accentColor)
+                        .auraForegroundColor(player.repeatMode == .off ? .white.opacity(0.7) : accentColor)
                 }
-                .accessibilityLabel("Repeat \(player.repeatMode == .off ? "off" : player.repeatMode == .all ? "all" : "one")")
+                .auraAccessibilityLabel("Repeat \(player.repeatMode == .off ? "off" : player.repeatMode == .all ? "all" : "one")")
             }
             .padding(.top, 8)
         }
@@ -1587,20 +1589,20 @@ struct NowPlayingView: View {
                     if player.sleepTimerEndOfSong {
                         Image(systemName: "moon.fill")
                             .font(.system(size: 44))
-                            .auraForegroundStyle(accentColor)
+                            .auraForegroundColor(accentColor)
                             .padding(.top, 20)
                         Text("End of current song")
-                            .font(.title3.weight(.medium))
-                            .auraForegroundStyle(.primary)
+                            .font(.auraTitle3.weight(.medium))
+                            .auraForegroundColor(.primary)
                     } else {
                         Text(player.sleepTimerFormatted)
                             .font(.system(size: 56, weight: .light, design: .rounded))
-                            .monospacedDigit()
-                            .auraForegroundStyle(.primary)
+                            .auraMonospacedDigit()
+                            .auraForegroundColor(.primary)
                             .padding(.top, 20)
                         Text("remaining")
                             .font(.subheadline)
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                     }
                 }
                 .frame(height: 150)
@@ -1613,8 +1615,8 @@ struct NowPlayingView: View {
                         .font(.callout.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(.red.opacity(0.8))
-                        .auraForegroundStyle(.white)
+                        .auraBackgroundColor(.red.opacity(0.8))
+                        .auraForegroundColor(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .padding(.horizontal, 24)
@@ -1627,7 +1629,7 @@ struct NowPlayingView: View {
                             .tag(min)
                     }
                 }
-                .pickerStyle(.wheel)
+                .auraPickerStyle(.wheel)
                 .frame(height: 150)
 
                 HStack(spacing: 16) {
@@ -1639,7 +1641,7 @@ struct NowPlayingView: View {
                             .font(.callout.weight(.medium))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(.ultraThinMaterial)
+                            .auraMaterialBackground(AuraMaterial.ultraThin)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
 
@@ -1652,7 +1654,7 @@ struct NowPlayingView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(accentColor)
-                            .auraForegroundStyle(.white)
+                            .auraForegroundColor(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                 }
@@ -1797,7 +1799,7 @@ struct NowPlayingView: View {
 
     private func cachedBackground(for song: Song, in geo: GeometryProxy) -> some View {
         Color.black
-            .overlay {
+            .auraOverlay {
                 if let img = backgroundImage {
                     if #available(iOS 16.0, *) {
                         Image(uiImage: img)
@@ -1830,7 +1832,7 @@ struct NowPlayingView: View {
             // also stripped the dismiss slide, so a quick swipe down dropped the backdrop at
             // once and left the player floating over Home.
             .auraAnimation(nil, value: backgroundImage)
-            .task(id: song.coverArt) {
+            .auraTask(id: song.coverArt) {
                 await loadBackgroundImage(for: song)
             }
     }
@@ -2022,7 +2024,7 @@ private struct UncoveredByArtwork: Transition {
     let uncoveredEdge: CGFloat
 
     func body(content: Content, phase: TransitionPhase) -> some View {
-        content.mask(alignment: .leading) {
+        content.auraMask(alignment: .leading) {
             Rectangle().offset(x: phase.isIdentity ? uncoveredEdge : coveredEdge)
         }
     }
@@ -2065,13 +2067,13 @@ struct SongActionsRow: View, Equatable {
         ZStack {
             if player.isTogglingFavorite {
                 Image(systemName: "heart.fill")
-                    .font(.title3)
-                    .auraForegroundStyle(.white.opacity(0.75))
+                    .font(.auraTitle3)
+                    .auraForegroundColor(.white.opacity(0.75))
                     .auraSymbolEffect(.pulse, options: .repeating)
             } else {
                 Image(systemName: isStarred ? "heart.fill" : "heart")
-                    .font(.title3)
-                    .auraForegroundStyle(isStarred ? accentColor : .white.opacity(0.7))
+                    .font(.auraTitle3)
+                    .auraForegroundColor(isStarred ? accentColor : .white.opacity(0.7))
                     .scaleEffect(heartPop ? 1.35 : 1)
             }
         }
@@ -2092,7 +2094,7 @@ struct SongActionsRow: View, Equatable {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             showAddToPlaylist = true
         }
-        .accessibilityLabel(player.isTogglingFavorite ? "Saving favourite"
+        .auraAccessibilityLabel(player.isTogglingFavorite ? "Saving favourite"
                             : (isStarred ? "Remove from favourites" : "Add to favourites"))
         .auraOnChange(of: player.favoriteCelebration) { _, _ in
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -2109,16 +2111,18 @@ struct SongActionsRow: View, Equatable {
         if #available(iOS 17.0, *) {
             ShareLink(item: ListenTogetherInvite(),
                       preview: SharePreview("Listen Together on Aura")) {
-                Label("SharePlay", systemImage: "shareplay")
+                AuraLabel("SharePlay", systemImage: "shareplay")
             }
-        } else {
+        } else if #available(iOS 15.0, *) {
             Button {
                 shareItems = AuraShareItems(items: [
                     ListenTogether(serverHost: SharePlay.currentHost ?? "")
                 ])
             } label: {
-                Label("SharePlay", systemImage: "shareplay")
+                AuraLabel("SharePlay", systemImage: "shareplay")
             }
+        } else {
+            EmptyView()
         }
     }
 
@@ -2140,32 +2144,32 @@ struct SongActionsRow: View, Equatable {
     private var previewBadge: some View {
         Text(badgeText)
             .font(.caption.weight(.semibold))
-            .monospacedDigit()
-            .auraForegroundStyle(.white.opacity(0.85))
+            .auraMonospacedDigit()
+            .auraForegroundColor(.white.opacity(0.85))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(.white.opacity(0.15), in: Capsule())
+            .auraBackground(.white.opacity(0.15), in: Capsule())
             .auraContentTransition(.numericText)
             .auraAnimation(.easeInOut, value: badgeText)
-            .accessibilityLabel(badgeText == String(localized: "Preview") ? String(localized: "Thirty-second preview") : badgeText)
+            .auraAccessibilityLabel(badgeText == auraLocalized("Preview") ? auraLocalized("Thirty-second preview") : badgeText)
     }
 
     private var badgeText: String {
         #if !APPSTORE_BUILD
         if let fetch = releaseFetch {
             switch fetch.stage {
-            case .searching: return String(localized: "Searching…")
+            case .searching: return auraLocalized("Searching…")
             case .downloading:
                 return fetch.progress > 0
-                    ? fetch.progress.formatted(.percent.precision(.fractionLength(0)))
-                    : String(localized: "Queued…")
-            case .importing: return String(localized: "Adding…")
-            case .ready: return String(localized: "In your library")
+                    ? fetch.progress.auraFormattedPercent()
+                    : auraLocalized("Queued…")
+            case .importing: return auraLocalized("Adding…")
+            case .ready: return auraLocalized("In your library")
             case .failed: break
             }
         }
         #endif
-        return String(localized: "Preview")
+        return auraLocalized("Preview")
     }
 
     #if !APPSTORE_BUILD
@@ -2177,8 +2181,8 @@ struct SongActionsRow: View, Equatable {
         let fetch = releaseFetch
         let isOn = fetch != nil && fetch?.stage != .failed
         return Image(systemName: isOn ? "heart.fill" : "heart")
-            .font(.title3)
-            .auraForegroundStyle(isOn ? accentColor : .white.opacity(0.7))
+            .font(.auraTitle3)
+            .auraForegroundColor(isOn ? accentColor : .white.opacity(0.7))
             .auraSymbolEffect(.pulse, options: .repeating, isActive: fetch?.isActive == true)
             .scaleEffect(heartPop ? 1.35 : 1)
             .frame(width: 36, height: 36)
@@ -2193,32 +2197,32 @@ struct SongActionsRow: View, Equatable {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { heartPop = false }
                 }
             }
-            .accessibilityLabel(isOn ? "Getting this song" : "Like, and get this song")
+            .auraAccessibilityLabel(isOn ? "Getting this song" : "Like, and get this song")
     }
     #endif
 
     private var actions: some View {
         HStack(spacing: 2) {
             favoriteButton
-            Menu {
+            AuraMenu {
                 // In the menu rather than beside the heart, where it weighed on the row.
                 if player.isNonstop {
-                    Button(role: .destructive) {
+                    Button(role: AuraButtonRole.destructive) {
                         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                         player.dislikeNonstopSong()
                     } label: {
-                        Label("Not for me", systemImage: "hand.thumbsdown")
+                        AuraLabel("Not for me", systemImage: "hand.thumbsdown")
                     }
                 }
-                ControlGroup {
+                AuraControlGroup {
                     Button { player.playNext(song) } label: {
-                        Label("Play Next", systemImage: "text.insert")
+                        AuraLabel("Play Next", systemImage: "text.insert")
                     }
                     Button { player.addToQueue(song) } label: {
-                        Label("Add to Queue", systemImage: "text.append")
+                        AuraLabel("Add to Queue", systemImage: "text.append")
                     }
                     Button { showAddToPlaylist = true } label: {
-                        Label("Add to Playlist", systemImage: "text.badge.plus")
+                        AuraLabel("Add to Playlist", systemImage: "text.badge.plus")
                     }
                 }
                 .auraCompactMenuControlGroup()
@@ -2229,49 +2233,49 @@ struct SongActionsRow: View, Equatable {
                             syncByEar = true
                             showSync = true
                         } label: {
-                            Label("Sync Automatically", systemImage: "waveform")
+                            AuraLabel("Sync Automatically", systemImage: "waveform")
                         }
                     }
                     Button {
                         syncByEar = false
                         showSync = true
                     } label: {
-                        Label("Sync Lyrics", systemImage: "timer")
+                        AuraLabel("Sync Lyrics", systemImage: "timer")
                     }
                     .disabled(player.lyrics.isEmpty)
                     Button { player.refetchLyrics() } label: {
-                        Label("Refetch Lyrics", systemImage: "arrow.clockwise")
+                        AuraLabel("Refetch Lyrics", systemImage: "arrow.clockwise")
                     }
                 }
                 if !song.isPreview { SongRatingMenu(songs: [song]) }
                 Button { showCredits = true } label: {
-                    Label("Song Info", systemImage: "info.circle")
+                    AuraLabel("Song Info", systemImage: "info.circle")
                 }
                 Button { showEqualizer = true } label: {
-                    Label("Equalizer", systemImage: "slider.vertical.3")
+                    AuraLabel("Equalizer", systemImage: "slider.vertical.3")
                 }
                 // A semitone at a time, speed and all, as on a turntable.
-                ControlGroup {
+                AuraControlGroup {
                     Button { player.pitchSemitones -= 1 } label: {
-                        Label("Down", systemImage: "minus")
+                        AuraLabel("Down", systemImage: "minus")
                     }
                     .disabled(player.pitchSemitones <= -6)
                     Button { player.pitchSemitones = 0 } label: {
                         if player.pitchSemitones == 0 {
                             Text("Pitch")
                         } else {
-                            Text(player.pitchSemitones.formatted(.number.sign(strategy: .always())))
+                            Text(player.pitchSemitones.auraFormattedNumber(alwaysSign: true))
                         }
                     }
                     Button { player.pitchSemitones += 1 } label: {
-                        Label("Up", systemImage: "plus")
+                        AuraLabel("Up", systemImage: "plus")
                     }
                     .disabled(player.pitchSemitones >= 6)
                 }
                 .auraMenuActionDismissDisabled()
-                if SharePlay.shared.isActive {
+                if #available(iOS 15.0, *), SharePlay.shared.isActive {
                     Button { SharePlay.shared.leave() } label: {
-                        Label("Leave SharePlay", systemImage: "shareplay.slash")
+                        AuraLabel("Leave SharePlay", systemImage: "shareplay.slash")
                     }
                 } else {
                     sharePlayButton
@@ -2279,20 +2283,20 @@ struct SongActionsRow: View, Equatable {
                 // Kept once downloaded, as a statement rather than an action.
                 if DownloadManager.shared.isDownloaded(song.id) {
                     Button {} label: {
-                        Label("Downloaded", systemImage: "checkmark.circle.fill")
+                        AuraLabel("Downloaded", systemImage: "checkmark.circle.fill")
                     }
                     .auraTint(accentColor)
                 } else {
                     Button {
                         Task { await DownloadManager.shared.downloadSong(song) }
                     } label: {
-                        Label("Download", systemImage: "arrow.down.circle")
+                        AuraLabel("Download", systemImage: "arrow.down.circle")
                     }
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.title3)
-                    .auraForegroundStyle(.white.opacity(0.7))
+                    .font(.auraTitle3)
+                    .auraForegroundColor(.white.opacity(0.7))
                     .frame(width: 36, height: 36)
                     .contentShape(Rectangle())
             }

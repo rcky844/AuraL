@@ -4,12 +4,13 @@ import SwiftUI
 /// serif, like the site's "For the library *you* host." Translations keep the asterisks
 /// around their own word.
 struct OnboardingTitle: View {
-    let key: String.LocalizationValue
+    let key: String
     var size: CGFloat = 34
     var weight: Font.Weight = .bold
 
-    var body: some View {
-        var text = AttributedString(localized: key)
+    @available(iOS 15.0, macOS 12.0, tvOS 15.0, *)
+    private var attributedTitle: AttributedString {
+        var text = AttributedString(localized: String.LocalizationValue(stringLiteral: key))
         // Last run first, so the hair space added after each one leaves the earlier ranges valid.
         let emphasized = text.runs.filter { $0.inlinePresentationIntent?.contains(.emphasized) == true }.map(\.range)
         for range in emphasized.reversed() {
@@ -19,12 +20,22 @@ struct OnboardingTitle: View {
             word.append(AttributedString("\u{200A}"))
             text.replaceSubrange(range, with: word)
         }
-        return Text(text)
-            .font(.system(size: size, weight: weight))
-            .auraTracking(size > 24 ? -0.6 : 0)
-            .lineSpacing(size > 24 ? -2 : 2)
-            .auraForegroundStyle(.white)
-            .fixedSize(horizontal: false, vertical: true)
+        return text
+    }
+
+    var body: some View {
+        Group {
+            if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+                Text(attributedTitle)
+            } else {
+                Text(auraLocalized(key))
+            }
+        }
+        .font(.system(size: size, weight: weight))
+        .auraTracking(size > 24 ? -0.6 : 0)
+        .lineSpacing(size > 24 ? -2 : 2)
+        .auraForegroundColor(.white)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -52,7 +63,7 @@ struct CoverWall: View {
         GeometryReader { geo in
             let tile = (geo.size.width * 0.3).rounded()
             let columnHeight = CGFloat(perColumn) * (tile + gap)
-            TimelineView(.animation(paused: reduceMotion || !active)) { context in
+            auraTimeline(.animated(paused: reduceMotion || !active)) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
                 HStack(alignment: .top, spacing: gap) {
                     ForEach(0..<columns, id: \.self) { column in
@@ -85,7 +96,7 @@ struct CoverWall: View {
         .auraAnimation(.easeOut(duration: 0.6), value: images.isEmpty)
         .auraAnimation(.easeOut(duration: 0.6), value: gaveUp)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .auraAccessibilityHidden(true)
         .auraTask {
             await CoverWallStore.shared.load()
             if images.isEmpty { gaveUp = true }
@@ -183,16 +194,21 @@ final class CoverWallStore: ObservableObject {
 }
 
 private extension View {
-    /// The shader and layer effect start on iOS 17. Older systems keep the sharp grid while
-    /// the count climbs, with the same timing and layout.
+    /// The shader needs MSL 2.3, so only toolchains with the iOS 26 SDK generate it. iOS 13
+    /// builds and older systems keep the sharp grid while the count climbs, with the same
+    /// timing and layout.
     @ViewBuilder
     func auraPixellateLayer(_ block: CGFloat, maxBlock: CGFloat) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
             layerEffect(ShaderLibrary.auraPixellate(.float(block)),
                         maxSampleOffset: CGSize(width: maxBlock, height: maxBlock))
         } else {
             self
         }
+        #else
+        self
+        #endif
     }
 }
 
@@ -212,23 +228,23 @@ struct LibraryFoundView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TimelineView(.animation(paused: revealStart == nil || reduceMotion)) { context in
+            auraTimeline(.animated(paused: revealStart == nil || reduceMotion)) { context in
                 let p = progress(at: context.date)
                 VStack(alignment: .leading, spacing: 0) {
                     grid
                         .auraPixellateLayer(block(p), maxBlock: maxBlock)
                         .opacity(revealStart == nil ? 0 : 1)
-                        .overlay { if revealStart == nil { ProgressView().auraTint(.white) } }
+                        .auraOverlay { if revealStart == nil { AuraProgressView().auraTint(.white) } }
                     Spacer(minLength: 24)
                     if let albumCount {
-                        Text(verbatim: Int((Double(albumCount) * p).rounded()).formatted())
+                        Text(verbatim: Int((Double(albumCount) * p).rounded()).auraFormattedNumber())
                             .font(.system(size: 56, weight: .bold))
-                            .monospacedDigit()
+                            .auraMonospacedDigit()
                             .auraTracking(-1)
-                            .auraForegroundStyle(.white)
+                            .auraForegroundColor(.white)
                         Text("albums found. Aura reads the rest in the background.")
                             .font(.body)
-                            .auraForegroundStyle(.white.opacity(0.64))
+                            .auraForegroundColor(.white.opacity(0.64))
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 8)
                     } else if revealStart != nil {
@@ -242,7 +258,7 @@ struct LibraryFoundView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
                     .background(Color.white)
-                    .auraForegroundStyle(.black)
+                    .auraForegroundColor(.black)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .padding(.top, 32)
@@ -254,8 +270,8 @@ struct LibraryFoundView: View {
     }
 
     private var grid: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 5)
-        return LazyVGrid(columns: columns, spacing: 6) {
+        let columns = Array(repeating: AuraGridItem(.flexible(minimum: nil, maximum: nil), spacing: 6), count: 5)
+        return AuraLazyVGrid(columns: columns, spacing: 6) {
             ForEach(0..<25, id: \.self) { i in
                 Group {
                     if i < covers.count {
@@ -268,7 +284,7 @@ struct LibraryFoundView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
         }
-        .accessibilityHidden(true)
+        .auraAccessibilityHidden(true)
     }
 
     private func progress(at date: Date) -> Double {

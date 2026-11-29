@@ -30,11 +30,11 @@ struct TVSetupView: View {
                 TextField("Server address", text: $url)
                     .textContentType(.URL)
                     .keyboardType(.URL)
-                    .autocorrectionDisabled()
+                    .auraAutocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                 TextField("Username", text: $username)
                     .textContentType(.username)
-                    .autocorrectionDisabled()
+                    .auraAutocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                 SecureField("Password", text: $password)
                     .textContentType(.password)
@@ -73,7 +73,7 @@ struct TVSetupView: View {
     private func connect() async {
         guard canConnect, !isTesting else { return }
         guard URL(string: normalisedURL)?.host() != nil else {
-            failure = String(localized: "That address doesn't look right")
+            failure = auraLocalized("That address doesn't look right")
             return
         }
         isTesting = true
@@ -82,7 +82,7 @@ struct TVSetupView: View {
         let candidate = ServerConfig(url: normalisedURL, username: username, password: password, friendlyName: "Home")
         do {
             guard try await SubsonicClient.shared.ping(server: candidate) else {
-                failure = String(localized: "The server said no")
+                failure = auraLocalized("The server said no")
                 return
             }
         } catch {
@@ -106,7 +106,7 @@ struct TVSettingsView: View {
 
     var body: some View {
         List {
-            Section("Servers") {
+            AuraSection("Servers") {
                 ForEach(manager.servers) { server in
                     Button { manager.selectServer(server) } label: {
                         HStack {
@@ -126,14 +126,14 @@ struct TVSettingsView: View {
                 }
                 Button { adding = true } label: { Label("Add Server", systemImage: "plus") }
             }
-            Section("Home") {
+            AuraSection("Home") {
                 Picker("Made For You", selection: $mixesPlacement) {
                     Text("First").tag(TVHomeView.MixesPlacement.first.rawValue)
                     Text("Last").tag(TVHomeView.MixesPlacement.last.rawValue)
                     Text("Off").tag(TVHomeView.MixesPlacement.off.rawValue)
                 }
             }
-            Section {
+            AuraSection {
                 LabeledContent("Version", value: Bundle.main.shortVersion)
             }
         }

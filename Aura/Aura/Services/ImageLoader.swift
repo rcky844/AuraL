@@ -56,7 +56,7 @@ final class DownloadGate: @unchecked Sendable {
 ///
 /// A cover that fails to load is deliberately NOT cached as a failure, so a fresh fetch
 /// would succeed — but nothing ever asked for one. Both cover views key their
-/// `.task(id:)` on the cover id, which doesn't change when connectivity returns, and the
+/// `.auraTask(id:)` on the cover id, which doesn't change when connectivity returns, and the
 /// view stays alive in the scroll hierarchy, so the task never re-runs.
 ///
 /// Views watch this counter in their task id. Ones still showing a placeholder refetch;
@@ -772,7 +772,7 @@ struct CoverArtImage: View {
                 image = cached
             }
         }
-        .task(id: retryKey) { await loadCached() }
+        .auraTask(id: retryKey) { await loadCached() }
     }
 
     /// Re-runs the fetch both when the cover itself changes and when a reconnection
@@ -879,7 +879,7 @@ struct CoverArtAsyncImage: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .onAppear { loadFromCacheSync() }
-        .task(id: retryKey) { await loadImage() }
+        .auraTask(id: retryKey) { await loadImage() }
     }
 
     /// Re-runs when the cover changes, when the size asked for grows, and when a
@@ -1048,7 +1048,7 @@ struct AnimatedCoverOverlay: View {
             if let data { AnimatedImagePlayer(data: data) }
         }
         .allowsHitTesting(false)
-        .task(id: coverArt) {
+        .auraTask(id: coverArt) {
             data = nil
             guard let coverArt else { return }
             data = await ArtworkCache.shared.animatedData(forCoverArt: coverArt, requestSize: requestSize)

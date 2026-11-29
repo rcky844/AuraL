@@ -29,8 +29,8 @@ private final class MacPlaylistEdits {
         let ids = Set(doomed.map(\.id))
         let flag = MacUndoFlag()
         withAnimation { hidden.formUnion(ids) }
-        ToastManager.shared.show(String(localized: "\(doomed.count) playlist(s) deleted"), icon: "trash.fill", duration: 5,
-                                 action: (String(localized: "Undo"), {
+        ToastManager.shared.show(auraLocalized("\(doomed.count) playlist(s) deleted"), icon: "trash.fill", duration: 5,
+                                 action: (auraLocalized("Undo"), {
                                      flag.undone = true
                                      withAnimation { self.hidden.subtract(ids) }
                                  }))
@@ -48,7 +48,7 @@ private final class MacPlaylistEdits {
             try await SubsonicClient.shared.updatePlaylist(server: server, id: playlist.id, name: name)
             return true
         } catch {
-            ToastManager.shared.show(String(localized: "Couldn't save the playlist"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn't save the playlist"), icon: "exclamationmark.triangle.fill")
             return false
         }
     }
@@ -57,8 +57,8 @@ private final class MacPlaylistEdits {
 private extension View {
     /// The delete confirmation, for one playlist or several.
     func macPlaylistDeleteAlert(_ deleting: Binding<[Playlist]>) -> some View {
-        alert(deleting.wrappedValue.count == 1 ? String(localized: "Delete “\(deleting.wrappedValue[0].name)”?")
-                                               : String(localized: "Delete \(deleting.wrappedValue.count) Playlist(s)?"),
+        alert(deleting.wrappedValue.count == 1 ? auraLocalized("Delete “\(deleting.wrappedValue[0].name)”?")
+                                               : auraLocalized("Delete \(deleting.wrappedValue.count) Playlist(s)?"),
               isPresented: Binding(get: { !deleting.wrappedValue.isEmpty }, set: { if !$0 { deleting.wrappedValue = [] } }),
               presenting: deleting.wrappedValue) { doomed in
             Button("Delete", role: .destructive) { MacPlaylistEdits.shared.delete(doomed) }
@@ -156,7 +156,7 @@ struct MacPlaylistsView: View {
         .onChange(of: downloadSignature, initial: true) {
             downloadedIds = PlaylistFilterContext.downloadedPlaylistIds()
         }
-        .alert(deletingFolder.map { String(localized: "Delete the folder “\(String($0.dropLast().split(separator: "/").last ?? ""))”?") } ?? "",
+        .alert(deletingFolder.map { auraLocalized("Delete the folder “\(String($0.dropLast().split(separator: "/").last ?? ""))”?") } ?? "",
                isPresented: Binding(get: { deletingFolder != nil }, set: { if !$0 { deletingFolder = nil } }),
                presenting: deletingFolder) { path in
             Button("Keep the Playlists") { Task { await ungroupFolder(path) } }
@@ -242,7 +242,7 @@ struct MacPlaylistsView: View {
                 RoundedRectangle(cornerRadius: 8)
                     .fill(.quaternary)
                     .aspectRatio(1, contentMode: .fit)
-                    .overlay {
+                    .auraOverlay {
                         Image(systemName: "folder.fill").font(.system(size: 44)).auraForegroundStyle(.secondary)
                     }
                     .macHoverLift()
@@ -310,7 +310,7 @@ struct MacPlaylistsView: View {
             // Inside a folder the folder's path is the title already.
             MacCoverTile(coverArt: playlist.coverArt,
                          title: playlist.name.hasPrefix(folder) ? String(playlist.name.dropFirst(folder.count)) : playlist.name,
-                         subtitle: playlist.songCount.map { String(localized: "\($0) songs") },
+                         subtitle: playlist.songCount.map { auraLocalized("\($0) songs") },
                          placeholderName: playlist.name)
                 .overlay(alignment: .topTrailing) {
                     if settings.isPinned(playlist.id) {
@@ -367,8 +367,8 @@ struct MacPlaylistsView: View {
                 AudioPlayer.shared.pendingPlaylistId = created.id
             }
         } catch {
-            ToastManager.shared.show(target == nil ? String(localized: "Couldn't create the playlist")
-                                                   : String(localized: "Couldn't save the playlist"),
+            ToastManager.shared.show(target == nil ? auraLocalized("Couldn't create the playlist")
+                                                   : auraLocalized("Couldn't save the playlist"),
                                      icon: "exclamationmark.triangle.fill")
         }
     }
@@ -379,7 +379,7 @@ struct MacPlaylistsView: View {
         defer { isFindingDuplicates = false }
         let copies = await MacPlaylistOrder.duplicates(in: playlists, server: server)
         if copies.isEmpty {
-            ToastManager.shared.show(String(localized: "No duplicates found"), icon: "checkmark")
+            ToastManager.shared.show(auraLocalized("No duplicates found"), icon: "checkmark")
         } else {
             deleting = copies
         }
@@ -403,7 +403,7 @@ struct MacPlaylistDetailView: View {
     @State private var suggestions: [Song] = []
     @State private var deleting: [Playlist] = []
     @State private var edits = MacPlaylistEdits.shared
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
@@ -413,7 +413,7 @@ struct MacPlaylistDetailView: View {
                 // The description, as on the phone, over the songs' count and length — from
                 // the songs once they're here, so a removal shows in the count.
                 subtitle: [comment.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 },
-                           [(loaded ? songs.count : playlist.songCount).map { String(localized: "\($0) songs") },
+                           [(loaded ? songs.count : playlist.songCount).map { auraLocalized("\($0) songs") },
                             MacFormat.duration(loaded ? songs.compactMap(\.duration).reduce(0, +) : playlist.duration)]
                                .compactMap { $0 }.joined(separator: " · ")]
                     .compactMap { $0 }.joined(separator: "\n"),
@@ -469,7 +469,7 @@ struct MacPlaylistDetailView: View {
                 MacLoadingState()
             }
         }
-        .background { ZStack { ArtworkCanvas(coverArt: playlist.coverArt, height: 640); MacFadingGrid() } }
+        .auraBackground { ZStack { ArtworkCanvas(coverArt: playlist.coverArt, height: 640); MacFadingGrid() } }
         .auraNavigationTitle(playlist.name)
         .auraTask { await load() }
         .sheet(isPresented: $showAddSongs) {
@@ -531,7 +531,7 @@ struct MacPlaylistDetailView: View {
     private var suggestionsSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Suggestions").font(.title3.bold())
+                Text("Suggestions").font(.auraTitle3.bold())
                 Spacer()
                 Button { Task { await refreshSuggestions() } } label: { Image(systemName: "arrow.clockwise") }
                     .buttonStyle(.borderless)
@@ -539,13 +539,13 @@ struct MacPlaylistDetailView: View {
                     .accessibilityLabel("Refresh Suggestions")
             }
             ScrollView {
-                LazyVStack(spacing: 0) {
+                AuraLazyVStack(spacing: 0) {
                     ForEach(suggestions) { song in
                         HStack(spacing: 4) {
                             MacSongRow(song: song)
                             Button { Task { await add(song) } } label: {
                                 Image(systemName: "plus.circle")
-                                    .font(.title3)
+                                    .font(.auraTitle3)
                                     .auraForegroundStyle(Color.appAccent)
                                     .frame(width: 36, height: 36)
                                     .contentShape(Rectangle())
@@ -576,7 +576,7 @@ struct MacPlaylistDetailView: View {
             // Kept for later, it shows here as it does in the saved copy.
             if sent { await load() } else { songs.append(song) }
         } catch {
-            ToastManager.shared.show(String(localized: "Couldn't add the song"), icon: "exclamationmark.triangle")
+            ToastManager.shared.show(auraLocalized("Couldn't add the song"), icon: "exclamationmark.triangle")
         }
     }
 
@@ -590,11 +590,11 @@ struct MacPlaylistDetailView: View {
     private func removeCover() async {
         guard let server = serverManager.currentServer,
               await PlaylistCovers.remove(playlistId: playlist.id, server: server) else {
-            ToastManager.shared.show(String(localized: "Couldn’t remove cover art"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn’t remove cover art"), icon: "exclamationmark.triangle.fill")
             return
         }
         await coverChanged()
-        ToastManager.shared.show(String(localized: "Cover art removed"), icon: "checkmark")
+        ToastManager.shared.show(auraLocalized("Cover art removed"), icon: "checkmark")
     }
 
     private func coverChanged() async {
@@ -627,7 +627,7 @@ struct MacPlaylistDetailView: View {
                 try await PlaylistEditQueue.shared.replace(playlist.id, name: name ?? playlist.name, with: songs)
             } catch {
                 songs = previous
-                ToastManager.shared.show(String(localized: "Couldn't save the playlist"), icon: "exclamationmark.triangle.fill")
+                ToastManager.shared.show(auraLocalized("Couldn't save the playlist"), icon: "exclamationmark.triangle.fill")
             }
         }
     }
@@ -673,7 +673,7 @@ private struct MacPlaylistSongTable: View {
             }
             .width(min: 180, ideal: 380)
             TableColumn("Artist") { row in
-                Text(row.song.artist ?? String(localized: "Unknown Artist")).auraForegroundStyle(.secondary).lineLimit(1)
+                Text(row.song.artist ?? auraLocalized("Unknown Artist")).auraForegroundStyle(.secondary).lineLimit(1)
             }
             .width(min: 110, ideal: 200, max: 280)
             TableColumn("Album") { row in
@@ -737,9 +737,9 @@ private struct MacPlaylistSongTable: View {
         selection = []
         withAnimation { songs = songs.enumerated().filter { !ids.contains($0.offset) }.map(\.element) }
         onEdit(previous)
-        let what = gone.count == 1 ? gone[0].title : String(localized: "\(gone.count) songs")
-        ToastManager.shared.show(String(localized: "Removed \"\(what)\""), icon: "minus.circle.fill", duration: 4,
-                                 action: (String(localized: "Undo"), {
+        let what = gone.count == 1 ? gone[0].title : auraLocalized("\(gone.count) songs")
+        ToastManager.shared.show(auraLocalized("Removed \"\(what)\""), icon: "minus.circle.fill", duration: 4,
+                                 action: (auraLocalized("Undo"), {
                                      let removed = songs
                                      songs = previous
                                      onEdit(removed)

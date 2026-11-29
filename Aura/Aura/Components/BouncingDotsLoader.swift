@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Three dots rising and falling one after the other — the app's "still looking" state.
 ///
-/// It replaces `ProgressView()` on the search-style waits. A stock spinner is a thin
+/// It replaces `AuraProgressView()` on the search-style waits. A stock spinner is a thin
 /// stroked ring: tinted `.secondary` over Aura's pure-black background it is very nearly
 /// invisible, which is why a search could look frozen while it was in fact running. Solid
 /// filled dots read at a glance on any background, and the travelling wave says "working"
@@ -36,7 +36,7 @@ struct BouncingDotsLoader: View {
         // change in one transaction SwiftUI can collapse them, and the first two ended up
         // moving in lockstep. Here each dot's height is a pure function of time and index,
         // so the offsets are correct by construction and cannot drift or merge.
-        TimelineView(.animation) { context in
+        auraTimeline(.animation) { context in
             let t = context.date.timeIntervalSinceReferenceDate / period
             HStack(spacing: spacing) {
                 ForEach(0..<3, id: \.self) { index in
@@ -49,8 +49,8 @@ struct BouncingDotsLoader: View {
         }
         // Reserve the travel so the row doesn't reflow as the dots move.
         .frame(height: dotSize + rise)
-        .accessibilityElement()
-        .accessibilityLabel("Searching")
+        .auraAccessibilityElement()
+        .auraAccessibilityLabel("Searching")
     }
 }
 

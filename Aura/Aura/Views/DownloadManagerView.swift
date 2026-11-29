@@ -80,7 +80,7 @@ struct DownloadManagerView: View {
         var groups: [String: AlbumGroup] = [:]
         func group(for song: Song) -> AlbumGroup {
             groups[key(song)] ?? AlbumGroup(id: key(song),
-                                             title: song.album ?? String(localized: "Unknown Album"),
+                                             title: song.album ?? auraLocalized("Unknown Album"),
                                              artist: song.artist, coverArt: song.coverArt)
         }
         for item in filteredDownloads {
@@ -144,29 +144,31 @@ struct DownloadManagerView: View {
             }
         }
         .background(Color.themeBg)
-        .searchable(text: $searchText, prompt: "Search downloads")
+        .auraSearchable(text: $searchText, prompt: "Search downloads")
         .auraNavigationTitle("downloaded")
-        .task(id: dm.downloadedSongs.count) { refreshStorage() }
+        .auraTask(id: dm.downloadedSongs.count) { refreshStorage() }
         .sheet(item: $addingToPlaylist) { AddToPlaylistView(song: $0) }
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
                 if !dm.downloadedSongs.isEmpty || !dm.queueItems.isEmpty || dm.hasPaused {
                     overflowMenu
                 }
+            }
             }
         }
     }
 
     private var overflowMenu: some View {
-        Menu {
+        AuraMenu {
             if dm.isDownloading {
-                Button { dm.pauseAllDownloads() } label: { Label("Pause All", systemImage: "pause.circle") }
+                Button { dm.pauseAllDownloads() } label: { AuraLabel("Pause All", systemImage: "pause.circle") }
             }
             if dm.hasPaused {
-                Button { dm.resumeAllDownloads() } label: { Label("Resume All", systemImage: "play.circle") }
+                Button { dm.resumeAllDownloads() } label: { AuraLabel("Resume All", systemImage: "play.circle") }
             }
             if dm.isDownloading || dm.hasPaused {
-                Button(role: .destructive) { dm.cancelAllDownloads() } label: { Label("Stop All", systemImage: "stop.circle") }
+                Button(role: AuraButtonRole.destructive) { dm.cancelAllDownloads() } label: { AuraLabel("Stop All", systemImage: "stop.circle") }
             }
             if dm.queueItems.contains(where: { $0.state == .completed || $0.state == .cancelled || $0.state == .failed }) {
                 Button("Clear Queue History") { dm.clearFinishedFromQueue() }
@@ -190,18 +192,18 @@ struct DownloadManagerView: View {
                 Circle().stroke(accentColor.opacity(0.22), lineWidth: 1).frame(width: 124, height: 124)
                 Image(systemName: "arrow.down")
                     .font(.system(size: 34, weight: .semibold))
-                    .auraForegroundStyle(accentColor)
+                    .auraForegroundColor(accentColor)
                     .frame(width: 80, height: 80)
                     .auraGlass(in: Circle(), tint: accentColor.opacity(0.18))
             }
             VStack(spacing: 6) {
-                Text("No Downloads").font(.title3.weight(.semibold))
+                Text("No Downloads").font(.auraTitle3.weight(.semibold))
                 Text("Download songs or albums to listen offline.")
-                    .font(.subheadline).auraForegroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.subheadline).auraForegroundColor(.secondary).multilineTextAlignment(.center)
             }
             if freeBytes > 0 {
-                Text("\(String(localized: "Available")) · \(DownloadManager.formatBytes(freeBytes))")
-                    .font(.footnote.monospacedDigit()).auraForegroundStyle(.tertiary)
+                Text("\(auraLocalized("Available")) · \(DownloadManager.formatBytes(freeBytes))")
+                    .font(.footnote.auraMonospacedDigit()).auraForegroundColor(Color.auraTertiary)
             }
         }
         .padding(32)
@@ -209,17 +211,17 @@ struct DownloadManagerView: View {
     }
 
     /// Dark rounded pill with an accent icon and label.
-    private func pill(_ title: LocalizedStringKey, _ icon: String, role: ButtonRole? = nil,
+    private func pill(_ title: LocalizedStringKey, _ icon: String, role: AuraButtonRole? = nil,
                       action: @escaping () -> Void) -> some View {
         Button(role: role, action: action) {
-            Label(title, systemImage: icon)
+            AuraLabel(title, systemImage: icon)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .font(.subheadline.weight(.semibold))
-                .auraForegroundStyle(role == .destructive ? Color.red : accentColor)
+                .auraForegroundColor(role == .destructive ? Color.red : accentColor)
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
-                .background(Color.primary.opacity(0.08), in: Capsule())
+                .auraBackground(Color.primary.opacity(0.08), in: Capsule())
         }
-        .buttonStyle(.borderless)
+        .auraButtonStyle(.borderless)
     }
 
     private var playShufflePills: some View {
@@ -235,7 +237,7 @@ struct DownloadManagerView: View {
             if dm.isDownloading { pill("Pause All", "pause.fill") { dm.pauseAllDownloads() } }
             if dm.hasPaused { pill("Resume All", "play.fill") { dm.resumeAllDownloads() } }
             if dm.isDownloading || dm.hasPaused {
-                pill("Stop All", "stop.fill", role: .destructive) { dm.cancelAllDownloads() }
+                pill("Stop All", "stop.fill", role: AuraButtonRole.destructive) { dm.cancelAllDownloads() }
             }
         }
     }
@@ -258,8 +260,8 @@ struct DownloadManagerView: View {
     private func legend(_ title: LocalizedStringKey, _ value: Int64, _ color: Color) -> some View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(title).auraForegroundStyle(.secondary)
-            Text(verbatim: DownloadManager.formatBytes(value)).monospacedDigit()
+            Text(title).auraForegroundColor(.secondary)
+            Text(verbatim: DownloadManager.formatBytes(value)).auraMonospacedDigit()
         }
         .font(.footnote)
     }
@@ -277,25 +279,25 @@ struct DownloadManagerView: View {
 
     private func sizeText(_ bytes: Int64) -> some View {
         Text(verbatim: DownloadManager.formatBytes(bytes))
-            .font(.caption.monospacedDigit())
-            .auraForegroundStyle(.secondary)
+            .font(.caption.auraMonospacedDigit())
+            .auraForegroundColor(.secondary)
     }
 
     @ViewBuilder
     private func albumMenu(_ group: AlbumGroup) -> some View {
         if !group.songs.isEmpty {
-            Button { play(group.orderedSongs) } label: { Label("Play", systemImage: "play.fill") }
-            Button { play(group.orderedSongs, shuffled: true) } label: { Label("Shuffle", systemImage: "shuffle") }
+            Button { play(group.orderedSongs) } label: { AuraLabel("Play", systemImage: "play.fill") }
+            Button { play(group.orderedSongs, shuffled: true) } label: { AuraLabel("Shuffle", systemImage: "shuffle") }
         }
         if let albumId = group.songs.first?.song.albumId ?? group.queue.first?.song.albumId {
-            Button { player.pendingAlbumId = albumId } label: { Label("Go to Album", systemImage: "square.stack") }
+            Button { player.pendingAlbumId = albumId } label: { AuraLabel("Go to Album", systemImage: "square.stack") }
         }
         if !group.queue.isEmpty { queueMenu(group.queue) }
         if !group.songs.isEmpty {
             Divider()
-            Button(role: .destructive) {
+            Button(role: AuraButtonRole.destructive) {
                 group.songs.forEach { dm.deleteSong($0.id) }
-            } label: { Label("Remove Download", systemImage: "trash") }
+            } label: { AuraLabel("Remove Download", systemImage: "trash") }
         }
     }
 
@@ -305,11 +307,11 @@ struct DownloadManagerView: View {
         let paused = items.filter { $0.state == .paused }
         let failed = items.filter { $0.state == .failed }
         Divider()
-        if !running.isEmpty { Button { pause(running) } label: { Label("Pause", systemImage: "pause.fill") } }
-        if !paused.isEmpty { Button { resume(paused) } label: { Label("Resume", systemImage: "play.fill") } }
-        if !failed.isEmpty { Button { retry(failed) } label: { Label("Retry", systemImage: "arrow.clockwise") } }
+        if !running.isEmpty { Button { pause(running) } label: { AuraLabel("Pause", systemImage: "pause.fill") } }
+        if !paused.isEmpty { Button { resume(paused) } label: { AuraLabel("Resume", systemImage: "play.fill") } }
+        if !failed.isEmpty { Button { retry(failed) } label: { AuraLabel("Retry", systemImage: "arrow.clockwise") } }
         if !(running + paused).isEmpty {
-            Button(role: .destructive) { cancel(running + paused) } label: { Label("Cancel", systemImage: "xmark") }
+            Button(role: AuraButtonRole.destructive) { cancel(running + paused) } label: { AuraLabel("Cancel", systemImage: "xmark") }
         }
     }
 
@@ -328,9 +330,9 @@ struct DownloadManagerView: View {
                     Text(downloaded.song.title)
                         .font(.subheadline.weight(.medium))
                         .lineLimit(1)
-                    Text("\(downloaded.song.artist ?? String(localized: "Unknown")) · \(downloaded.song.durationFormatted)")
+                    Text("\(downloaded.song.artist ?? auraLocalized("Unknown")) · \(downloaded.song.durationFormatted)")
                         .font(.caption)
-                        .auraForegroundStyle(.secondary)
+                        .auraForegroundColor(.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -338,37 +340,37 @@ struct DownloadManagerView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .auraButtonStyle(.plain)
         .contextMenu {
-            Button { player.playSong(downloaded.song) } label: { Label("Play Now", systemImage: "play.fill") }
-            Button { player.playNext(downloaded.song) } label: { Label("Play Next", systemImage: "text.insert") }
-            Button { player.addToQueue(downloaded.song) } label: { Label("Add to Queue", systemImage: "text.append") }
+            Button { player.playSong(downloaded.song) } label: { AuraLabel("Play Now", systemImage: "play.fill") }
+            Button { player.playNext(downloaded.song) } label: { AuraLabel("Play Next", systemImage: "text.insert") }
+            Button { player.addToQueue(downloaded.song) } label: { AuraLabel("Add to Queue", systemImage: "text.append") }
             Divider()
-            Button { addingToPlaylist = downloaded.song } label: { Label("Add to Playlist", systemImage: "text.badge.plus") }
+            Button { addingToPlaylist = downloaded.song } label: { AuraLabel("Add to Playlist", systemImage: "text.badge.plus") }
             if let albumId = downloaded.song.albumId {
-                Button { player.pendingAlbumId = albumId } label: { Label("Go to Album", systemImage: "square.stack") }
+                Button { player.pendingAlbumId = albumId } label: { AuraLabel("Go to Album", systemImage: "square.stack") }
             }
             if let artistId = downloaded.song.artistId {
-                Button { player.pendingArtistId = artistId } label: { Label("Go to Artist", systemImage: "person") }
+                Button { player.pendingArtistId = artistId } label: { AuraLabel("Go to Artist", systemImage: "person") }
             }
             Divider()
-            Button(role: .destructive) { dm.deleteSong(downloaded.id) } label: {
-                Label("Remove Download", systemImage: "trash")
+            Button(role: AuraButtonRole.destructive) { dm.deleteSong(downloaded.id) } label: {
+                AuraLabel("Remove Download", systemImage: "trash")
             }
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(role: .destructive) { dm.deleteSong(downloaded.id) } label: { Image(systemName: "trash") }
-                .accessibilityLabel("Delete")
+        .auraSwipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: AuraButtonRole.destructive) { dm.deleteSong(downloaded.id) } label: { Image(systemName: "trash") }
+                .auraAccessibilityLabel("Delete")
         }
     }
 
     private func iconButton(_ icon: String, _ color: Color, _ label: LocalizedStringKey,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.title3).auraForegroundStyle(color)
+            Image(systemName: icon).font(.auraTitle3).auraForegroundColor(color)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .auraButtonStyle(.plain)
+        .auraAccessibilityLabel(label)
     }
 
     @ViewBuilder
@@ -391,7 +393,7 @@ struct DownloadManagerView: View {
         case .failed, .cancelled:
             iconButton("arrow.clockwise.circle.fill", accentColor, "Retry") { dm.retryDownload(item.song) }
         case .completed:
-            Image(systemName: "checkmark.circle.fill").font(.title3).auraForegroundStyle(.green)
+            Image(systemName: "checkmark.circle.fill").font(.auraTitle3).auraForegroundColor(.green)
         }
     }
 
@@ -406,15 +408,15 @@ struct DownloadManagerView: View {
                     .lineLimit(1)
                 switch item.state {
                 case .failed:
-                    Text(item.error ?? String(localized: "Failed"))
-                        .font(.caption).auraForegroundStyle(.red).lineLimit(1)
+                    Text(item.error ?? auraLocalized("Failed"))
+                        .font(.caption).auraForegroundColor(.red).lineLimit(1)
                 case .paused:
-                    Text("Paused").font(.caption).auraForegroundStyle(.orange)
+                    Text("Paused").font(.caption).auraForegroundColor(.orange)
                 case .waiting:
-                    Text("Queued…").font(.caption).auraForegroundStyle(.tertiary)
+                    Text("Queued…").font(.caption).auraForegroundColor(Color.auraTertiary)
                 default:
-                    Text(item.song.artist ?? String(localized: "Unknown"))
-                        .font(.caption).auraForegroundStyle(.secondary).lineLimit(1)
+                    Text(item.song.artist ?? auraLocalized("Unknown"))
+                        .font(.caption).auraForegroundColor(.secondary).lineLimit(1)
                 }
                 if item.state == .downloading || item.state == .paused {
                     thinBar(item.progress, tint: item.state == .paused ? .orange : accentColor)
@@ -423,7 +425,7 @@ struct DownloadManagerView: View {
             Spacer(minLength: 8)
             if item.state == .downloading {
                 Text("\(Int(item.progress * 100))%")
-                    .font(.caption.monospacedDigit()).auraForegroundStyle(.secondary)
+                    .font(.caption.auraMonospacedDigit()).auraForegroundColor(.secondary)
             }
             queueActions(item)
         }
@@ -441,13 +443,13 @@ struct DownloadManagerView: View {
                 }
                 let albums = albumGroups(includingQueue: false)
                 if !albums.isEmpty {
-                    Section {
+                    AuraSection {
                         albumShelf(albums).plainRow(EdgeInsets(top: 4, leading: 0, bottom: 20, trailing: 0))
                     } header: { sectionTitle("Recently Downloaded") }
                 }
             }
             if !filteredDownloads.isEmpty {
-                Section {
+                AuraSection {
                     songRows(filteredDownloads, cover: 44)
                 } header: {
                     sectionTitle("Downloaded Songs", trailing: searchText.isEmpty ? nil : "\(filteredDownloads.count)")
@@ -460,12 +462,12 @@ struct DownloadManagerView: View {
     private var storageHeader: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Storage Used").font(.subheadline).auraForegroundStyle(.secondary)
+                Text("Storage Used").font(.subheadline).auraForegroundColor(.secondary)
                 Text(verbatim: dm.totalDownloadSize)
-                    .font(.system(size: 44, weight: .bold).monospacedDigit())
+                    .font(.system(size: 44, weight: .bold).auraMonospacedDigit())
                     .auraContentTransition(.numericText)
                 Text("\(dm.downloadedSongs.count) songs")
-                    .font(.subheadline).auraForegroundStyle(.secondary)
+                    .font(.subheadline).auraForegroundColor(.secondary)
             }
             capacityBar(height: 10)
             HStack(spacing: 16) {
@@ -481,13 +483,13 @@ struct DownloadManagerView: View {
             HStack(spacing: 14) {
                 ProgressRing(progress: overallProgress, tint: dm.isDownloading ? accentColor : .orange, lineWidth: 5)
                     .frame(width: 54, height: 54)
-                    .overlay {
-                        Text("\(Int(overallProgress * 100))%").font(.caption2.weight(.semibold).monospacedDigit())
+                    .auraOverlay {
+                        Text("\(Int(overallProgress * 100))%").font(.auraCaption2.weight(.semibold).auraMonospacedDigit())
                     }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("In Progress").font(.headline)
                     Text("\(pendingItems.count) songs")
-                        .font(.subheadline).auraForegroundStyle(.secondary)
+                        .font(.subheadline).auraForegroundColor(.secondary)
                 }
                 Spacer()
             }
@@ -497,28 +499,28 @@ struct DownloadManagerView: View {
             }
             if pendingItems.count > 6 {
                 Text(verbatim: "+\(pendingItems.count - 6)")
-                    .font(.footnote.monospacedDigit()).auraForegroundStyle(.secondary)
+                    .font(.footnote.auraMonospacedDigit()).auraForegroundColor(.secondary)
             }
         }
         .padding(16)
-        .background(accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
+        .auraBackground(accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
     }
 
     private func albumShelf(_ albums: [AlbumGroup]) -> some View {
         ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: 14) {
+            AuraLazyHStack(alignment: .top, spacing: 14) {
                 ForEach(albums.prefix(20)) { group in
                     Button { play(group.orderedSongs) } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             CoverArtImage(coverArt: group.coverArt, size: 136, cornerRadius: 12,
                                           placeholderName: group.title)
                             Text(group.title).font(.footnote.weight(.semibold)).lineLimit(1)
-                            Text("\(group.artist ?? String(localized: "Unknown")) · \(DownloadManager.formatBytes(group.size))")
-                                .font(.caption.monospacedDigit()).auraForegroundStyle(.secondary).lineLimit(1)
+                            Text("\(group.artist ?? auraLocalized("Unknown")) · \(DownloadManager.formatBytes(group.size))")
+                                .font(.caption.auraMonospacedDigit()).auraForegroundColor(.secondary).lineLimit(1)
                         }
                         .frame(width: 136, alignment: .leading)
                     }
-                    .buttonStyle(.plain)
+                    .auraButtonStyle(.plain)
                     .contextMenu { albumMenu(group) }
                 }
             }
@@ -535,13 +537,13 @@ struct DownloadManagerView: View {
 
     private func sectionTitle(_ title: LocalizedStringKey, trailing: String? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.weight(.bold)).auraForegroundStyle(.primary)
+            Text(title).font(.auraTitle3.weight(.bold)).auraForegroundColor(.primary)
             Spacer()
             if let trailing {
-                Text(verbatim: trailing).font(.footnote.monospacedDigit()).auraForegroundStyle(.secondary)
+                Text(verbatim: trailing).font(.footnote.auraMonospacedDigit()).auraForegroundColor(.secondary)
             }
         }
-        .textCase(nil)
+        .auraTextCase(nil)
     }
 }
 
@@ -566,7 +568,7 @@ private struct ProgressRing: View {
 
 private extension View {
     func plainRow(_ insets: EdgeInsets) -> some View {
-        listRowInsets(insets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+        listRowInsets(insets).auraListRowSeparator(.hidden).listRowBackground(Color.clear)
     }
 
     func listChrome() -> some View {

@@ -24,10 +24,12 @@ struct MacMixesView: View {
         }
         .auraNavigationTitle("Made For You")
         .auraToolbar {
-            Button { Task { await generator.generate() } } label: {
-                Label("Regenerate", systemImage: "arrow.clockwise")
+            AuraToolbarItem(placement: .primaryAction) {
+                Button { Task { await generator.generate() } } label: {
+                    Label("Regenerate", systemImage: "arrow.clockwise")
+                }
+                .disabled(generator.isGenerating)
             }
-            .disabled(generator.isGenerating)
         }
         .auraTask {
             guard serverManager.currentServer != nil else { return }
@@ -42,7 +44,7 @@ struct MacMixesView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 28)
                 .padding(.top, 26)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 168, maximum: 230), spacing: 20)],
+            AuraLazyVGrid(columns: [AuraGridItem(.adaptive(minimum: 168, maximum: 230), spacing: 20)],
                       spacing: 22) {
                 ForEach(generator.mixes) { mix in
                     NavigationLink(value: mix) { tile(mix) }.buttonStyle(MacPressStyle())
@@ -82,7 +84,7 @@ struct MacMixDetailView: View {
             MacDetailHeader(
                 coverArt: mix.coverArt,
                 title: mix.title,
-                subtitle: String(localized: "\(mix.subtitle) · \(mix.songs.count) songs"),
+                subtitle: auraLocalized("\(mix.subtitle) · \(mix.songs.count) songs"),
                 placeholderName: mix.title,
                 mix: mix
             ) {
@@ -120,13 +122,13 @@ struct MacMixDetailView: View {
             )
             MixGenerator.shared.markSavedAsPlaylist(mix)
             isSaved = true
-            ToastManager.shared.show(String(localized: "Saved “\(mix.title)” to your playlists"))
+            ToastManager.shared.show(auraLocalized("Saved “\(mix.title)” to your playlists"))
             if let cover = await EditorialMixCover.jpeg(of: mix) {
                 await PlaylistCovers.upload(cover, playlistId: existingId ?? saved.id, server: server)
             }
         } catch {
             AppLogger.shared.log("❌ Failed to save mix: \(error.localizedDescription)")
-            ToastManager.shared.show(String(localized: "Couldn’t save mix"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn’t save mix"), icon: "exclamationmark.triangle.fill")
         }
     }
 

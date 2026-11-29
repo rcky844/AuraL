@@ -189,7 +189,7 @@ final class ServerManager: ObservableObject {
                         // Offline mode was enabled automatically — leave it automatically
                         // too. Manual offline (user toggle) is never overridden.
                         self.goBackOnline(manual: false)
-                        ToastManager.shared.show(String(localized: "Back online"), icon: "wifi")
+                        ToastManager.shared.show(auraLocalized("Back online"), icon: "wifi")
                         AppLogger.shared.log("🟢 Server back online — auto-resumed online mode")
                     }
                     ScrobbleQueue.shared.flush()
@@ -242,7 +242,7 @@ final class ServerManager: ObservableObject {
             guard (try? await SubsonicClient.shared.ping(server: other, timeout: 3)) == true else { continue }
             AppLogger.shared.log("🖥 \(current.friendlyName) unreachable — switching to \(other.friendlyName)")
             selectServer(other)
-            ToastManager.shared.show(String(localized: "Switched to \(other.friendlyName)"), icon: "server.rack")
+            ToastManager.shared.show(auraLocalized("Switched to \(other.friendlyName)"), icon: "server.rack")
             return await testConnection()
         }
         return false
@@ -285,7 +285,7 @@ final class ServerManager: ObservableObject {
         AppSettings.shared.offlineMode = true
         AppSettings.shared.save()
         wasAutoOffline = true
-        if announce { ToastManager.shared.show(String(localized: "Switched to offline mode"), icon: "wifi.slash") }
+        if announce { ToastManager.shared.show(auraLocalized("Switched to offline mode"), icon: "wifi.slash") }
         AppLogger.shared.log("📴 Offline mode — \(hasNetwork ? "server unreachable" : "no network") (\(consecutiveFailures) failures)")
     }
 

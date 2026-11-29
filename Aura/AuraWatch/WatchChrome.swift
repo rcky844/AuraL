@@ -54,23 +54,34 @@ extension View {
         modifier(LyricCrown(line: line, lines: lines, turned: turned, idle: idle))
     }
 
-    /// Liquid Glass on watchOS 26; on watchOS 11 a pale, rimmed shape keeps the same
-    /// affordance without the material.
+    /// A pale, rimmed shape keeps the same affordance where the material is unavailable —
+    /// both on watchOS 11 and when building with an SDK older than watchOS 26.
     @ViewBuilder
-    func watchGlass<S: Shape>(in shape: S) -> some View {
-        if #available(watchOS 26.0, *) {
-            glassEffect(.regular.interactive(), in: shape)
-        } else {
-            background {
-                shape.fill(Color.white.opacity(0.16))
-                shape.stroke(Color.white.opacity(0.22), lineWidth: 0.5)
-            }
+    private func watchGlassFallback<S: Shape>(in shape: S) -> some View {
+        background {
+            shape.fill(Color.white.opacity(0.16))
+            shape.stroke(Color.white.opacity(0.22), lineWidth: 0.5)
         }
     }
 
-    /// The watch's glass button styles, with a capsule of the same material on watchOS 11.
+    /// Liquid Glass on watchOS 26 when built with the watchOS 26 SDK; the fallback otherwise.
+    @ViewBuilder
+    func watchGlass<S: Shape>(in shape: S) -> some View {
+        #if compiler(>=6.2)
+        if #available(watchOS 26.0, *) {
+            glassEffect(.regular.interactive(), in: shape)
+        } else {
+            watchGlassFallback(in: shape)
+        }
+        #else
+        watchGlassFallback(in: shape)
+        #endif
+    }
+
+    /// The watch's glass button styles, with a capsule of the same material when unavailable.
     @ViewBuilder
     func watchGlassButton(_ style: WatchGlassButtonStyle, tint: Color = .white) -> some View {
+        #if compiler(>=6.2)
         if #available(watchOS 26.0, *) {
             switch style {
             case .regular: buttonStyle(.glass)
@@ -79,6 +90,9 @@ extension View {
         } else {
             buttonStyle(WatchGlassFallbackButtonStyle(prominent: style == .prominent, tint: tint))
         }
+        #else
+        buttonStyle(WatchGlassFallbackButtonStyle(prominent: style == .prominent, tint: tint))
+        #endif
     }
 }
 

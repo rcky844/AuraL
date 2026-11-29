@@ -40,8 +40,8 @@ struct MacGrid<Item: Identifiable, Tile: View>: View {
             ContentUnavailableView(emptyMessage, systemImage: "music.note")
         } else {
             ScrollView {
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: preferences.coverSize.gridMinimum,
+                AuraLazyVGrid(
+                    columns: [AuraGridItem(.adaptive(minimum: preferences.coverSize.gridMinimum,
                                                  maximum: preferences.coverSize.gridMaximum),
                                        spacing: 20)],
                     spacing: 22

@@ -21,12 +21,12 @@ enum LyricsOnServer {
             return nil
             #else
             return switch self {
-            case .notSignedIn: String(localized: "Add the File Browser sign-in in Settings.")
-            case .refusedSignIn(let user): String(localized: "File Browser didn't accept the sign-in as “\(user)”. Type File Browser's own username and password in Settings, under Save Synced Lyrics to the Server.")
-            case .unreachable(let address): String(localized: "File Browser didn't answer at \(address).")
-            case .songUnknown: String(localized: "The server didn't say where the song is.")
-            case .songNotFound: String(localized: "The song's file wasn't found through File Browser.")
-            case .refused(let status): String(localized: "File Browser refused the lyrics (HTTP \(status)).")
+            case .notSignedIn: auraLocalized("Add the File Browser sign-in in Settings.")
+            case .refusedSignIn(let user): auraLocalized("File Browser didn't accept the sign-in as “\(user)”. Type File Browser's own username and password in Settings, under Save Synced Lyrics to the Server.")
+            case .unreachable(let address): auraLocalized("File Browser didn't answer at \(address).")
+            case .songUnknown: auraLocalized("The server didn't say where the song is.")
+            case .songNotFound: auraLocalized("The song's file wasn't found through File Browser.")
+            case .refused(let status): auraLocalized("File Browser refused the lyrics (HTTP \(status)).")
             }
             #endif
         }

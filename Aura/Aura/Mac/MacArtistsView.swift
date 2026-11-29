@@ -42,17 +42,17 @@ struct MacArtistsView: View {
         Picker("", selection: $order) {
             ForEach(orders, id: \.self) { Text(LocalizedStringKey($0)).tag($0) }
         }
-        .pickerStyle(.menu)
+        .auraPickerStyle(.menu)
         .labelsHidden()
         .fixedSize()
     }
 
     /// The album count, and the plays when they're asked for or are what the list is sorted by.
     private func subtitle(_ artist: Artist) -> String? {
-        let albums = artist.albumCount.map { String(localized: "\($0) albums") }
+        let albums = artist.albumCount.map { auraLocalized("\($0) albums") }
         guard AppSettings.shared.showPlayCounts || order == "Most Played",
               let plays = artist.playCount, plays > 0 else { return albums }
-        return [albums, String(localized: "· \(plays) plays")].compactMap { $0 }.joined(separator: " ")
+        return [albums, auraLocalized("· \(plays) plays")].compactMap { $0 }.joined(separator: " ")
     }
 
     private func load() async {
@@ -91,7 +91,7 @@ struct MacArtistDetailView: View {
                 MacDetailHeader(
                     coverArt: photo ?? artist.coverArt,
                     title: artist.name,
-                    subtitle: String(localized: "\(albums.count) albums"),
+                    subtitle: auraLocalized("\(albums.count) albums"),
                     placeholderName: artist.name,
                     onCoverTap: { showsPhoto = true }
                 ) {
@@ -162,7 +162,7 @@ struct MacArtistDetailView: View {
     private func albumGrid(_ title: LocalizedStringKey, _ albums: [Album]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             sectionTitle(title)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: preferences.coverSize.gridMinimum,
+            AuraLazyVGrid(columns: [AuraGridItem(.adaptive(minimum: preferences.coverSize.gridMinimum,
                                                maximum: preferences.coverSize.gridMaximum), spacing: 20)],
                       spacing: 22) {
                 ForEach(albums) { album in

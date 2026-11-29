@@ -166,7 +166,7 @@ private struct TVUpNextView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 8) {
+                    AuraLazyVStack(spacing: 8) {
                         ForEach(upcoming, id: \.index) { item in
                             TVSongRow(song: item.song, showsArtwork: true) {
                                 player.playSong(item.song, fromQueue: player.queue, startIndex: item.index, source: .queue)

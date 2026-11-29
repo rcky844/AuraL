@@ -26,34 +26,34 @@ struct AlbumCardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 CoverArtImage(coverArt: album.coverArt, size: size, cornerRadius: 12,
                               placeholderName: album.name, placeholderKind: .album)
-                Text(album.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundStyle(.primary)
-                Text(album.artist ?? String(localized: "Unknown Artist")).font(.caption2).auraForegroundStyle(.secondary).lineLimit(1)
+                Text(album.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundColor(.primary)
+                Text(album.artist ?? auraLocalized("Unknown Artist")).font(.auraCaption2).auraForegroundColor(.secondary).lineLimit(1)
             }
             .frame(width: size)
             .auraLegacyShelfCard()
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(album.name), \(album.artist ?? String(localized: "Unknown Artist"))")
-        .accessibilityHint("Double tap to view album")
+        .auraButtonStyle(.plain)
+        .auraAccessibilityElement(.combine)
+        .auraAccessibilityLabel("\(album.name), \(album.artist ?? auraLocalized("Unknown Artist"))")
+        .auraAccessibilityHint("Double tap to view album")
         .contextMenu {
             Button {
                 performWithAlbumSongs { songs in
                     player.playSong(songs[0], fromQueue: songs, source: .album(id: album.id, name: album.name))
                 }
-            } label: { Label("Play", systemImage: "play.fill") }
+            } label: { AuraLabel("Play", systemImage: "play.fill") }
 
             Button {
                 performWithAlbumSongs { songs in
                     player.playShuffled(songs, source: .album(id: album.id, name: album.name))
                 }
-            } label: { Label("Shuffle", systemImage: "shuffle") }
+            } label: { AuraLabel("Shuffle", systemImage: "shuffle") }
 
             Button {
                 performWithAlbumSongs { songs in
                     player.addToQueue(songs)
                 }
-            } label: { Label("Add to Queue", systemImage: "text.append") }
+            } label: { AuraLabel("Add to Queue", systemImage: "text.append") }
 
             Divider()
             Button {
@@ -66,7 +66,7 @@ struct AlbumCardView: View {
                     }
                 }
             } label: {
-                Label(album.isStarred ? "Unfavorite" : "Favorite",
+                AuraLabel(album.isStarred ? "Unfavorite" : "Favorite",
                       systemImage: album.isStarred ? "heart.slash" : "heart")
             }
 
@@ -75,7 +75,7 @@ struct AlbumCardView: View {
                     Task { await DownloadManager.shared.downloadAlbum(songs) }
                 }
             } label: {
-                Label("Download Album", systemImage: "arrow.down.circle")
+                AuraLabel("Download Album", systemImage: "arrow.down.circle")
             }
         }
         .scrollEnter()
@@ -91,12 +91,12 @@ struct SongCardView: View {
             CoverArtImage(coverArt: song.coverArt ?? song.albumId, size: size, cornerRadius: 12,
                           fallbackCoverArt: song.albumId, placeholderName: song.title, placeholderKind: .song)
             Text(song.title).font(.caption.weight(.medium)).lineLimit(1)
-            Text(song.artist ?? String(localized: "Unknown Artist")).font(.caption2).auraForegroundStyle(.secondary).lineLimit(1)
+            Text(song.artist ?? auraLocalized("Unknown Artist")).font(.auraCaption2).auraForegroundColor(.secondary).lineLimit(1)
         }
         .frame(width: size)
         .auraLegacyShelfCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(song.title), \(song.artist ?? String(localized: "Unknown Artist"))")
+        .auraAccessibilityElement(.combine)
+        .auraAccessibilityLabel("\(song.title), \(song.artist ?? auraLocalized("Unknown Artist"))")
         .scrollEnter()
     }
 }
@@ -112,15 +112,15 @@ struct ArtistCardView: View {
             VStack(spacing: 8) {
                 CoverArtImage(coverArt: artist.coverArt, size: size, cornerRadius: size / 2,
                               placeholderName: artist.name, placeholderKind: .artist)
-                Text(artist.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundStyle(.primary)
+                Text(artist.name).font(.caption.weight(.medium)).lineLimit(1).auraForegroundColor(.primary)
             }
             .frame(width: size)
             .auraLegacyShelfCard()
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(artist.name)
-        .accessibilityHint("Double tap to view artist")
+        .auraButtonStyle(.plain)
+        .auraAccessibilityElement(.combine)
+        .auraAccessibilityLabel(artist.name)
+        .auraAccessibilityHint("Double tap to view artist")
         .contextMenu {
             Button {
                 Task {
@@ -137,7 +137,7 @@ struct ArtistCardView: View {
                     }
                 }
             } label: {
-                Label("Instant Mix", systemImage: "wand.and.stars")
+                AuraLabel("Instant Mix", systemImage: "wand.and.stars")
             }
             Divider()
             Button {
@@ -150,7 +150,7 @@ struct ArtistCardView: View {
                     }
                 }
             } label: {
-                Label(artist.isStarred ? "Unfavorite" : "Favorite",
+                AuraLabel(artist.isStarred ? "Unfavorite" : "Favorite",
                       systemImage: artist.isStarred ? "heart.slash" : "heart")
             }
         }

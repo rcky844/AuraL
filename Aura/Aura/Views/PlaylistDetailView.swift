@@ -43,10 +43,10 @@ struct PlaylistDetailView: View {
                         headerCover
                         .frame(width: 200, height: 200)
                         .coverMenu(cornerRadius: 12, actions: [
-                            CoverMenuAction(title: String(localized: "Change Cover Art"), systemImage: "photo") {
+                            CoverMenuAction(title: auraLocalized("Change Cover Art"), systemImage: "photo") {
                                 showCoverPicker = true
                             },
-                            CoverMenuAction(title: String(localized: "Save Cover Art"), systemImage: "square.and.arrow.down") {
+                            CoverMenuAction(title: auraLocalized("Save Cover Art"), systemImage: "square.and.arrow.down") {
                                 if let period = WrappedCovers.period(for: playlistId) {
                                     CoverArtSaver.save(rendering: GeneratedCoverView(nature: .retrospective(period.coverLabel),
                                                                                      size: 400, cornerRadius: 0))
@@ -54,7 +54,7 @@ struct PlaylistDetailView: View {
                                     CoverArtSaver.save(coverArt: playlist.coverArt)
                                 }
                             },
-                            CoverMenuAction(title: String(localized: "Remove Cover Art"), systemImage: "trash",
+                            CoverMenuAction(title: auraLocalized("Remove Cover Art"), systemImage: "trash",
                                             isDestructive: true) {
                                 Task { await removePlaylistCoverArt() }
                             },
@@ -63,7 +63,7 @@ struct PlaylistDetailView: View {
                         VStack(alignment: wide ? .leading : .center, spacing: 16) {
                         VStack(alignment: wide ? .leading : .center, spacing: 4) {
                             Text(playlist.name)
-                                .font(wide ? .title.bold() : .title2.bold())
+                                .font(wide ? .title.bold() : .auraTitle2.bold())
                                 .multilineTextAlignment(wide ? .leading : .center)
                                 .lineLimit(2)
                                 .padding(.horizontal, wide ? 0 : 24)
@@ -73,11 +73,11 @@ struct PlaylistDetailView: View {
                                !comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                 Text(comment)
                                     .font(.subheadline)
-                                    .auraForegroundStyle(.secondary)
+                                    .auraForegroundColor(.secondary)
                                     .multilineTextAlignment(wide ? .leading : .center)
                                     .padding(.horizontal, wide ? 0 : 24)
                             } else if let owner = playlist.owner {
-                                Text(owner).font(.subheadline).auraForegroundStyle(.secondary)
+                                Text(owner).font(.subheadline).auraForegroundColor(.secondary)
                             }
                         }
 
@@ -87,27 +87,27 @@ struct PlaylistDetailView: View {
                                     player.playSong(songs[0], fromQueue: songs, source: .playlist(id: playlistId, name: playlist.name))
                                 }
                             } label: {
-                                Label("Play", systemImage: "play.fill")
+                                AuraLabel("Play", systemImage: "play.fill")
                                     .lineLimit(1).minimumScaleFactor(0.8)
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                    .background(accentColor).auraForegroundStyle(.white)
+                                    .background(accentColor).auraForegroundColor(.white)
                                     .clipShape(RoundedRectangle(cornerRadius: 12))
                             }
-                            .buttonStyle(.borderless)
+                            .auraButtonStyle(.borderless)
                             Button {
                                 if let songs = playlist.entry, !songs.isEmpty {
                                     player.playShuffled(songs, source: .playlist(id: playlistId, name: playlist.name))
                                 }
                             } label: {
-                                Label("Shuffle", systemImage: "shuffle")
+                                AuraLabel("Shuffle", systemImage: "shuffle")
                                     .lineLimit(1).minimumScaleFactor(0.8)
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                    .background(Color.primary.opacity(0.08)).auraForegroundStyle(.primary)
+                                    .background(Color.primary.opacity(0.08)).auraForegroundColor(.primary)
                                     .clipShape(RoundedRectangle(cornerRadius: 12))
                             }
-                            .buttonStyle(.borderless)
+                            .auraButtonStyle(.borderless)
                         }
                         .frame(maxWidth: wide ? 360 : nil)
                         .padding(.horizontal, wide ? 0 : 16)
@@ -118,7 +118,7 @@ struct PlaylistDetailView: View {
                     .padding(.top, 12)
                     .padding(.bottom, DetailListLayout.gap)
                     .frame(maxWidth: .infinity)
-                    .listRowSeparator(.hidden)
+                    .auraListRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
 
@@ -127,24 +127,24 @@ struct PlaylistDetailView: View {
                             SongRowView(song: song, tappableArtist: false, disableSwipeActions: true) {
                                 player.playSong(song, fromQueue: songs, startIndex: index, source: .playlist(id: playlistId, name: playlist.name))
                             }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
+                            .auraSwipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: AuraButtonRole.destructive) {
                                     removeSong(song: song, at: index)
                                 } label: {
                                     Image(systemName: "minus.circle")
                                 }
-                                .accessibilityLabel("Remove")
+                                .auraAccessibilityLabel("Remove")
                                 Button { player.playNext(song) } label: {
                                     Image(systemName: "text.insert")
                                 }
-                                .accessibilityLabel("Play Next")
+                                .auraAccessibilityLabel("Play Next")
                                 .auraTint(.blue)
                             }
-                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                            .auraSwipeActions(edge: .leading, allowsFullSwipe: true) {
                                 Button { player.addToQueue(song) } label: {
                                     Image(systemName: "text.append")
                                 }
-                                .accessibilityLabel("Add to Queue")
+                                .auraAccessibilityLabel("Add to Queue")
                                 .auraTint(.orange)
                             }
                             .listRowInsets(EdgeInsets(top: AppSettings.shared.listDensity.verticalPadding,
@@ -159,7 +159,7 @@ struct PlaylistDetailView: View {
                     }
                     if playlist.entry?.isEmpty ?? true {
                         emptyPlaylistPrompt
-                            .listRowSeparator(.hidden)
+                            .auraListRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                     }
                     if !suggestions.isEmpty {
@@ -167,7 +167,7 @@ struct PlaylistDetailView: View {
                     }
 
                     ListEndSpacer()
-                        .listRowSeparator(.hidden)
+                        .auraListRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
@@ -177,7 +177,7 @@ struct PlaylistDetailView: View {
             } else if isLoading {
                 List {
                     SkeletonPlaylistHeader()
-                        .listRowSeparator(.hidden)
+                        .auraListRowSeparator(.hidden)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
 
@@ -197,15 +197,16 @@ struct PlaylistDetailView: View {
         }
         .auraNavigationBarTitleDisplayMode(.inline)
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
+                AuraMenu {
                     Button { togglePlaylistStar() } label: {
-                        Label(isStarred ? "Unpin" : "Pin", systemImage: isStarred ? "pin.slash" : "pin")
+                        AuraLabel(isStarred ? "Unpin" : "Pin", systemImage: isStarred ? "pin.slash" : "pin")
                     }
                     Button {
                         if let songs = playlist?.entry { player.playNext(songs, name: playlist?.name ?? "") }
                     } label: {
-                        Label("Play Next", systemImage: "text.insert")
+                        AuraLabel("Play Next", systemImage: "text.insert")
                     }
                     Button {
                         if let songs = playlist?.entry, !songs.isEmpty {
@@ -213,25 +214,25 @@ struct PlaylistDetailView: View {
                             player.addToQueue(shuffled)
                         }
                     } label: {
-                        Label("Add to Queue", systemImage: "text.append")
+                        AuraLabel("Add to Queue", systemImage: "text.append")
                     }
                     downloadMenuButton
                     Toggle(isOn: Binding(
                         get: { DownloadManager.shared.keptPlaylistIds.contains(playlistId) },
                         set: { DownloadManager.shared.setKeepDownloaded(playlistId, $0) }
                     )) {
-                        Label("Keep Downloaded", systemImage: "arrow.down.circle.dotted")
+                        AuraLabel("Keep Downloaded", systemImage: "arrow.down.circle.dotted")
                     }
                     Divider()
                     Button { showAddSongs = true } label: {
-                        Label("Add Songs", systemImage: "plus")
+                        AuraLabel("Add Songs", systemImage: "plus")
                     }
                     Button { showEditSheet = true } label: {
-                        Label("Modify", systemImage: "pencil")
+                        AuraLabel("Modify", systemImage: "pencil")
                     }
                     if !duplicateIndexes.isEmpty {
-                        Button(role: .destructive) { showDuplicatesConfirm = true } label: {
-                            Label("Remove Duplicates", systemImage: "square.on.square.dashed")
+                        Button(role: AuraButtonRole.destructive) { showDuplicatesConfirm = true } label: {
+                            AuraLabel("Remove Duplicates", systemImage: "square.on.square.dashed")
                         }
                     }
                 } label: {
@@ -241,21 +242,22 @@ struct PlaylistDetailView: View {
                 // In the back button's colour, not the accent: the pair frames the page.
                 .auraTint(.primary)
             }
+            }
         }
         .auraSettleTopBar()
-        .confirmationDialog("Download Playlist?", isPresented: $showDownloadConfirm, titleVisibility: .visible) {
+        .auraConfirmationDialog("Download Playlist?", isPresented: $showDownloadConfirm, titleVisibility: .visible) {
             Button("Download All Songs") {
                 if let songs = playlist?.entry, !songs.isEmpty {
                     Task { await DownloadManager.shared.downloadAlbum(songs, groupId: playlistId, name: playlist?.name) }
                 }
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: AuraButtonRole.cancel) {}
         } message: {
             Text("Download all \(playlist?.entry?.count ?? 0) songs in this playlist?")
         }
-        .confirmationDialog("Remove Duplicates?", isPresented: $showDuplicatesConfirm, titleVisibility: .visible) {
-            Button("Remove Duplicates", role: .destructive) { removeDuplicates() }
-            Button("Cancel", role: .cancel) {}
+        .auraConfirmationDialog("Remove Duplicates?", isPresented: $showDuplicatesConfirm, titleVisibility: .visible) {
+            Button("Remove Duplicates", role: AuraButtonRole.destructive) { removeDuplicates() }
+            Button("Cancel", role: AuraButtonRole.cancel) {}
         } message: {
             Text("The first copy of each song stays. Copies to remove: \(duplicateIndexes.count)")
         }
@@ -285,21 +287,21 @@ struct PlaylistDetailView: View {
     /// The Download entry for the playlist menu — reflects the three group states.
     @ViewBuilder private var downloadMenuButton: some View {
         if DownloadManager.shared.isGroupDownloading(playlistId) {
-            Button(role: .destructive) {
+            Button(role: AuraButtonRole.destructive) {
                 DownloadManager.shared.cancelGroupDownload(playlistId)
             } label: {
-                Label("Cancel Download", systemImage: "xmark.circle")
+                AuraLabel("Cancel Download", systemImage: "xmark.circle")
             }
         } else if let songs = playlist?.entry, !songs.isEmpty, DownloadManager.shared.allDownloaded(songs.map { $0.id }) {
             Button {} label: {
-                Label("Downloaded", systemImage: "checkmark.circle.fill")
+                AuraLabel("Downloaded", systemImage: "checkmark.circle.fill")
             }
             .disabled(true)
         } else {
             Button {
                 showDownloadConfirm = true
             } label: {
-                Label("Download", systemImage: "arrow.down.circle")
+                AuraLabel("Download", systemImage: "arrow.down.circle")
             }
         }
     }
@@ -307,7 +309,7 @@ struct PlaylistDetailView: View {
     /// "12 songs · 48 min".
     private static func summary(of songs: [Song]) -> String {
         let seconds = songs.compactMap(\.duration).reduce(0, +)
-        let count = songs.count == 1 ? String(localized: "1 song") : String(localized: "\(songs.count) songs")
+        let count = songs.count == 1 ? auraLocalized("1 song") : auraLocalized("\(songs.count) songs")
         guard seconds > 0 else { return count }
         let length = auraDurationUnits(seconds: max(seconds, 60))
         return "\(count) · \(length)"
@@ -321,8 +323,8 @@ struct PlaylistDetailView: View {
         pendingRemoval = (song: song, index: index)
         playlist?.entry?.remove(at: index)
         if let count = playlist?.songCount { playlist?.songCount = count - 1 }
-        ToastManager.shared.show(String(localized: "Removed \"\(song.title)\""), icon: "minus.circle.fill",
-                                 duration: 4, action: (String(localized: "Undo"), undoRemoval))
+        ToastManager.shared.show(auraLocalized("Removed \"\(song.title)\""), icon: "minus.circle.fill",
+                                 duration: 4, action: (auraLocalized("Undo"), undoRemoval))
 
         undoTask?.cancel()
         undoTask = Task {
@@ -358,9 +360,9 @@ struct PlaylistDetailView: View {
                 let removed = Set(copies)
                 playlist?.entry = songs.indices.filter { !removed.contains($0) }.map { songs[$0] }
                 if let count = playlist?.songCount { playlist?.songCount = count - copies.count }
-                ToastManager.shared.show(String(localized: "Copies removed: \(copies.count)"), icon: "checkmark")
+                ToastManager.shared.show(auraLocalized("Copies removed: \(copies.count)"), icon: "checkmark")
             } catch {
-                ToastManager.shared.show(String(localized: "Couldn't remove the duplicates"), icon: "exclamationmark.triangle")
+                ToastManager.shared.show(auraLocalized("Couldn't remove the duplicates"), icon: "exclamationmark.triangle")
                 await loadPlaylist()
             }
         }
@@ -391,7 +393,7 @@ struct PlaylistDetailView: View {
     /// unreachable) so navigating in never leaves a blank screen.
     private var loadFailedView: some View {
         auraContentUnavailable {
-            Label("Couldn't load playlist",
+            AuraLabel("Couldn't load playlist",
                   systemImage: serverManager.hasNetwork ? "exclamationmark.icloud" : "wifi.slash")
         } description: {
             Text("Check your connection or server, then try again.")
@@ -399,7 +401,7 @@ struct PlaylistDetailView: View {
             Button("Retry") {
                 Task { await loadPlaylist() }
             }
-            .buttonStyle(.borderedProminent)
+            .auraButtonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.themeBg)
@@ -460,21 +462,21 @@ struct PlaylistDetailView: View {
         VStack(spacing: 12) {
             Image(systemName: "music.note.list")
                 .font(.system(size: 40))
-                .auraForegroundStyle(.tertiary)
+                .auraForegroundColor(Color.auraTertiary)
             Text("This playlist is empty")
                 .font(.headline)
             Text("Add songs here, or from any song's menu with Add to Playlist.")
                 .font(.subheadline)
-                .auraForegroundStyle(.secondary)
+                .auraForegroundColor(.secondary)
                 .multilineTextAlignment(.center)
             Button { showAddSongs = true } label: {
-                Label("Add Songs", systemImage: "plus")
+                AuraLabel("Add Songs", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 20).padding(.vertical, 10)
-                    .background(accentColor.opacity(0.15), in: Capsule())
-                    .auraForegroundStyle(accentColor)
+                    .auraBackground(accentColor.opacity(0.15), in: Capsule())
+                    .auraForegroundColor(accentColor)
             }
-            .buttonStyle(.borderless)
+            .auraButtonStyle(.borderless)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
@@ -484,7 +486,7 @@ struct PlaylistDetailView: View {
     @ViewBuilder
     private var suggestionsSection: some View {
         HStack {
-            Text("Suggestions").font(.title3.bold()).scrollEnter()
+            Text("Suggestions").font(.auraTitle3.bold()).scrollEnter()
             Spacer()
             Button {
                 Task {
@@ -495,11 +497,11 @@ struct PlaylistDetailView: View {
             } label: {
                 Image(systemName: "arrow.clockwise")
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Refresh Suggestions")
+            .auraButtonStyle(.borderless)
+            .auraAccessibilityLabel("Refresh Suggestions")
         }
         .padding(.top, 24)
-        .listRowSeparator(.hidden)
+        .auraListRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         ForEach(suggestions) { song in
             HStack(spacing: 8) {
@@ -508,12 +510,12 @@ struct PlaylistDetailView: View {
                 }
                 Button { Task { await add(song) } } label: {
                     Image(systemName: "plus.circle")
-                        .font(.title3)
-                        .auraForegroundStyle(accentColor)
+                        .font(.auraTitle3)
+                        .auraForegroundColor(accentColor)
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Add to Playlist")
+                .auraButtonStyle(.borderless)
+                .auraAccessibilityLabel("Add to Playlist")
             }
             .listRowInsets(EdgeInsets(top: AppSettings.shared.listDensity.verticalPadding, leading: 16,
                                       bottom: AppSettings.shared.listDensity.verticalPadding, trailing: 8))
@@ -533,7 +535,7 @@ struct PlaylistDetailView: View {
                 if let count = playlist?.songCount { playlist?.songCount = count + 1 }
             }
         } catch {
-            ToastManager.shared.show(String(localized: "Couldn't add the song"), icon: "exclamationmark.triangle")
+            ToastManager.shared.show(auraLocalized("Couldn't add the song"), icon: "exclamationmark.triangle")
         }
     }
 
@@ -596,7 +598,10 @@ struct PlaylistDetailView: View {
             image = r.image { _ in image.draw(in: CGRect(origin: .zero, size: newSize)) }
         }
 
-        return image.preparingForDisplay() ?? image
+        if #available(iOS 15.0, macOS 12.0, tvOS 15.0, *) {
+            return image.preparingForDisplay() ?? image
+        }
+        return image
     }
 
     /// Pulled out of the header: inlined, the surrounding expression stopped
@@ -610,9 +615,9 @@ struct PlaylistDetailView: View {
 
             if isProcessingPhoto {
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(.ultraThinMaterial)
+                    .auraFill(AuraMaterial.ultraThin)
                     .frame(width: 200, height: 200)
-                ProgressView()
+                AuraProgressView()
                     .scaleEffect(1.5)
                     .auraTint(.primary)
             }
@@ -635,7 +640,7 @@ struct PlaylistDetailView: View {
     private func removePlaylistCoverArt() async {
         guard let server = serverManager.currentServer else { return }
         guard await PlaylistCovers.remove(playlistId: playlistId, server: server) else {
-            ToastManager.shared.show(String(localized: "Couldn’t remove cover art"), icon: "exclamationmark.triangle.fill")
+            ToastManager.shared.show(auraLocalized("Couldn’t remove cover art"), icon: "exclamationmark.triangle.fill")
             return
         }
         if let coverArt = playlist?.coverArt {
@@ -643,7 +648,7 @@ struct PlaylistDetailView: View {
         }
         await loadPlaylist()
         coverArtRefreshId = UUID()
-        ToastManager.shared.show(String(localized: "Cover art removed"), icon: "checkmark")
+        ToastManager.shared.show(auraLocalized("Cover art removed"), icon: "checkmark")
     }
 }
 
@@ -684,7 +689,7 @@ struct AddSongsSheet: View {
     @EnvironmentObject private var serverManager: ServerManager
     @EnvironmentObject private var player: AudioPlayer
     @Environment(\.appAccentColor) private var accentColor
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auraDismiss) private var dismiss
     @State private var query = ""
     @State private var results: [Song] = []
     @State private var suggestions: [Song] = []
@@ -704,33 +709,33 @@ struct AddSongsSheet: View {
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+                .auraListRowSeparator(.hidden)
 
                 if searching {
                     if results.isEmpty && !isSearching {
                         Text("No results")
                             .font(.subheadline)
-                            .auraForegroundStyle(.secondary)
+                            .auraForegroundColor(.secondary)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 40)
                             .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
+                            .auraListRowSeparator(.hidden)
                     }
                     ForEach(results) { row($0) }
                 } else if !suggestions.isEmpty {
                     Text("Suggestions")
-                        .font(.title3.bold())
+                        .font(.auraTitle3.bold())
                         .scrollEnter()
                         .padding(.top, 8)
                         .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
+                        .auraListRowSeparator(.hidden)
                     ForEach(suggestions) { row($0) }
                 } else {
-                    ProgressView()
+                    AuraProgressView()
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
                         .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
+                        .auraListRowSeparator(.hidden)
                 }
             }
             .listStyle(.plain)
@@ -738,16 +743,18 @@ struct AddSongsSheet: View {
             .auraScrollDismissesKeyboard(.immediately)
             .auraSheet()
             .auraToolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                if #available(iOS 14.0, *) {
+                    AuraToolbarItem(placement: .auraTopBarTrailing) {
                     Button("Done") { dismiss() }
                         .auraFontWeight(.semibold)
+                }
                 }
             }
             .auraTask {
                 guard let server = serverManager.currentServer else { return }
                 suggestions = await PlaylistSuggester.suggest(server: server, for: playlistSongs, count: 25)
             }
-            .task(id: query) {
+            .auraTask(id: query) {
                 let text = query.trimmingCharacters(in: .whitespaces)
                 guard !text.isEmpty else { results = []; return }
                 isSearching = true
@@ -773,14 +780,14 @@ struct AddSongsSheet: View {
                 Task { await onAdd(song) }
             } label: {
                 Image(systemName: isIn ? "checkmark.circle.fill" : "plus.circle")
-                    .font(.title3)
-                    .auraForegroundStyle(accentColor)
+                    .font(.auraTitle3)
+                    .auraForegroundColor(accentColor)
                     .auraContentTransition(.symbolEffectReplace)
                     .frame(width: 44, height: 44)
             }
-            .buttonStyle(.borderless)
+            .auraButtonStyle(.borderless)
             .disabled(isIn)
-            .accessibilityLabel(isIn ? "Added" : "Add to Playlist")
+            .auraAccessibilityLabel(isIn ? "Added" : "Add to Playlist")
         }
         .listRowInsets(EdgeInsets(top: AppSettings.shared.listDensity.verticalPadding, leading: 16,
                                   bottom: AppSettings.shared.listDensity.verticalPadding, trailing: 8))
@@ -797,7 +804,7 @@ private struct AuraCoverPhotoPickerModifier: ViewModifier {
     let onData: (Data) -> Void
 
     func body(content: Content) -> some View {
-        content.background {
+        content.auraBackground {
             if #available(iOS 16.0, *) {
                 ModernCoverPhotoPicker(isPresented: $isPresented, onData: onData)
             } else {

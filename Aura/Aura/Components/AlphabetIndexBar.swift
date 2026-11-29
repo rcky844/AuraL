@@ -25,7 +25,7 @@ struct AlphabetIndexBar: View {
             ForEach(titles, id: \.self) { title in
                 Text(title)
                     .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .auraForegroundStyle(active == title ? tint : Color.secondary)
+                    .auraForegroundColor(active == title ? tint : Color.secondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: rowHeight)
             }
@@ -38,18 +38,18 @@ struct AlphabetIndexBar: View {
                 .onEnded { _ in active = nil }
         )
         .padding(.vertical, 8)
-        .background {
+        .auraBackground {
             // Only materialises while in use, so the rail is a bare column of letters at rest.
             if active != nil {
-                Capsule(style: .continuous).fill(.ultraThinMaterial)
+                Capsule(style: .continuous).auraFill(AuraMaterial.ultraThin)
             }
         }
         .auraAnimation(.easeOut(duration: 0.15), value: active != nil)
-        .overlay(alignment: .leading) {
+        .auraOverlay(alignment: .leading) {
             if let active {
                 Text(active)
                     .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .auraForegroundStyle(.white)
+                    .auraForegroundColor(.white)
                     .frame(width: 56, height: 56)
                     .background(Circle().fill(tint))
                     .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
@@ -58,7 +58,7 @@ struct AlphabetIndexBar: View {
                     .allowsHitTesting(false)
             }
         }
-        .accessibilityLabel("Fast scroll index")
+        .auraAccessibilityLabel("Fast scroll index")
     }
 
     private func select(atY y: CGFloat) {

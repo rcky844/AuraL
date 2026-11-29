@@ -16,21 +16,21 @@ struct DevLogsView: View {
         List {
             if filteredEntries.isEmpty {
                 Text("No logs yet")
-                    .auraForegroundStyle(.secondary)
+                    .auraForegroundColor(.secondary)
             } else {
                 ForEach(filteredEntries) { entry in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text(entry.level.rawValue)
-                                .font(.caption2.weight(.bold))
-                                .auraForegroundStyle(levelColor(entry.level))
-                            Text(entry.timestamp, format: .dateTime.hour().minute().second().secondFraction(.fractional(2)))
-                                .font(.caption2)
-                                .auraForegroundStyle(.secondary)
+                                .font(.auraCaption2.weight(.bold))
+                                .auraForegroundColor(levelColor(entry.level))
+                            Text(verbatim: entry.timestamp.auraFormattedHourMinuteSecondFraction())
+                                .font(.auraCaption2)
+                                .auraForegroundColor(.secondary)
                         }
                         Text(entry.message)
                             .font(.caption)
-                            .textSelection(.enabled)
+                            .auraTextSelection(.enabled)
                     }
                     .padding(.vertical, 2)
                 }
@@ -42,30 +42,31 @@ struct DevLogsView: View {
         .auraNavigationTitle("dev logs (\(filteredEntries.count))")
         .auraNavigationBarTitleDisplayMode(.inline)
         .auraToolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+            if #available(iOS 14.0, *) {
+                AuraToolbarItem(placement: .auraTopBarTrailing) {
+                AuraMenu {
                     // Filter section
-                    Section("Filter") {
+                    AuraSection("Filter") {
                         Button {
                             filterLevel = nil
                         } label: {
-                            Label("All Levels", systemImage: filterLevel == nil ? "checkmark" : "")
+                            AuraLabel("All Levels", systemImage: filterLevel == nil ? "checkmark" : "")
                         }
                         ForEach([AppLogger.LogLevel.debug, .info, .warning, .error], id: \.rawValue) { level in
                             Button {
                                 filterLevel = filterLevel == level ? nil : level
                             } label: {
-                                Label(level.rawValue, systemImage: filterLevel == level ? "checkmark" : "")
+                                AuraLabel(level.rawValue, systemImage: filterLevel == level ? "checkmark" : "")
                             }
                         }
                     }
-                    Section {
+                    AuraSection {
                         Button {
                             let text = logger.exportText()
                             UIPasteboard.general.string = text
-                            ToastManager.shared.show(String(localized: "Logs copied"), icon: "doc.on.doc")
+                            ToastManager.shared.show(auraLocalized("Logs copied"), icon: "doc.on.doc")
                         } label: {
-                            Label("Copy All", systemImage: "doc.on.doc")
+                            AuraLabel("Copy All", systemImage: "doc.on.doc")
                         }
                         Button {
                             if let url = logger.exportToFile() {
@@ -73,17 +74,18 @@ struct DevLogsView: View {
                                 showShareSheet = true
                             }
                         } label: {
-                            Label("Export as File", systemImage: "square.and.arrow.up")
+                            AuraLabel("Export as File", systemImage: "square.and.arrow.up")
                         }
-                        Button(role: .destructive) {
+                        Button(role: AuraButtonRole.destructive) {
                             logger.clear()
                         } label: {
-                            Label("Clear Logs", systemImage: "trash")
+                            AuraLabel("Clear Logs", systemImage: "trash")
                         }
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+            }
             }
         }
         .sheet(isPresented: $showShareSheet) {

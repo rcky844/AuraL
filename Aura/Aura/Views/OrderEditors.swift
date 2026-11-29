@@ -8,10 +8,10 @@ struct TabOrderView: View {
 
     var body: some View {
         List {
-            Section("Drag to reorder tabs") {
+            AuraSection("Drag to reorder tabs") {
                 ForEach(appSettings.tabOrder) { tab in
                     HStack {
-                        Image(systemName: tab.icon).auraForegroundStyle(accentColor).frame(width: 30)
+                        Image(systemName: tab.icon).auraForegroundColor(accentColor).frame(width: 30)
                         Text(tab.title)
                     }
                 }
@@ -38,10 +38,10 @@ struct HomeSectionOrderView: View {
 
     var body: some View {
         List {
-            Section("Drag to reorder home sections") {
+            AuraSection("Drag to reorder home sections") {
                 ForEach(appSettings.homeSectionOrder) { section in
                     HStack {
-                        Image(systemName: section.icon).auraForegroundStyle(accentColor).frame(width: 30)
+                        Image(systemName: section.icon).auraForegroundColor(accentColor).frame(width: 30)
                         Text(LocalizedStringKey(section.rawValue))
                     }
                 }
@@ -51,7 +51,7 @@ struct HomeSectionOrderView: View {
                 }
             }
 
-            Section {
+            AuraSection {
                 Button("Reset to Default") {
                     appSettings.homeSectionOrder = HomeSection.defaultOrder
                     appSettings.save()
@@ -126,7 +126,7 @@ struct PlayerButtonsView: View {
     var body: some View {
         let slots = PlayerButton.layout(raw)
         List {
-            Section {
+            AuraSection {
                 ForEach(slots, id: \.button) { slot in
                     Toggle(isOn: Binding(
                         get: { slot.shown },
@@ -136,7 +136,7 @@ struct PlayerButtonsView: View {
                             })
                         })) {
                         HStack {
-                            Image(systemName: slot.button.icon).auraForegroundStyle(accentColor).frame(width: 30)
+                            Image(systemName: slot.button.icon).auraForegroundColor(accentColor).frame(width: 30)
                             Text(slot.button.title)
                         }
                     }
@@ -151,7 +151,7 @@ struct PlayerButtonsView: View {
                 Text("Drag to reorder. Switch a button off to hide it from Now Playing.")
             }
 
-            Section {
+            AuraSection {
                 Button("Reset to Default") { raw = "" }
             }
         }

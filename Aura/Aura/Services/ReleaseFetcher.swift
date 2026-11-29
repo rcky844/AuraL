@@ -162,7 +162,7 @@ final class ReleaseFetcher: ObservableObject {
         start(fetch.id)
         #if os(macOS)
         // The Mac has no Live Activity: a toast says it's under way, the card follows it.
-        ToastManager.shared.show(String(localized: "On its way"), icon: "arrow.down.circle.fill")
+        ToastManager.shared.show(auraLocalized("On its way"), icon: "arrow.down.circle.fill")
         #endif
     }
 
@@ -199,7 +199,7 @@ final class ReleaseFetcher: ObservableObject {
     /// The song a preview plays, fetched, and starred once it's in.
     func get(preview song: Song) {
         guard let release = RadarService.shared.release(of: song) else {
-            ToastManager.shared.show(String(localized: "This release is no longer on the radar"), icon: "exclamationmark.triangle")
+            ToastManager.shared.show(auraLocalized("This release is no longer on the radar"), icon: "exclamationmark.triangle")
             return
         }
         get(release, track: Self.track(of: song, in: release), liking: song.title)
@@ -291,13 +291,13 @@ final class ReleaseFetcher: ObservableObject {
             tracks = missing
         } else {
             guard let deezer = await RadarService.shared.tracks(of: fetch.release) else {
-                fail(id, String(localized: "Deezer couldn't be reached"))
+                fail(id, auraLocalized("Deezer couldn't be reached"))
                 return false
             }
             tracks = deezer.map(SoulseekPick.Track.init)
         }
         guard !tracks.isEmpty else {
-            fail(id, String(localized: "Deezer lists no tracks for it"))
+            fail(id, auraLocalized("Deezer lists no tracks for it"))
             return false
         }
         update(id) { $0.trackCount = tracks.count }
@@ -326,10 +326,10 @@ final class ReleaseFetcher: ObservableObject {
                         // Answering but refusing the sign-in isn't "unreachable": that sent people
                         // checking an address that was right all along.
                         if case SlskdError.authFailedDetail(_, 401) = error {
-                            fail(id, String(localized: "slskd refused the sign-in — check the username and password in Settings"))
+                            fail(id, auraLocalized("slskd refused the sign-in — check the username and password in Settings"))
                             return false
                         }
-                        fail(id, String(localized: "Soulseek isn't reachable — check it in Settings"))
+                        fail(id, auraLocalized("Soulseek isn't reachable — check it in Settings"))
                         return false
                     }
                     queries = []
@@ -346,8 +346,8 @@ final class ReleaseFetcher: ObservableObject {
         }
         guard !arrived.isEmpty else {
             fail(id, candidates.isEmpty
-                 ? String(localized: "Nobody on Soulseek shares it yet")
-                 : String(localized: "No one could send it — try again later"))
+                 ? auraLocalized("Nobody on Soulseek shares it yet")
+                 : auraLocalized("No one could send it — try again later"))
             return false
         }
         return imported(id)
@@ -477,7 +477,7 @@ final class ReleaseFetcher: ObservableObject {
             }
             let waited = Date().timeIntervalSince(downloaded)
             if waited > Self.importLimit {
-                fail(id, String(localized: "Downloaded, but your server hasn't added it yet"))
+                fail(id, auraLocalized("Downloaded, but your server hasn't added it yet"))
                 return
             }
             if waited > Self.firstScan, lastScan.map({ Date().timeIntervalSince($0) > Self.scanEvery }) ?? true,
@@ -641,15 +641,15 @@ extension ReleaseFetch {
     var headline: String {
         switch stage {
         case .searching:
-            return found > 0 ? String(localized: "Picking the best copy") : String(localized: "Looking on Soulseek")
+            return found > 0 ? auraLocalized("Picking the best copy") : auraLocalized("Looking on Soulseek")
         case .downloading:
-            return queuePlace != nil ? String(localized: "Waiting for the peer") : String(localized: "Downloading")
+            return queuePlace != nil ? auraLocalized("Waiting for the peer") : auraLocalized("Downloading")
         case .importing:
-            return String(localized: "Adding to your library")
+            return auraLocalized("Adding to your library")
         case .ready:
-            return String(localized: "In your library")
+            return auraLocalized("In your library")
         case .failed:
-            return failure ?? String(localized: "Couldn't get it")
+            return failure ?? auraLocalized("Couldn't get it")
         }
     }
 
@@ -657,23 +657,23 @@ extension ReleaseFetch {
     var detail: String {
         switch stage {
         case .searching:
-            return found > 0 ? String(localized: "\(found) copies found") : ""
+            return found > 0 ? auraLocalized("\(found) copies found") : ""
         case .downloading:
-            if let queuePlace { return String(localized: "Place \(queuePlace) in their queue") }
+            if let queuePlace { return auraLocalized("Place \(queuePlace) in their queue") }
             // "3/12 tracks": how far through the copy, not how many copies there were.
-            let tracks = wanted.count < 2 ? nil : String(localized: "\(tracksDone ?? 0)/\(wanted.count) tracks")
+            let tracks = wanted.count < 2 ? nil : auraLocalized("\(tracksDone ?? 0)/\(wanted.count) tracks")
             let parts = [format, tracks,
-                         progress > 0 ? progress.formatted(.percent.precision(.fractionLength(0))) : nil,
-                         bytesPerSecond > 0 ? "\(Int64(bytesPerSecond).formatted(.byteCount(style: .file)))/s" : nil]
+                         progress > 0 ? progress.auraFormattedPercent() : nil,
+                         bytesPerSecond > 0 ? "\(Int64(bytesPerSecond).auraFormattedByteCount())/s" : nil]
             return parts.compactMap { $0 }.joined(separator: " · ")
         case .importing:
             // No countdown: the minutes were a median of past imports, so every fetch showed
             // the same number and it never matched the server's sweep.
-            return String(localized: "Ready soon")
+            return auraLocalized("Ready soon")
         case .ready:
-            return String(localized: "Tap to play")
+            return auraLocalized("Tap to play")
         case .failed:
-            return downloaded == nil ? "" : String(localized: "The download itself went through")
+            return downloaded == nil ? "" : auraLocalized("The download itself went through")
         }
     }
 
@@ -803,7 +803,7 @@ private final class ReleaseFetchActivities: ReleaseFetchActivityHandling {
             if let activity {
                 // A failure is told on the card in the app, with its retry; the Lock Screen
                 // keeps only good news, and not for long.
-                let policy: ActivityUIDismissalPolicy = fetch.stage == .ready ? .after(.now + 5 * 60) : .immediate
+                let policy: ActivityUIDismissalPolicy = fetch.stage == .ready ? .after(Date() + 5 * 60) : .immediate
                 Task { await self.endActivity(activity, state: state, stale: stale, dismissalPolicy: policy) }
             }
             running[fetch.id] = nil
@@ -839,7 +839,7 @@ private final class ReleaseFetchActivities: ReleaseFetchActivityHandling {
         isAsleep = true
         guard let activity = running[fetch.id] ?? Activity<ReleaseFetchAttributes>.activities
             .first(where: { $0.attributes.releaseId == fetch.id && $0.activityState == .active }) else { return }
-        let until = max(shown[fetch.id]?.state.waitEnd ?? .now, .now).addingTimeInterval(5 * 60)
+        let until = max(shown[fetch.id]?.state.waitEnd ?? Date(), Date()).addingTimeInterval(5 * 60)
         running[fetch.id] = nil
         shown[fetch.id] = nil
         Task { await self.endActivity(activity, dismissalPolicy: .after(until)) }
