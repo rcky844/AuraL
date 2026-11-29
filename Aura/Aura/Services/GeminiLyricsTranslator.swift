@@ -233,7 +233,7 @@ enum GeminiLyricsTranslator {
 
     private static func instructions(to target: AuraLanguage, song: LyricsSong) -> String {
         let into = LyricsLines.englishName(of: target) ?? "the reader's language"
-        let informal = target.languageCode.flatMap { LyricsLines.informalYou[$0.identifier] }
+        let informal = LyricsLines.informalYou[target.code]
             .map { " Address the listener in the familiar form — \($0) — with each word in the form its place in the sentence calls for." } ?? ""
         let context = song.sentence.isEmpty ? "" : " \(song.sentence)"
         return """

@@ -126,7 +126,7 @@ struct SongRatingMenu: View {
                 }
             }
         }
-        .controlGroupStyle(.palette)
+        .auraPaletteControlGroup()
         .disabled(songs.isEmpty)
         #else
         Menu {

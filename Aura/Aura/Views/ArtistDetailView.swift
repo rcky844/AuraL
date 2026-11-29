@@ -235,7 +235,7 @@ struct ArtistDetailView: View {
                         // White to fetch, a green tick once everything is here. Not disabled
                         // when done: the bar would grey the tick out.
                         Image(systemName: allAlbumsDownloaded ? "checkmark" : "arrow.down")
-                            .fontWeight(.semibold)
+                            .auraFontWeight(.semibold)
                             .foregroundStyle(allAlbumsDownloaded ? .green : .white)
                     }
                 }

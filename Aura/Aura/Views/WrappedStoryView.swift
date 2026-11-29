@@ -271,7 +271,6 @@ struct WrappedStoryView: View {
     }
 
     private func artwork(id: String, circle: Bool = false, size: CGFloat) -> some View {
-        let shape = circle ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: size / 10))
         return Group {
             if let image = images[id] {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
@@ -280,7 +279,7 @@ struct WrappedStoryView: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(shape)
+        .auraClipShape(circle: circle, cornerRadius: size / 10)
         .shadow(color: .black.opacity(0.4), radius: 20, y: 10)
     }
 

@@ -91,7 +91,7 @@ struct FullScreenImageViewer: View {
                         .font(.system(size: 15, weight: .semibold))
                         .frame(width: 44, height: 44)
                 }
-                .buttonBorderShape(.circle)
+                .auraCircleButtonBorderShape()
                 .auraGlassButton(in: Circle())
                 .accessibilityLabel("Close")
             }

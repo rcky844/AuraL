@@ -163,11 +163,10 @@ struct SettingsView: View {
             // Title aligned to the grouped content inset (no extra padding) so it lines up
             // with the cards/tiles below and matches the other tabs' left edge.
             Text("settings")
-                .auraDisplay(Pad.titleSize)
+                .auraSettingsTitleFont(Pad.titleSize)
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, Pad.titleTop)
-                .padding(.bottom, Pad.titleBottom)
+                .auraSettingsTitleSpacing()
                 .scrollEnter()
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
@@ -1377,6 +1376,34 @@ private struct LyricsOnServerRows: View {
 }
 #endif
 
+/// iOS 15's classic List clips a row to its layout box. `auraDisplay` gives itself room
+/// by removing that same amount from the bottom, which cut off descenders here. Keep the
+/// face and the upward nudge, but leave the bottom layout intact on iOS 15.
+private extension View {
+    @ViewBuilder
+    func auraSettingsTitleFont(_ size: CGFloat) -> some View {
+        if #available(iOS 16.0, *) {
+            auraDisplay(size)
+        } else {
+            font(AppTypography.display(size))
+                .padding(.top, AppTypography.displayBaselineOffset(size))
+        }
+    }
+
+    /// The newer floating top bar needs its large breathing room; iOS 15 keeps its tabs at
+    /// the bottom and only needs this title's original 4/8 spacing.
+    @ViewBuilder
+    func auraSettingsTitleSpacing() -> some View {
+        if #available(iOS 16.0, *) {
+            padding(.top, Pad.titleTop)
+                .padding(.bottom, Pad.titleBottom)
+        } else {
+            padding(.top, 4)
+                .padding(.bottom, 8)
+        }
+    }
+}
+
 /// The account name with the green seal of a working connection after it.
 private struct SealLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -1393,14 +1420,18 @@ private struct EnterRows<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        ForEach(sections: content) { section in
-            Section {
-                ForEach(section.content) { $0.scrollEnter() }
-            } header: {
-                section.header
-            } footer: {
-                section.footer
+        if #available(iOS 18.0, *) {
+            ForEach(sections: content) { section in
+                Section {
+                    ForEach(section.content) { $0.scrollEnter() }
+                } header: {
+                    section.header
+                } footer: {
+                    section.footer
+                }
             }
+        } else {
+            content
         }
     }
 }

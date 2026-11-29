@@ -156,6 +156,7 @@ enum PlaylistSuggester {
 ///
 /// Asked for its ideal size it answers with the natural widths alone, which is how
 /// `ViewThatFits` learns whether the line fits at all.
+@available(iOS 16.0, *)
 struct FillingRow: Layout {
     var spacing: CGFloat
 
@@ -336,8 +337,7 @@ struct PlaylistFormSheet: View {
                     .listRowSeparator(.hidden)
 
                 Section {
-                    TextField("Description (optional)", text: $comment, axis: .vertical)
-                        .lineLimit(1...4)
+                    auraMultilineTextField("Description (optional)", text: $comment, maxLines: 4)
                 }
 
                 Section {
@@ -374,7 +374,7 @@ struct PlaylistFormSheet: View {
                         ProgressView()
                     } else {
                         Button(isEditing ? "Save" : "Create") { save() }
-                            .fontWeight(.semibold)
+                            .auraFontWeight(.semibold)
                             .disabled(cleanName.isEmpty)
                     }
                 }

@@ -64,7 +64,7 @@ struct CapText: View {
         let m = CoverMetrics(font, size)
         Text(verbatim: text)
             .font(.custom(font, fixedSize: size))
-            .tracking(tracking)
+            .auraTracking(tracking)
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize()

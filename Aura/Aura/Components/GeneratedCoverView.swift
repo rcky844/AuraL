@@ -43,7 +43,7 @@ struct GeneratedCoverView: View {
                         Text(kicker.uppercased())
                             .font(.system(size: max(size * 0.07, 9), weight: .heavy))
                             .foregroundStyle(.white.opacity(0.7))
-                            .tracking(1)
+                            .auraTracking(1)
                     }
                     Text(label)
                         .font(.system(size: max(size * 0.13, 14), weight: .bold, design: .rounded))

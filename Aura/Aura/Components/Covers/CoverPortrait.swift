@@ -8,6 +8,35 @@ import Vision
 import CoreImage
 import os
 
+/// Locked state that works back to iOS 15. `OSAllocatedUnfairLock` starts on iOS 16, so
+/// older systems use an `NSLock`-guarded box with the same `withLock` shape.
+private final class AuraStateLock<State>: @unchecked Sendable {
+    private let fallbackLock = NSLock()
+    private var fallbackState: State
+    /// `OSAllocatedUnfairLock` is iOS 16+. Erasing it here keeps the stored property itself
+    /// available on iOS 15; the cast below only runs inside the availability check.
+    private let modern: Any?
+
+    init(_ initialState: State) {
+        fallbackState = initialState
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *) {
+            modern = OSAllocatedUnfairLock(initialState: initialState)
+        } else {
+            modern = nil
+        }
+    }
+
+    func withLock<R>(_ body: (inout State) throws -> R) rethrows -> R {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *),
+           let modern = modern as? OSAllocatedUnfairLock<State> {
+            return try modern.withLock(body)
+        }
+        fallbackLock.lock()
+        defer { fallbackLock.unlock() }
+        return try body(&fallbackState)
+    }
+}
+
 /// An artist's photograph, read for a cover: where the face is, where the head starts, the
 /// person cut out, and the colours the photo can lend the cover.
 final class CoverPortrait: @unchecked Sendable {
@@ -46,7 +75,7 @@ enum CoverPortraits {
         return cache
     }()
     /// Reads under way, so two covers leading with the same artist share one.
-    private static let inFlight = OSAllocatedUnfairLock(initialState: [String: Task<CoverPortrait?, Never>]())
+    private static let inFlight = AuraStateLock([String: Task<CoverPortrait?, Never>]())
     private static let context = CIContext()
 
     static func cached(_ key: String, subject: Bool) -> CoverPortrait? {
@@ -242,7 +271,7 @@ enum ArtistPhotos {
     private static let gate = DownloadGate(limit: 3)
     /// Names Deezer answered for without a matching artist that has a picture. Failed calls
     /// are not remembered: a timeout says nothing about the artist.
-    private static let unknown = OSAllocatedUnfairLock(initialState: Set<String>())
+    private static let unknown = AuraStateLock(Set<String>())
 
     private struct Search: Decodable {
         struct Hit: Decodable {

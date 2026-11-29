@@ -149,8 +149,10 @@ struct DownloadManagerView: View {
         .task(id: dm.downloadedSongs.count) { refreshStorage() }
         .sheet(item: $addingToPlaylist) { AddToPlaylistView(song: $0) }
         .toolbar {
-            if !dm.downloadedSongs.isEmpty || !dm.queueItems.isEmpty || dm.hasPaused {
-                ToolbarItem(placement: .topBarTrailing) { overflowMenu }
+            ToolbarItem(placement: .topBarTrailing) {
+                if !dm.downloadedSongs.isEmpty || !dm.queueItems.isEmpty || dm.hasPaused {
+                    overflowMenu
+                }
             }
         }
     }

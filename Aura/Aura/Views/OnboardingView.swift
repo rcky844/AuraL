@@ -129,7 +129,7 @@ struct OnboardingView: View {
                 }
                 Text(verbatim: "Aura")
                     .font(.system(size: 26, weight: .bold))
-                    .tracking(-0.4)
+                    .auraTracking(-0.4)
                     .foregroundStyle(.white)
             }
             .accessibilityElement(children: .combine)

@@ -391,7 +391,7 @@ struct SupportCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .auraOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .auraPresentationDetents([.height(height)])
-        .modifier(AuraPresentationSizingFitted())
+        .auraPresentationSizingFitted()
         .auraPresentationBackground(Color.themeBg)
         // Counted from when it shows: a sheet that could not open does not cost two months.
         .onAppear { SupportPrompt.shared.postpone(days: 60) }

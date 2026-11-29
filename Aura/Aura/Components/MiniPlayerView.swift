@@ -114,7 +114,7 @@ struct MiniPlayerView: View {
                         guard !reduceMotion else { skip(); return }
                         // Out the side it was pushed, then the new song comes in from the other.
                         let out: CGFloat = forward ? -220 : 220
-                        withAnimation(.easeIn(duration: 0.15)) { dragX = out } completion: {
+                        auraWithAnimation(.easeIn(duration: 0.15)) { dragX = out } completion: {
                             skip()
                             dragX = -out
                             withAnimation(.spring(duration: 0.35, bounce: 0)) { dragX = 0 }

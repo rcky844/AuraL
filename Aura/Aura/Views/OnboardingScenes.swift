@@ -21,7 +21,7 @@ struct OnboardingTitle: View {
         }
         return Text(text)
             .font(.system(size: size, weight: weight))
-            .tracking(size > 24 ? -0.6 : 0)
+            .auraTracking(size > 24 ? -0.6 : 0)
             .lineSpacing(size > 24 ? -2 : 2)
             .foregroundStyle(.white)
             .fixedSize(horizontal: false, vertical: true)
@@ -182,6 +182,20 @@ final class CoverWallStore: ObservableObject {
     }
 }
 
+private extension View {
+    /// The shader and layer effect start on iOS 17. Older systems keep the sharp grid while
+    /// the count climbs, with the same timing and layout.
+    @ViewBuilder
+    func auraPixellateLayer(_ block: CGFloat, maxBlock: CGFloat) -> some View {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, *) {
+            layerEffect(ShaderLibrary.auraPixellate(.float(block)),
+                        maxSampleOffset: CGSize(width: maxBlock, height: maxBlock))
+        } else {
+            self
+        }
+    }
+}
+
 /// Right after the server answers: the user's own covers come into focus from big blocks
 /// while the album count climbs, then "Start Listening" saves the server and opens the app.
 struct LibraryFoundView: View {
@@ -202,8 +216,7 @@ struct LibraryFoundView: View {
                 let p = progress(at: context.date)
                 VStack(alignment: .leading, spacing: 0) {
                     grid
-                        .layerEffect(ShaderLibrary.auraPixellate(.float(block(p))),
-                                     maxSampleOffset: CGSize(width: maxBlock, height: maxBlock))
+                        .auraPixellateLayer(block(p), maxBlock: maxBlock)
                         .opacity(revealStart == nil ? 0 : 1)
                         .overlay { if revealStart == nil { ProgressView().tint(.white) } }
                     Spacer(minLength: 24)
@@ -211,7 +224,7 @@ struct LibraryFoundView: View {
                         Text(verbatim: Int((Double(albumCount) * p).rounded()).formatted())
                             .font(.system(size: 56, weight: .bold))
                             .monospacedDigit()
-                            .tracking(-1)
+                            .auraTracking(-1)
                             .foregroundStyle(.white)
                         Text("albums found. Aura reads the rest in the background.")
                             .font(.body)

@@ -98,7 +98,7 @@ private struct RoomyLabelStyle: LabelStyle {
         HStack(spacing: 20) {
             configuration.icon.frame(width: 36)
             configuration.title
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+                .auraListRowSeparatorLeading()
         }
     }
 }

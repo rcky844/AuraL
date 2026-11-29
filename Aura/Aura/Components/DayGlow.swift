@@ -47,8 +47,14 @@ struct GlowField: View {
     /// as three colours without leaving the base's family.
     private static let spread = 0.11
 
+    @ViewBuilder
     var body: some View {
-        MeshGradient(width: 3, height: 3, points: points, colors: colors)
+        if #available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *) {
+            MeshGradient(width: 3, height: 3, points: points, colors: colors)
+        } else {
+            LinearGradient(colors: [colors[0], colors[1], colors[2]],
+                           startPoint: .top, endPoint: .bottom)
+        }
     }
 
     private func wave(_ period: Double, _ phase: Double) -> Double {

@@ -932,7 +932,7 @@ struct NowPlayingView: View {
 
     /// "x4" after a repeated line, kept but small: it says how often, it isn't sung.
     private static func repeatMarker(_ marker: String) -> Text {
-        Text(marker).font(.system(.subheadline, design: .rounded, weight: .semibold))
+        Text(marker).font(.system(.subheadline, design: .rounded).weight(.semibold))
     }
 
     /// How lit a word is, from `unsungWord` to full.
@@ -1003,8 +1003,8 @@ struct NowPlayingView: View {
                                           - (translator.isAvailable ? Self.translateButtonRoom : 0)),
                            height: Self.lyricsArtSize, alignment: .leading)
                     .padding(.leading, Self.lyricsArtSize + Self.lyricsTitleGap)
-                    .transition(UncoveredByArtwork(coveredEdge: heroSize,
-                                                   uncoveredEdge: Self.lyricsArtSize))
+                    .auraUncoveredByArtwork(coveredEdge: heroSize,
+                                            uncoveredEdge: Self.lyricsArtSize)
             }
         }
         // The paused-state shrink is a hero gesture; at 44pt it would just look like a
@@ -1900,6 +1900,19 @@ struct NowPlayingView: View {
 
 // MARK: - Lyrics header title reveal
 
+private extension View {
+    /// `TransitionPhase` and custom transitions need iOS 17. Older systems keep the header
+    /// without a transition rather than losing it altogether.
+    @ViewBuilder
+    func auraUncoveredByArtwork(coveredEdge: CGFloat, uncoveredEdge: CGFloat) -> some View {
+        if #available(iOS 17.0, *) {
+            transition(UncoveredByArtwork(coveredEdge: coveredEdge, uncoveredEdge: uncoveredEdge))
+        } else {
+            self
+        }
+    }
+}
+
 /// Shows the lyrics header's title only where the artwork has already moved off it.
 ///
 /// The mask's edge travels with the cover's trailing edge — same start, same end, same
@@ -1910,6 +1923,7 @@ struct NowPlayingView: View {
 ///
 /// Lying under the cover isn't enough on its own. A cover that isn't square is fitted with
 /// transparent bands above and below it, and the title would show through them.
+@available(iOS 17.0, *)
 private struct UncoveredByArtwork: Transition {
     /// The cover's trailing edge, from its leading edge: at full size, and in the header.
     let coveredEdge: CGFloat
@@ -2000,7 +2014,7 @@ struct SongActionsRow: View, Equatable {
 
     @ViewBuilder
     private var sharePlayButton: some View {
-        if #available(iOS 16.0, *) {
+        if #available(iOS 17.0, *) {
             ShareLink(item: ListenTogetherInvite(),
                       preview: SharePreview("Listen Together on Aura")) {
                 Label("SharePlay", systemImage: "shareplay")
@@ -2115,7 +2129,7 @@ struct SongActionsRow: View, Equatable {
                         Label("Add to Playlist", systemImage: "text.badge.plus")
                     }
                 }
-                .controlGroupStyle(.compactMenu)
+                .auraCompactMenuControlGroup()
                 if showLyrics {
                     // Lyrics with no timing at all: the phone can time them by listening.
                     if !player.lyrics.isEmpty, player.lyrics.allSatisfy({ $0.time == nil }) {

@@ -18,11 +18,22 @@ extension View {
     /// This lays UIKit's menu interaction over the cover itself and lifts a picture of it.
     func coverMenu(cornerRadius: CGFloat, actions: [CoverMenuAction]) -> some View {
         overlay(CoverMenuInteraction(cornerRadius: cornerRadius, actions: actions))
-            .accessibilityActions {
+            .coverAccessibilityActions(actions)
+    }
+
+    /// Named accessibility actions start on iOS 16. The cover itself still long-presses on
+    /// older systems; only the VoiceOver action list is omitted there.
+    @ViewBuilder
+    private func coverAccessibilityActions(_ actions: [CoverMenuAction]) -> some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            self.accessibilityActions {
                 ForEach(actions.indices, id: \.self) { index in
                     Button(actions[index].title, action: actions[index].perform)
                 }
             }
+        } else {
+            self
+        }
     }
 }
 

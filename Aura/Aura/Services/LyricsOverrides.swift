@@ -63,7 +63,7 @@ enum LyricsOverrides {
     static func parse(_ lrc: String) -> [LyricsLine] {
         lrc.components(separatedBy: .newlines).compactMap { row -> LyricsLine? in
             guard let tag = lineTag.firstMatch(in: row), let time = seconds(tag[1], tag[2]) else { return nil }
-            let body = row[tag.range.upperBound...]
+            let body = String(row[tag.range.upperBound...])
             let marks = wordTag.matches(in: body)
             guard !marks.isEmpty else {
                 let text = body.trimmingCharacters(in: .whitespaces)

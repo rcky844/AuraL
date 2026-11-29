@@ -45,8 +45,7 @@ struct ServerDetailView: View {
             }
 
             Section {
-                TextField("Name: value, one per line", text: $editedHeaders, axis: .vertical)
-                    .lineLimit(1...6)
+                auraMultilineTextField("Name: value, one per line", text: $editedHeaders, maxLines: 6)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(.callout.monospaced())

@@ -740,7 +740,7 @@ struct AddSongsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .fontWeight(.semibold)
+                        .auraFontWeight(.semibold)
                 }
             }
             .task {

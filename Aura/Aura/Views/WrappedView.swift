@@ -909,15 +909,11 @@ private struct WrappedArtwork: View {
                     }
                 }
                 .frame(width: size, height: size)
-                .clipShape(shape)
+                .auraClipShape(circle: circle, cornerRadius: 8)
             } else {
-                placeholder.frame(width: size, height: size).clipShape(shape)
+                placeholder.frame(width: size, height: size).auraClipShape(circle: circle, cornerRadius: 8)
             }
         }
-    }
-
-    private var shape: AnyShape {
-        circle ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 8))
     }
 
     private var placeholder: some View {

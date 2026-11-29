@@ -45,7 +45,7 @@ struct ImageCropView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { performCrop() }
-                        .fontWeight(.semibold)
+                        .auraFontWeight(.semibold)
                         .foregroundStyle(accentColor)
                 }
             }

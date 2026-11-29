@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// `persistentSystemOverlays` starts on iOS 16; older phones have no Dynamic Island to hide.
+private extension View {
+    @ViewBuilder
+    func auraHidePersistentSystemOverlays() -> some View {
+        if #available(iOS 16.0, *) {
+            persistentSystemOverlays(.hidden)
+        } else {
+            self
+        }
+    }
+}
+
 /// The phone on its side, on a nightstand or a desk: the song and a large clock, or the
 /// lyrics, big.
 ///
@@ -55,7 +67,7 @@ struct LandscapeClockView: View {
         .ignoresSafeArea()
         .opacity(isShown ? 1 : 0)
         .statusBarHidden()
-        .persistentSystemOverlays(.hidden)
+        .auraHidePersistentSystemOverlays()
         .preferredColorScheme(.dark)   // nightstand clock: always dark
         .onReceive(timer) { currentTime = $0 }
         .onAppear {

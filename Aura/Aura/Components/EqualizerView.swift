@@ -19,15 +19,17 @@ struct EqualizerView: View {
     var body: some View {
         // The curve takes whatever height the sheet has left; only when there is none to
         // spare — large text — does the page scroll instead.
-        if #available(iOS 16.0, *) {
-            ViewThatFits(in: .vertical) {
-                page(fillsHeight: true)
+        Group {
+            if #available(iOS 16.0, *) {
+                ViewThatFits(in: .vertical) {
+                    page(fillsHeight: true)
+                    ScrollView { page(fillsHeight: false) }
+                        .auraScrollIndicatorsHidden()
+                }
+            } else {
                 ScrollView { page(fillsHeight: false) }
                     .auraScrollIndicatorsHidden()
             }
-        } else {
-            ScrollView { page(fillsHeight: false) }
-                .auraScrollIndicatorsHidden()
         }
         .background(alignment: .top) {
             // The accent washes in from the top, as on the app's pages, so the sheet
@@ -248,7 +250,7 @@ private struct EQCurveEditor: View {
                     let label = db == 0 ? "0" : String(format: "%+.0f", db).replacingOccurrences(of: "-", with: "\u{2212}")
                     context.draw(Text(label)
                                     .font(.caption2.weight(.medium).monospacedDigit())
-                                    .foregroundStyle(Color.primary.opacity(0.35)),
+                                    .foregroundColor(Color.primary.opacity(0.35)),
                                  at: CGPoint(x: Self.axisGutter - 8, y: y), anchor: .trailing)
                 }
             }

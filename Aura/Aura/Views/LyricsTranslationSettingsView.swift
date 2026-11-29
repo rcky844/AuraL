@@ -26,7 +26,7 @@ struct LyricsTranslationSettingsView: View {
     /// "French": the language translations are written in, the iPhone's own.
     private var targetName: String {
         let target = LyricsTranslator.target
-        return target.languageCode.flatMap { Locale.current.localizedString(forLanguageCode: $0.identifier) }?
+        return Locale.current.localizedString(forLanguageCode: target.code)?
             .localizedCapitalized ?? target.identifier
     }
 
@@ -79,7 +79,7 @@ struct LyricsTranslationSettingsView: View {
                 .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 64, height: 64)
-                .background(accentColor.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(headerBackground)
             Text("Every Line, Understood")
                 .font(.title3.weight(.semibold))
             Text("Gemini reads the whole song before translating it, so the meaning comes through: idioms, double negatives, slang and creoles. Each translation sits under its sung line.")
@@ -89,6 +89,16 @@ struct LyricsTranslationSettingsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
+    }
+
+    /// `Color.gradient` starts on iOS 16; the flat accent keeps the same badge below that.
+    @ViewBuilder
+    private var headerBackground: some View {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(accentColor.gradient)
+        } else {
+            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(accentColor)
+        }
     }
 
     // MARK: No key yet

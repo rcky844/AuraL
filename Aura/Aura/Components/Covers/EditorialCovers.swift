@@ -224,7 +224,7 @@ struct EditorialMixCover: View {
                 // away for a few seconds once its quota is reached, and a cover left flat
                 // stayed flat until the app was reopened.
                 for pause in [0, 8, 30] {
-                    if pause > 0 { try? await Task.auraSleep(seconds: pause) }
+                    if pause > 0 { try? await Task.auraSleep(seconds: Double(pause)) }
                     guard !Task.isCancelled else { return }
                     if let result = await MixCoverArt.load(spec), !Task.isCancelled {
                         loaded = (spec.taskKey, result)
@@ -309,7 +309,8 @@ struct NonstopCover: View {
 /// Each mix's cover as last drawn, kept on disk: shown at launch while the photos load again.
 @MainActor
 enum MixCoverSnapshots {
-    private static let folder = URL.cachesDirectory.appendingPathComponent("MixCovers", isDirectory: true)
+    private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("MixCovers", isDirectory: true)
     private static let memory = NSCache<NSString, UIImage>()
     private static var saved: Set<String> = []
 
