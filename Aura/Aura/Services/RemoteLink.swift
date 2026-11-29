@@ -239,7 +239,7 @@ final class RemoteLink: NSObject, ObservableObject {
         guard !incoming.connectedPeers.isEmpty else { return }
         let player = AudioPlayer.shared
         var now = State(song: player.currentSong, isPlaying: player.isPlaying,
-                        currentTime: player.currentTime, duration: player.duration,
+                        currentTime: player.reportedTime, duration: player.duration,
                         isShuffled: player.isShuffled, repeatMode: player.repeatMode, volume: player.volume,
                         pitch: player.pitchSemitones, source: player.playbackSource)
         if Self.kind == "tv" { now.lyrics = UserDefaults.standard.object(forKey: Self.tvLyricsKey) as? Bool ?? true }
@@ -314,7 +314,7 @@ final class RemoteLink: NSObject, ObservableObject {
         guard connected != nil else { return }
         let player = AudioPlayer.shared
         let song = player.currentSong, queue = player.queue, index = player.queueIndex
-        let time = player.currentTime, wasPlaying = player.isPlaying, source = player.playbackSource
+        let time = player.reportedTime, wasPlaying = player.isPlaying, source = player.playbackSource
         let radio = player.isRadioMode, radioName = player.radioPlaylistName
         send(.pause)
         // A moment for the pause to arrive before the line drops.
@@ -350,7 +350,7 @@ final class RemoteLink: NSObject, ObservableObject {
         local = (player.currentSong, Queue(songs: player.queue, upNext: player.userQueue, index: player.queueIndex), player.volume,
                  player.playbackSource, player.isRadioMode, player.radioPlaylistName)
         let wasNonstop = player.isNonstop
-        let wasPlaying = player.isPlaying, time = player.currentTime
+        let wasPlaying = player.isPlaying, time = player.reportedTime
         player.pause()
         player.remote = { command in auraAssumeIsolated { RemoteLink.shared.send(command) } }
         connected = device
@@ -385,7 +385,7 @@ final class RemoteLink: NSObject, ObservableObject {
         player.isMirroring = true
         player.isPlaying = false
         player.currentSong = local.song
-        player.currentTime = 0
+        player.setCurrentTime(0)
         player.queue = local.queue.songs
         player.userQueue = local.queue.upNext
         player.queueIndex = local.queue.index
@@ -413,7 +413,7 @@ final class RemoteLink: NSObject, ObservableObject {
             player.remoteAnchor = (state.currentTime, Date())
         }
         player.isPlaying = state.isPlaying
-        player.currentTime = state.currentTime
+        player.setCurrentTime(state.currentTime)
         player.duration = state.duration
         player.isShuffled = state.isShuffled
         player.repeatMode = state.repeatMode

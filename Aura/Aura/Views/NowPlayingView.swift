@@ -1,9 +1,12 @@
 import SwiftUI
 import AVKit
 import AVFoundation
+import CoreImage
 
 struct NowPlayingView: View {
     @EnvironmentObject private var player: AudioPlayer
+    /// The one-second clock on iOS 15 lives here, not on the player's global publisher.
+    @ObservedObject private var ticker = AudioPlayer.shared.ticker
     @Environment(\.dismiss) private var dismiss
     @StateObject private var appSettings = AppSettings.shared
     @AppStorage(PlayerButton.key) private var playerButtons = ""
@@ -88,6 +91,17 @@ struct NowPlayingView: View {
     /// The phone the player is designed on (iPhone 17 Pro), its reference on a Duo.
     private static let phoneSize = CGSize(width: 402, height: 874)
     private static let minDuoScale: CGFloat = 0.88
+    /// Per-word fades are sampled on the display link. iPad Air 2 cannot keep that up while
+    /// audio and the cover backdrop are live, so iOS 15 holds the lyric timeline still and
+    /// lets the 1 Hz line focus carry the words instead.
+    private static var lyricFrameInterval: Double {
+        if #available(iOS 16.0, *) { return 1.0 / 60 }
+        return 1.0 / 20
+    }
+    private static var lyricTimelinePausedOnIOS15: Bool {
+        if #available(iOS 16.0, *) { return false }
+        return true
+    }
     /// The player's own elements in height — source, title block, year row, timeline and
     /// transport, toolbar — without the artwork or any gap. Checked on the Duo simulator.
     private static let duoChromeHeight: CGFloat = 300
@@ -211,8 +225,7 @@ struct NowPlayingView: View {
                     .onEnded { value in
                         guard coverDragAxis == .undecided else { return }
                         if value.translation.height > 150 || value.predictedEndTranslation.height > 300 {
-                            withAnimation(.easeOut(duration: 0.25)) { dragOffset = 1000 }
-                            scheduleDragDismiss()
+                            dismissFromDrag()
                         } else {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { dragOffset = 0 }
                         }
@@ -1126,8 +1139,7 @@ struct NowPlayingView: View {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { coverDragOffset = 0 }
                 case .vertical:
                     if value.translation.height > 150 || value.predictedEndTranslation.height > 300 {
-                        withAnimation(.easeOut(duration: 0.25)) { dragOffset = 1000 }
-                        scheduleDragDismiss()
+                        dismissFromDrag()
                     } else {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { dragOffset = 0 }
                     }
@@ -1191,6 +1203,19 @@ struct NowPlayingView: View {
             }
         }
         return title
+    }
+
+    /// iOS 15's classic NavigationView can swallow the cover's presentation dismiss action —
+    /// the reason the chevron escape hatch exists. Close through the owner's flag there, at
+    /// once. Animating the content a screen down first exposed only the black backdrop and
+    /// that chevron when `dismiss()` never landed.
+    private func dismissFromDrag() {
+        if #available(iOS 16.0, *) {
+            withAnimation(.easeOut(duration: 0.25)) { dragOffset = 1000 }
+            scheduleDragDismiss()
+        } else {
+            player.isShowingNowPlaying = false
+        }
     }
 
     private func scheduleDragDismiss() {
@@ -1355,13 +1380,15 @@ struct NowPlayingView: View {
                             // cue, but with that turned off it would sit there in full
                             // white as though it had been sung.
                             let isAnticipated = isCurrent && (line.time ?? 0) > player.lyricsTime
-                            // Only the line being sung redraws on the display link, and
-                            // only while the song is actually moving. Every other line is
-                            // paused, so it draws once and costs nothing — which is what
-                            // makes a per-frame fade affordable inside a scrolling list.
+                            // On newer systems only the line being sung redraws on the
+                            // display link, and only while the song is actually moving.
+                            // Every other line is paused, so it draws once and costs
+                            // nothing — which makes a per-frame fade affordable in a list.
+                            // iOS 15 pauses every line and steps words with the line focus.
                             VStack(alignment: .leading, spacing: 6) {
-                                TimelineView(.animation(minimumInterval: 1.0 / 60.0,
-                                                        paused: !isCurrent || !player.isPlaying)) { _ in
+                                TimelineView(.animation(minimumInterval: Self.lyricFrameInterval,
+                                                        paused: !isCurrent || !player.isPlaying
+                                                            || Self.lyricTimelinePausedOnIOS15)) { _ in
                                     lyricLineText(line: line, index: index, isCurrent: isCurrent)
                                         .font(lyricFont(isCurrent: isCurrent))
                                 }
@@ -1497,17 +1524,17 @@ struct NowPlayingView: View {
         VStack(spacing: 8) {
             BufferedProgressBar(
                 progress: player.progress,
-                buffer: player.bufferProgress,
+                buffer: player.displayBuffer,
                 accentColor: .white,
                 onSeek: { player.seek(to: $0 * player.duration) },
                 loading: player.isBuffering
             )
 
             HStack {
-                Text(formatTime(player.currentTime))
+                Text(formatTime(player.displayTime))
                     .font(.caption2).foregroundStyle(.white.opacity(0.5))
                 Spacer()
-                Text("-\(formatTime(max(0, player.duration - player.currentTime)))")
+                Text("-\(formatTime(max(0, player.duration - player.displayTime)))")
                     .font(.caption2).foregroundStyle(.white.opacity(0.5))
             }
 
@@ -1676,7 +1703,7 @@ struct NowPlayingView: View {
         let nextTime = player.lyrics.first(where: { ($0.time ?? 0) > time })?.time ?? player.duration
         let lineDuration = nextTime - time
         guard lineDuration > 0 else { return 1 }
-        let elapsed = player.currentTime - time
+        let elapsed = player.displayTime - time
         if elapsed < 0 { return 0 }
         if elapsed >= lineDuration { return 1 }
         return elapsed / lineDuration
@@ -1772,23 +1799,32 @@ struct NowPlayingView: View {
         Color.black
             .overlay {
                 if let img = backgroundImage {
-                    Image(uiImage: img)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .blur(radius: 130)
-                        .scaleEffect(1.5)
-                        // Darkening alone turns a pastel into a dusty grey; the cover's
-                        // colour is lifted by as much as it's deepened.
-                        .saturation(backdropTone.saturation)
-                        .overlay(Color.black.opacity(backdropTone.veil))
-                    // If cover is too dark, blend in the most vibrant color
-                    if let vibrant = backdropTone.vibrant {
-                        vibrant.opacity(0.4)
-                            .blendMode(.screen)
+                    if #available(iOS 16.0, *) {
+                        Image(uiImage: img)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .blur(radius: 130)
+                            .scaleEffect(1.5)
+                            // Darkening alone turns a pastel into a dusty grey; the cover's
+                            // colour is lifted by as much as it's deepened.
+                            .saturation(backdropTone.saturation)
+                            .overlay(Color.black.opacity(backdropTone.veil))
+                        // If cover is too dark, blend in the most vibrant color
+                        if let vibrant = backdropTone.vibrant {
+                            vibrant.opacity(0.4)
+                                .blendMode(.screen)
+                        }
+                    } else {
+                        // The thumbnail is softened once in `showBackground`, so no full-screen
+                        // blur is rebuilt as the view redraws. Keep the cover and its firm veil.
+                        Image(uiImage: img)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .overlay(Color.black.opacity(max(backdropTone.veil, 0.55)))
                     }
                 }
             }
-            .drawingGroup() // Flatten to bitmap — prevents per-frame recomposite flicker
+            .auraModernDrawingGroup() // Flatten to bitmap on systems that can afford it
             .ignoresSafeArea(.all)
             // No crossfade when the cover changes. Scoped to the image: a blanket nil animation
             // also stripped the dismiss slide, so a quick swipe down dropped the backdrop at
@@ -1802,17 +1838,49 @@ struct NowPlayingView: View {
     /// Each cover's veil and tint, worked out once a session: a reopened player shows its
     /// backdrop at once rather than after the pixels are read again.
     @MainActor private static var tones: [String: BackdropTone] = [:]
+    /// iOS 15 shows a pre-blurred thumbnail instead of a live full-screen blur. One bitmap per
+    /// cover, built on the existing background task, keeps the art soft without re-rasterising
+    /// the whole screen on every redraw.
+    @MainActor private static var softBackdrops = NSCache<NSString, UIImage>()
 
     /// The image straight away, with its tone if already known; the tone otherwise follows.
     private func showBackground(_ image: UIImage, coverArt: String) async {
+        // Show the cover straight away, then refine it. The tone and the iOS 15 blur are
+        // both computed off the main thread; neither should leave the backdrop black first.
         backgroundImage = image
-        if let tone = Self.tones[coverArt] {
-            backdropTone = tone
-            return
+        let tone: BackdropTone
+        if let known = Self.tones[coverArt] {
+            tone = known
+        } else {
+            tone = await Self.backdropTone(of: image)
+            Self.tones[coverArt] = tone
         }
-        let tone = await Self.backdropTone(of: image)
-        Self.tones[coverArt] = tone
-        backdropTone = tone
+        if #available(iOS 16.0, *) {
+            backdropTone = tone
+        } else {
+            backgroundImage = await Self.softBackdrop(for: image, coverArt: coverArt)
+            backdropTone = tone
+        }
+    }
+
+    /// A modest blur, applied to the small cover before it is scaled to fill the screen. The
+    /// existing thumbnail is about 300pt wide, so 18 source pixels read as a generous soft
+    /// wash on an iPad without asking SwiftUI to blur the full screen.
+    @MainActor private static func softBackdrop(for image: UIImage, coverArt: String) async -> UIImage {
+        let key = coverArt as NSString
+        if let cached = softBackdrops.object(forKey: key) { return cached }
+        let blurred = await Task.detached(priority: .utility) { () -> UIImage in
+            guard let input = CIImage(image: image),
+                  let filter = CIFilter(name: "CIGaussianBlur") else { return image }
+            filter.setValue(input, forKey: kCIInputImageKey)
+            filter.setValue(18, forKey: kCIInputRadiusKey)
+            guard let output = filter.outputImage?.cropped(to: input.extent) else { return image }
+            let context = CIContext(options: nil)
+            guard let cgImage = context.createCGImage(output, from: input.extent) else { return image }
+            return UIImage(cgImage: cgImage, scale: image.scale, orientation: image.imageOrientation)
+        }.value
+        softBackdrops.setObject(blurred, forKey: key)
+        return blurred
     }
 
     private func loadBackgroundImage(for song: Song) async {

@@ -12,6 +12,8 @@ import AVFoundation
 struct LyricsSyncView: View {
     let song: Song
     @EnvironmentObject private var player: AudioPlayer
+    /// iOS 15 keeps the ticking clock off the player's global publisher.
+    @ObservedObject private var ticker = AudioPlayer.shared.ticker
     @Environment(\.dismiss) private var dismiss
 
     /// The lines as they were when this opened, blank ones left out: they have no start to
@@ -326,20 +328,20 @@ struct LyricsSyncView: View {
             }
 
             VStack(spacing: 6) {
-                BufferedProgressBar(progress: player.progress, buffer: player.bufferProgress, accentColor: .white,
+                BufferedProgressBar(progress: player.progress, buffer: player.displayBuffer, accentColor: .white,
                                     onSeek: { player.seek(to: $0 * player.duration) }, loading: player.isBuffering)
                     .frame(height: 32)
                 HStack {
-                    Text(clock(player.currentTime))
+                    Text(clock(player.displayTime))
                     Spacer()
-                    Text("-" + clock(max(0, player.duration - player.currentTime)))
+                    Text("-" + clock(max(0, player.duration - player.displayTime)))
                 }
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.white.opacity(0.5))
             }
 
             HStack(spacing: 48) {
-                Button { player.seek(to: max(0, player.currentTime - 5)) } label: {
+                Button { player.seek(to: max(0, player.displayTime - 5)) } label: {
                     Image(systemName: "gobackward.5").font(.title2)
                 }
                 .accessibilityLabel("Back 5 seconds")
@@ -350,7 +352,7 @@ struct LyricsSyncView: View {
                         .auraContentTransition(.symbolEffectReplace)
                 }
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
-                Button { player.seek(to: min(player.duration, player.currentTime + 5)) } label: {
+                Button { player.seek(to: min(player.duration, player.displayTime + 5)) } label: {
                     Image(systemName: "goforward.5").font(.title2)
                 }
                 .accessibilityLabel("Forward 5 seconds")

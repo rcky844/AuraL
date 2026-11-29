@@ -329,6 +329,13 @@ final class ArtworkCache: @unchecked Sendable {
         normalizedSize(Int(pointSize * PlatformScreen.scale))
     }
 
+    /// Memory-only lookup for SwiftUI bodies. `image(for:)` also hashes, reads disk and
+    /// decodes, which is far too expensive to do while an older iPad is scrolling a list.
+    func memoryImage(for key: String) -> PlatformImage? {
+        if let pinned = pinnedImage(for: key) { return pinned }
+        return memoryCache.object(forKey: key as NSString)
+    }
+
     func image(for key: String) -> PlatformImage? {
         if let pinned = pinnedImage(for: key) { return pinned }
         let nsKey = key as NSString
@@ -727,11 +734,16 @@ struct CoverArtImage: View {
         return "\(coverArt)_\(requestSize)"
     }
 
-    /// Resolve image synchronously from cache to avoid placeholder flash
+    /// Resolve image synchronously from cache to avoid placeholder flash. iOS 15 must not
+    /// hash a key, read a file or decode here: the body runs again while the user scrolls.
     private var resolvedImage: PlatformImage? {
         if let image { return image }
         guard let coverArt, let key = cacheKey else { return nil }
-        if let exact = ArtworkCache.shared.image(for: key) { return exact }
+        if #available(iOS 16.0, *) {
+            if let exact = ArtworkCache.shared.image(for: key) { return exact }
+        } else if let exact = ArtworkCache.shared.memoryImage(for: key) {
+            return exact
+        }
         // Progressive: reuse any already-cached size (upscaled) until the exact one arrives.
         if let any = ArtworkCache.shared.cachedImageAnySize(forCoverArt: coverArt, cacheToken: cacheToken) { return any }
         if let fb = fallbackCoverArt { return ArtworkCache.shared.cachedImageAnySize(forCoverArt: fb, cacheToken: cacheToken) }
@@ -751,7 +763,12 @@ struct CoverArtImage: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .onAppear {
-            if image == nil, let key = cacheKey, let cached = ArtworkCache.shared.image(for: key) {
+            guard image == nil, let key = cacheKey else { return }
+            // The async task below owns disk reads. On iOS 15 an appear is still a hot
+            // scrolling path, so only lift an image that is already decoded in memory.
+            if #available(iOS 16.0, *) {
+                if let cached = ArtworkCache.shared.image(for: key) { image = cached }
+            } else if let cached = ArtworkCache.shared.memoryImage(for: key) {
                 image = cached
             }
         }

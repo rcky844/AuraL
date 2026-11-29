@@ -485,23 +485,23 @@ final class AudioCacheManager: NSObject, AVAssetResourceLoaderDelegate, @uncheck
         let realURL = parsed.realURL
         let fileURL = cacheFileURL(songId: songId, bitRate: bitRate, transcoded: parsed.transcoded)
 
-        // Serve from cache if available
+        // Serve from cache if available. Range serving keeps one short Data alive per
+        // request; loading the whole song made every seek retain a full-track buffer.
         if FileManager.default.fileExists(atPath: fileURL.path),
-           let data = try? Data(contentsOf: fileURL) {
-            let contentType = detectUTI(from: data)
-            if isUnsupportedPlaybackType(contentType) {
-                AppLogger.shared.log("🗑 Removing unsupported cached audio for \(songId) | UTI: \(contentType)")
-                try? FileManager.default.removeItem(at: fileURL)
-                // Fall through to download below
-            } else {
-                serve(data: data, contentType: contentType, loadingRequest: loadingRequest)
-                touchFile(at: fileURL)
-                return true
-            }
+           serveCachedFile(fileURL: fileURL, loadingRequest: loadingRequest) {
+            touchFile(at: fileURL)
+            return true
         }
 
         // Download, cache, then serve
         let task = URLSession.shared.dataTask(with: ServerHeaders.request(realURL)) { [weak self] data, response, error in
+            // Every completed load used to stay in activeTasks with its loadingRequest
+            // captured, so a long playback session accumulated one task per range.
+            defer {
+                self?.lock.lock()
+                self?.activeTasks.removeValue(forKey: songId)
+                self?.lock.unlock()
+            }
             guard let self = self else {
                 loadingRequest.finishLoading(with: URLError(.cancelled))
                 return
@@ -536,6 +536,12 @@ final class AudioCacheManager: NSObject, AVAssetResourceLoaderDelegate, @uncheck
                 AppLogger.shared.log("❌ ResourceLoader: unsupported stream format for \(songId) | UTI: \(contentType)")
             }
 
+            // Once cached, answer from the file so the response Data and its slices are
+            // released as soon as this closure ends.
+            if AppSettings.shared.cacheEnabled,
+               self.serveCachedFile(fileURL: fileURL, loadingRequest: loadingRequest) {
+                return
+            }
             self.serve(data: data, contentType: contentType, loadingRequest: loadingRequest)
         }
 
@@ -559,17 +565,53 @@ final class AudioCacheManager: NSObject, AVAssetResourceLoaderDelegate, @uncheck
         }
     }
 
-    private func serveFromFile(fileURL: URL, loadingRequest: AVAssetResourceLoadingRequest) {
-        guard let data = try? Data(contentsOf: fileURL) else {
-            AppLogger.shared.log("❌ serveFromFile: can't open \(fileURL.lastPathComponent)")
-            loadingRequest.finishLoading(with: URLError(.cannotOpenFile))
-            return
+    /// Answers a resource request from a cached file without loading the whole song. AVPlayer
+    /// asks for ranges repeatedly; a full-file Data still owned by the request retained an
+    /// entire track for every range, which added up during long playback sessions.
+    private func serveCachedFile(fileURL: URL, loadingRequest: AVAssetResourceLoadingRequest) -> Bool {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path),
+              let fileSize = attributes[.size] as? NSNumber, fileSize.int64Value > 0,
+              let handle = try? FileHandle(forReadingFrom: fileURL) else {
+            return false
+        }
+        defer { try? handle.close() }
+
+        let header = (try? handle.read(upToCount: 12)) ?? Data()
+        let contentType = detectUTI(from: header)
+        if isUnsupportedPlaybackType(contentType) {
+            AppLogger.shared.log("🗑 Removing unsupported cached audio for \(fileURL.lastPathComponent) | UTI: \(contentType)")
+            try? FileManager.default.removeItem(at: fileURL)
+            return false
         }
 
-        // Detect content type from file magic bytes (the .audio extension is unrecognisable)
-        let contentType = detectUTI(from: data)
+        if let infoRequest = loadingRequest.contentInformationRequest {
+            infoRequest.contentType = contentType
+            infoRequest.contentLength = fileSize.int64Value
+            infoRequest.isByteRangeAccessSupported = true
+        }
 
-        serve(data: data, contentType: contentType, loadingRequest: loadingRequest)
+        if let dataRequest = loadingRequest.dataRequest {
+            let offset = Int64(dataRequest.requestedOffset)
+            guard offset >= 0, offset < fileSize.int64Value else {
+                loadingRequest.finishLoading(with: URLError(.badURL))
+                return true
+            }
+            do {
+                try handle.seek(toOffset: UInt64(offset))
+                let count = min(Int64(dataRequest.requestedLength), fileSize.int64Value - offset)
+                guard let chunk = try handle.read(upToCount: Int(count)) else {
+                    loadingRequest.finishLoading(with: URLError(.cannotOpenFile))
+                    return true
+                }
+                dataRequest.respond(with: chunk)
+            } catch {
+                loadingRequest.finishLoading(with: error)
+                return true
+            }
+        }
+
+        loadingRequest.finishLoading()
+        return true
     }
 
     private func serve(data: Data, contentType: String, loadingRequest: AVAssetResourceLoadingRequest) {
@@ -589,7 +631,9 @@ final class AudioCacheManager: NSObject, AVAssetResourceLoaderDelegate, @uncheck
             let length = dataRequest.requestedLength
             let end = min(offset + length, data.count)
             if offset < data.count {
-                dataRequest.respond(with: data[offset..<end])
+                // A Data slice keeps the full response alive; copy just the range handed to
+                // AVPlayer so a long session doesn't retain every downloaded song.
+                dataRequest.respond(with: Data(data[offset..<end]))
             }
         }
 

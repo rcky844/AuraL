@@ -278,13 +278,24 @@ struct TabRootGlow: View {
         return 420
         #endif
     }
-    /// Thirty frames a second. The motion is measured in seconds, so sixty would spend power
-    /// on a difference nobody can see.
-    private static let frameInterval = 1.0 / 30
+    /// Thirty frames a second on modern devices. The motion is measured in seconds, so
+    /// sixty would spend power on a difference nobody can see. iPadOS 16/17 gets eight;
+    /// iOS 15 draws the field once instead, because even eight full-screen repaints a second
+    /// made the Air 2 stutter while music played.
+    private static var frameInterval: Double {
+        #if os(iOS)
+        if #available(iOS 18.0, *) { return 1.0 / 30 }
+        return 1.0 / 8
+        #else
+        return 1.0 / 30
+        #endif
+    }
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isOnScreen = false
+    /// The one moment whose colours iOS 15 keeps until the view appears again.
+    @State private var stillDate = Date()
     /// Time spent paused, taken off the clock so the field resumes where it stopped
     /// instead of jumping ahead when Now Playing closes.
     @State private var pausedAt: Date?
@@ -294,12 +305,22 @@ struct TabRootGlow: View {
 
     var body: some View {
         let paused = reduceMotion || !isOnScreen || player.isShowingNowPlaying || scrolled >= Self.height
-        TimelineView(.animation(minimumInterval: Self.frameInterval, paused: paused)) { context in
-            // Paused, the timeline hands back the moment it stopped; the hour is read afresh.
-            let now = paused ? Date() : context.date
-            GlowField(hue: DayHue.hue(at: now),
-                      time: reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate - lost,
-                      isDark: scheme == .dark)
+        Group {
+            if #available(iOS 16.0, *) {
+                TimelineView(.animation(minimumInterval: Self.frameInterval, paused: paused)) { context in
+                    // Paused, the timeline hands back the moment it stopped; the hour is read afresh.
+                    let now = paused ? Date() : context.date
+                    GlowField(hue: DayHue.hue(at: now),
+                              time: reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate - lost,
+                              isDark: scheme == .dark)
+                }
+            } else {
+                // iOS 15 keeps the day's colour and the same fade, but does not put a
+                // full-screen gradient on a display link: that was still too costly here.
+                GlowField(hue: DayHue.hue(at: stillDate),
+                          time: 0,
+                          isDark: scheme == .dark)
+            }
         }
         .frame(height: Self.height)
         .offset(y: -scrolled)
@@ -309,7 +330,7 @@ struct TabRootGlow: View {
             if isPaused { pausedAt = pausedAt ?? Date() }
             else if let start = pausedAt { lost += Date().timeIntervalSince(start); pausedAt = nil }
         }
-        .onAppear { isOnScreen = true }
+        .onAppear { isOnScreen = true; stillDate = Date() }
         .onDisappear { isOnScreen = false }
     }
 }

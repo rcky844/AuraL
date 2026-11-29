@@ -35,8 +35,21 @@ private func endMusicActivity(_ activity: Activity<MusicPlaybackAttributes>,
 
 
 
+/// A clock that only progress and lyric views observe. On iOS 15 the player's own
+/// `objectWillChange` must not fire once a second: every `@EnvironmentObject` view in the app
+/// would rebuild its body. The ticker keeps the same one-second progress without that fan-out.
+final class PlaybackTicker: ObservableObject {
+    @Published private(set) var time: TimeInterval = 0
+    @Published private(set) var buffer: Double = 0
+
+    func tick(_ time: TimeInterval) { self.time = time }
+    func tickBuffer(_ buffer: Double) { self.buffer = buffer }
+}
+
 final class AudioPlayer: ObservableObject {
     static let shared = AudioPlayer()
+    /// Narrowly observed clock for the time labels and lyrics on older systems.
+    let ticker = PlaybackTicker()
     /// A preview is thirty seconds cut from the middle of a song: it fades out over its last
     /// few rather than stopping dead.
     private static let previewFade: TimeInterval = 3
@@ -143,24 +156,26 @@ final class AudioPlayer: ObservableObject {
         var source: LyricsSource?
         var done = false
     }
-    @Published private var aheadLyrics: AheadLyrics?
-    @Published private var aheadLyricsTask: Task<Void, Never>?
-    @Published private var aheadGeneration = 0
+    private var aheadLyrics: AheadLyrics?
+    private var aheadLyricsTask: Task<Void, Never>?
+    private var aheadGeneration = 0
     @Published var isShowingQueue = false
     @Published var radioPlaylistSongs: [Song] = []
     @Published var radioPlaylistName: String = ""
     @Published var radioPlaylistCoverArt: String?
-    @Published private var radioPlayedIds: Set<String> = []  // All song IDs played/queued in this radio session
+    private var radioPlayedIds: Set<String> = []  // All song IDs played/queued in this radio session
     @Published private(set) var isFetchingRadioSongs = false  // Guard against concurrent fetches
     /// Which radio is the current one. Bumped whenever a new radio replaces the last, so a
     /// fetch still running for the old one can neither add its songs to the new one nor
     /// switch off the new one's loader when it lands.
-    @Published private var radioGeneration = 0
-    @Published private var radioFetchTimestamp: Date?  // Cache: skip refetch if < 5 min old
+    private var radioGeneration = 0
+    private var radioFetchTimestamp: Date?  // Cache: skip refetch if < 5 min old
     @Published var sleepTimerRemaining: TimeInterval = 0
     @Published var sleepTimerActive: Bool = false
     @Published var sleepTimerEndOfSong: Bool = false
     @Published var bufferProgress: Double = 0
+    /// iOS 15 only: the last whole percent handed to the narrow buffer clock.
+    private var lastBufferPercent = -1
     /// True while a freshly-selected track is loading and hasn't reached
     /// `readyToPlay` yet — drives the shimmering progress bar in Now Playing.
     @Published var isBuffering = false
@@ -189,10 +204,10 @@ final class AudioPlayer: ObservableObject {
     var outputPlayer: AVPlayer? { player }
     #endif
     /// The song fading out under the next one during a crossfade, on a player of its own.
-    @Published private var fadingPlayer: AVPlayer?
-    @Published private var crossfadeTask: Task<Void, Never>?
+    private var fadingPlayer: AVPlayer?
+    private var crossfadeTask: Task<Void, Never>?
     /// How far the incoming song has faded in: 1 outside a crossfade.
-    @Published private var fadeInLevel: Float = 1
+    private var fadeInLevel: Float = 1
 
     /// The song played up or down by whole semitones. It is a
     /// turntable's pitch — the speed goes with it — since AVPlayer can't move one without the
@@ -224,14 +239,14 @@ final class AudioPlayer: ObservableObject {
         setPlayerRate(pitchRate)
         updateNowPlayingInfo()
     }
-    @Published private var timeObserver: Any?
-    @Published private var originalQueue: [Song] = []
+    private var timeObserver: Any?
+    private var originalQueue: [Song] = []
     #if os(iOS)
     /// A stored property cannot itself be unavailable, so the Activity lives in a box that
     /// only exists on iOS 16.1+; the slot stays a plain `Any` on older systems.
     @Published private var currentActivitySlot: Any?
-    @Published private var lastWidgetSnapshot: NowPlayingSnapshot?
-    @Published private var widgetCoverSongId: String?
+    private var lastWidgetSnapshot: NowPlayingSnapshot?
+    private var widgetCoverSongId: String?
     #endif
     @Published private var backgroundImage: PlatformImage?
     /// Per-server key so each server profile keeps (and resumes) its own queue/track.
@@ -240,38 +255,39 @@ final class AudioPlayer: ObservableObject {
     private var lastPlaybackKey: String {
         "musika_last_playback_\(ServerManager.shared.currentServer?.id.uuidString ?? "none")"
     }
-    @Published private var sleepTimerTask: Task<Void, Never>?
+    private var sleepTimerTask: Task<Void, Never>?
     /// Watches a play actually take effect — see `confirmPlaybackStarted`.
     /// Called when something starts from a named source — an album, a playlist, an artist.
     /// The phone tells Siri, which is how it comes to offer it again.
     @Published var sourceStarted: ((PlaybackSource) -> Void)?
-    @Published private var playbackWatchdog: Task<Void, Never>?
+    private var playbackWatchdog: Task<Void, Never>?
     /// When an interruption cut off a song that was playing; nil if it found us paused.
-    @Published private var interruptedWhilePlayingAt: Date?
-    @Published private var interruptionRecovery: Task<Void, Never>?
+    private var interruptedWhilePlayingAt: Date?
+    private var interruptionRecovery: Task<Void, Never>?
     /// Set by an interruption: the player it leaves behind cannot be trusted to play again.
-    @Published private var playerNeedsRebuild = false
-    @Published private var playHistoryTask: Task<Void, Never>?
+    private var playerNeedsRebuild = false
+    private var playHistoryTask: Task<Void, Never>?
     /// Last fraction of the current song seen while playing, and whether it has been
-    /// scrobbled — see `scrobbleIfDue`.
-    @Published private var scrobbleProgress: Double?
-    @Published private var hasScrobbledCurrent = false
-    @Published private var lastActivityUpdateTime = Date.distantPast
-    @Published private var lastActivityWasPlaying: Bool?
-    @Published private var cachedArtwork: PlatformImage?
-    @Published private var cachedArtworkSongId: String?
-    @Published private var stableCoverArtURL: String?
-    @Published private var savedPlaybackSource: PlaybackSource?
+    /// scrobbled — see `scrobbleIfDue`. This is private bookkeeping, not view state: on
+    /// iOS 15 every publish here woke all observers of the player once a second.
+    private var scrobbleProgress: Double?
+    private var hasScrobbledCurrent = false
+    private var lastActivityUpdateTime = Date.distantPast
+    private var lastActivityWasPlaying: Bool?
+    private var cachedArtwork: PlatformImage?
+    private var cachedArtworkSongId: String?
+    private var stableCoverArtURL: String?
+    private var savedPlaybackSource: PlaybackSource?
     @Published private(set) var autoplayFromIndex: Int?  // Index where autoplay/random-fill songs begin
-    @Published private var isSeeking = false
+    private var isSeeking = false
     /// Where the current item's stream begins in the song. Past zero once a jump ahead in a
     /// stream the server converts as it sends has asked for it again from there (see
     /// `reopen(at:)`): the player's own clock then counts from that point.
-    @Published private var streamOffset: TimeInterval = 0
+    private var streamOffset: TimeInterval = 0
     /// Set when a stream is asked for again from `streamOffset`, until the player's first
     /// report of where that stream starts. Some servers' streams don't start their clock at
     /// zero: 43 s in, one reported 43,307 s, the bar jumped past the end and the song skipped.
-    @Published private var streamClockUnchecked = false
+    private var streamClockUnchecked = false
     /// Playback position used to sync lyrics.
     ///
     /// No automatic output-latency compensation, deliberately. Subtracting
@@ -285,10 +301,11 @@ final class AudioPlayer: ObservableObject {
     /// Playback position read straight from the player, rather than from its last periodic
     /// report.
     ///
-    /// The time observer fires every 100ms. That is ample for a progress bar and far too
-    /// coarse for anything drawn per frame: a word fade sampled at 10Hz visibly steps.
-    /// AVPlayer will state its exact position whenever asked, so anything redrawing on the
-    /// display link should ask rather than read `currentTime`.
+    /// The time observer fires every 100ms on newer systems and once a second on iOS 15.
+    /// That is ample for a progress bar and far too coarse for anything drawn per frame:
+    /// a word fade sampled that slowly visibly steps. AVPlayer will state its exact position
+    /// whenever asked, so anything redrawing on the display link should ask rather than read
+    /// `currentTime`.
     ///
     /// Falls back to the reported time while seeking, where the player's own answer is the
     /// old position until the seek lands.
@@ -302,11 +319,52 @@ final class AudioPlayer: ObservableObject {
         return seconds.isFinite ? streamOffset + seconds : currentTime
     }
 
+    /// One place for the mirrored position, so a seek or a restored song moves the narrow
+    /// clock with it. Only discrete events call this; the iOS 15 periodic observer ticks the
+    /// clock directly and leaves `currentTime` alone.
+    func setCurrentTime(_ time: TimeInterval) {
+        currentTime = time
+        ticker.tick(time)
+    }
+
+    /// Position used by playback decisions. iOS 15's published mirror is deliberately stale
+    /// between events, so decisions ask AVPlayer instead.
+    var reportedTime: TimeInterval {
+        if #available(iOS 16.0, *) { return currentTime }
+        return liveTime
+    }
+
+    /// Position shown by time labels and progress. The ticker is the only object those views
+    /// need to watch on iOS 15; newer systems keep the published player clock.
+    var displayTime: TimeInterval {
+        if #available(iOS 16.0, *) { return currentTime }
+        return ticker.time
+    }
+
+    /// Buffered fraction shown by the progress bar. Only the ticker observes this on iOS 15.
+    var displayBuffer: Double {
+        if #available(iOS 16.0, *) { return bufferProgress }
+        return ticker.buffer
+    }
+
+    /// KVO can deliver several buffer updates while a row is drawing. Quantising before the
+    /// narrow clock publishes keeps a spinner from turning every pixel into a body rebuild.
+    private func setBufferProgress(_ value: Double) {
+        if #available(iOS 16.0, *) {
+            bufferProgress = value
+        } else {
+            let percent = Int((min(max(value, 0), 1) * 100).rounded())
+            guard percent != lastBufferPercent else { return }
+            lastBufferPercent = percent
+            ticker.tickBuffer(value)
+        }
+    }
+
     /// `lyricsTime`, at whatever resolution the caller asks for it.
     var liveLyricsTime: TimeInterval { max(0, liveTime + AppSettings.shared.lyricsOffset) }
 
     var lyricsTime: TimeInterval {
-        max(0, currentTime + AppSettings.shared.lyricsOffset)
+        max(0, displayTime + AppSettings.shared.lyricsOffset)
     }
 
     /// Id of the most recent seek request.
@@ -317,22 +375,22 @@ final class AudioPlayer: ObservableObject {
     /// to where it had been. An interrupted seek must simply be abandoned: the newer
     /// request already owns the outcome. Only the newest completion clears `isSeeking`, so
     /// a late one can't unfreeze the clock mid-scrub either.
-    @Published private var seekGeneration = 0
+    private var seekGeneration = 0
     /// Counts seeks, for SharePlay to notice one and pass it on.
     @Published private(set) var seekCount = 0
     /// One-shot: a saved position to seek to as soon as the restored item is ready to play.
     @Published var pendingSeekTime: TimeInterval?
-    @Published private var consecutiveFailures = 0
+    private var consecutiveFailures = 0
     /// Songs the player refused twice this session. Going back steps over them: landing on
     /// one again only skipped forward again, so the song before it could not be reached.
-    @Published private var failedSongIds: Set<String> = []
+    private var failedSongIds: Set<String> = []
     /// The song already given its second try, so a refusal is retried once, not for ever.
-    @Published private var retriedSongId: String?
+    private var retriedSongId: String?
     /// One-shot per track: prevents repeated offline error toasts/skips from the
     /// multiple AVPlayerItem failure signals a single dead item can emit.
-    @Published private var playbackErrorHandled = false
-    @Published private var playerItemStatusObservation: NSKeyValueObservation?
-    @Published private var bufferObservation: NSKeyValueObservation?
+    private var playbackErrorHandled = false
+    private var playerItemStatusObservation: NSKeyValueObservation?
+    private var bufferObservation: NSKeyValueObservation?
 
     init() {
         setupAudioSession()
@@ -720,7 +778,7 @@ final class AudioPlayer: ObservableObject {
         // A preview's address expires within the hour: the session to come back to is the
         // last one played from the server.
         guard let song = currentSong, !song.isPreview else { return }
-        let state = LastPlayback(currentSong: song, queue: queue, queueIndex: queueIndex, userQueue: userQueue, playbackSource: playbackSource, repeatMode: repeatMode, position: currentTime, autoplayFromIndex: autoplayFromIndex)
+        let state = LastPlayback(currentSong: song, queue: queue, queueIndex: queueIndex, userQueue: userQueue, playbackSource: playbackSource, repeatMode: repeatMode, position: reportedTime, autoplayFromIndex: autoplayFromIndex)
         if let data = try? JSONEncoder().encode(state) {
             UserDefaults.standard.set(data, forKey: lastPlaybackKey)
         }
@@ -746,7 +804,7 @@ final class AudioPlayer: ObservableObject {
         // refused by proxies. The whole queue would need OpenSubsonic's form POST.
         let ahead = queue.indices.contains(queueIndex) ? Array(queue[queueIndex...]) : [song]
         let ids = ahead.filter { !$0.isPreview }.prefix(200).map(\.id)
-        let position = Int(currentTime * 1000)
+        let position = Int(reportedTime * 1000)
         Task {
             do {
                 try await SubsonicClient.shared.savePlayQueue(server: server, ids: ids.isEmpty ? [song.id] : ids,
@@ -790,7 +848,7 @@ final class AudioPlayer: ObservableObject {
                 self.userQueue = []
                 self.playbackSource = source
                 self.autoplayFromIndex = nil
-                self.currentTime = position
+                self.setCurrentTime(position)
                 self.pendingSeekTime = position > 1 ? position : nil
                 self.preparePlayback(songs[index])
                 self.loadLyrics(for: songs[index])
@@ -837,7 +895,7 @@ final class AudioPlayer: ObservableObject {
         // Resume at the saved position: show it right away, and stash it so the seek fires
         // once the player item is ready (see the readyToPlay handler in observePlayerItem).
         if state.position > 1 {
-            currentTime = state.position
+            setCurrentTime(state.position)
             pendingSeekTime = state.position
         }
         // Prepare the player so pressing play works immediately
@@ -866,7 +924,7 @@ final class AudioPlayer: ObservableObject {
         originalQueue = []
         userQueue = []
         queueIndex = 0
-        currentTime = 0
+        setCurrentTime(0)
         duration = 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
@@ -1392,7 +1450,7 @@ final class AudioPlayer: ObservableObject {
         queuedNext = nil
         let bitRate = AppSettings.shared.effectiveStreamingQuality.bitRate
         AppLogger.shared.log("▶️ Playing: \(song.title) by \(song.artist ?? "Unknown") | bitRate: \(bitRate) | id: \(song.id)")
-        currentTime = 0
+        setCurrentTime(0)
         duration = 0
         // A new song starts at 0:00. Siri in CarPlay cuts our audio while it listens, and
         // the play that ends that cut rebuilt the old song's player with a seek to where
@@ -1418,7 +1476,7 @@ final class AudioPlayer: ObservableObject {
         isSeeking = false
         streamOffset = 0
         streamClockUnchecked = false
-        bufferProgress = 0
+        setBufferProgress(0)
         let playerItem = makePlayerItem(for: song, server: server, bitRate: bitRate)
         observePlayerItem(playerItem, song: song)
         observeBuffer(playerItem, songId: song.id)
@@ -1452,8 +1510,18 @@ final class AudioPlayer: ObservableObject {
 
     /// The clock, the prefetch at 80%, the scrobble, and the end or failure of the item.
     private func watchPlayback(of playerItem: AVPlayerItem) {
+        #if os(iOS)
+        let clockInterval: TimeInterval = {
+            if #available(iOS 16.0, *) { return 0.1 }
+            // A published tick reaches every @EnvironmentObject view in the app. On iOS 15
+            // only the narrow ticker advances here; decisions read AVPlayer directly.
+            return 1.0
+        }()
+        #else
+        let clockInterval: TimeInterval = 0.1
+        #endif
         timeObserver = player?.addPeriodicTimeObserver(
-            forInterval: CMTime(seconds: 0.1, preferredTimescale: 600),
+            forInterval: CMTime(seconds: clockInterval, preferredTimescale: 600),
             queue: .main
         ) { [weak self] time in
             guard let self = self, !self.isSeeking else { return }
@@ -1462,15 +1530,35 @@ final class AudioPlayer: ObservableObject {
                 self.streamClockUnchecked = false
                 if time.seconds > 2 { self.streamOffset -= time.seconds }
             }
-            self.currentTime = self.streamOffset + time.seconds
+            let position = self.streamOffset + time.seconds
+            if #available(iOS 16.0, *) {
+                self.setCurrentTime(position)
+            } else {
+                // Only the clock's few observers wake up; every @EnvironmentObject view of
+                // the player stays asleep while the user is scrolling.
+                self.ticker.tick(position)
+            }
             // A stream begun partway is only the rest of the song: its length isn't the song's.
-            if self.streamOffset == 0, let d = self.player?.currentItem?.duration.seconds, !d.isNaN {
+            // @Published sends even for the same value, and a growing stream changed it every
+            // tick, so only write when it actually moved.
+            if self.streamOffset == 0, let d = self.player?.currentItem?.duration.seconds,
+               !d.isNaN, d != self.duration {
                 self.duration = d
             }
+            #if os(iOS)
+            // Newer systems rebuild the system info from the clock. On iOS 15 the system
+            // advances elapsed time itself from the playback rate, and rebuilding the
+            // artwork-bearing dictionary every second stalled the Air 2's main thread.
+            // Play, pause, seek and song changes refresh it explicitly instead.
+            if #available(iOS 16.0, *) {
+                self.updateNowPlayingInfo()
+            }
+            #else
             self.updateNowPlayingInfo()
+            #endif
 
             // Prefetch next track at ~80% progress
-            if !self.hasPrefetchedNext, self.duration > 0, self.currentTime / self.duration >= 0.8 {
+            if !self.hasPrefetchedNext, self.duration > 0, self.reportedTime / self.duration >= 0.8 {
                 self.hasPrefetchedNext = true
                 self.prefetchNextTrack()
             }
@@ -1522,7 +1610,7 @@ final class AudioPlayer: ObservableObject {
             dropQueuedNext()
         }
         guard queuedNext == nil, let song = successor, !crossfades(into: song), hasPrefetchedNext, !isSeeking,
-              duration > 0, duration - currentTime <= Self.gaplessLead,
+              duration > 0, duration - reportedTime <= Self.gaplessLead,
               let current = queuePlayer.currentItem,
               let server = ServerManager.shared.currentServer else { return }
         let item = makePlayerItem(for: song, server: server, bitRate: AppSettings.shared.effectiveStreamingQuality.bitRate)
@@ -1545,7 +1633,7 @@ final class AudioPlayer: ObservableObject {
     private func crossfadeIfDue() {
         let seconds = AppSettings.shared.crossfadeSeconds
         guard seconds > 0, fadingPlayer == nil, isPlaying, !isSeeking, streamOffset == 0,
-              duration > seconds * 2, duration - currentTime <= seconds,
+              duration > seconds * 2, duration - reportedTime <= seconds,
               let next = gaplessSuccessor, crossfades(into: next), let outgoing = player else { return }
         AppLogger.shared.log("🔀 Crossfade into \(next.title)")
         dropQueuedNext()
@@ -1557,7 +1645,7 @@ final class AudioPlayer: ObservableObject {
         NotificationCenter.default.removeObserver(self, name: .AVPlayerItemDidPlayToEndTime, object: nil)
         player = nil
         let outgoingLevel = outgoing.volume
-        let length = max(1, duration - currentTime)
+        let length = max(1, duration - reportedTime)
         handlePlayerDidFinish()
         // After the start, which ends any earlier crossfade and so resets the level.
         fadeInLevel = 0
@@ -1622,8 +1710,8 @@ final class AudioPlayer: ObservableObject {
         isSeeking = false
         streamOffset = 0
         streamClockUnchecked = false
-        bufferProgress = 0
-        currentTime = 0
+        setBufferProgress(0)
+        setCurrentTime(0)
         duration = Double(max(song.duration ?? 0, 0))
         observePlayerItem(item, song: song)
         observeBuffer(item, songId: song.id)
@@ -1747,7 +1835,7 @@ final class AudioPlayer: ObservableObject {
                 // A stream the server converts as it sends states no length, and one begun
                 // partway counts from there: both are measured against the song's own.
                 let length = self.streamOffset == 0 && dur > 0 ? dur : self.duration
-                self.bufferProgress = length > 0 ? min((self.streamOffset + buffered) / length, 1.0) : 0
+                self.setBufferProgress(length > 0 ? min((self.streamOffset + buffered) / length, 1.0) : 0)
             }
         }
     }
@@ -1872,15 +1960,15 @@ final class AudioPlayer: ObservableObject {
         if isEffectivelyOffline { handleOfflinePlaybackError(); return }
         // Far from the end, the song isn't over: a seek (a tap on a lyric line, the bar)
         // broke the stream. Pick it up again where it was rather than skip the song.
-        if let song = currentSong, duration > 0, duration - currentTime > 10,
+        if let song = currentSong, duration > 0, duration - reportedTime > 10,
            resumedAfterBreak[song.id, default: 0] < 2 {
             resumedAfterBreak[song.id, default: 0] += 1
-            resumeAfterBreak(song, at: currentTime)
+            resumeAfterBreak(song, at: reportedTime)
             return
         }
         guard !playbackErrorHandled else { return }
         playbackErrorHandled = true
-        AppLogger.shared.log("⚠️ Stream ended early at \(Int(currentTime))s/\(Int(duration))s — treating as end of track")
+        AppLogger.shared.log("⚠️ Stream ended early at \(Int(reportedTime))s/\(Int(duration))s — treating as end of track")
         if repeatMode == .one { next() } else { handlePlayerDidFinish() }
     }
 
@@ -1897,7 +1985,7 @@ final class AudioPlayer: ObservableObject {
         streamClockUnchecked = false
         isSeeking = true
         pendingSeekTime = time
-        currentTime = time
+        setCurrentTime(time)
         observePlayerItem(item, song: song)
         observeBuffer(item, songId: song.id)
         EqualizerManager.shared.attachToPlayerItem(item)
@@ -1966,7 +2054,7 @@ final class AudioPlayer: ObservableObject {
     /// the session that played it, and must not be counted twice.
     private func scrobbleIfDue() {
         guard isPlaying, duration > 0 else { return }
-        let fraction = currentTime / duration
+        let fraction = reportedTime / duration
         let previous = scrobbleProgress
         scrobbleProgress = fraction
         // The first moment of playing: the server learns what's on now.
@@ -2042,6 +2130,13 @@ final class AudioPlayer: ObservableObject {
         player?.play()
         if pitchSemitones != 0 { setPlayerRate(pitchRate) }
         isPlaying = true; publishPlaybackState(); updateLiveActivity()
+        // iOS 15 no longer refreshes system info from the playback clock; the rate
+        // transition has to be written here or a car's progress bar stops on resume.
+        if #available(iOS 16.0, *) {
+            // Newer systems pick the new rate up from the playback clock.
+        } else {
+            updateNowPlayingInfo()
+        }
         confirmPlaybackStarted()
     }
 
@@ -2054,8 +2149,8 @@ final class AudioPlayer: ObservableObject {
     private func rebuildPlayerIfInterrupted() {
         guard playerNeedsRebuild, let song = currentSong else { return }
         playerNeedsRebuild = false
-        AppLogger.shared.log("🔁 First play after an interruption — fresh player at \(Int(currentTime))s")
-        let resume = currentTime
+        AppLogger.shared.log("🔁 First play after an interruption — fresh player at \(Int(reportedTime))s")
+        let resume = reportedTime
         preparePlayback(song)
         if resume > 1 { pendingSeekTime = resume }
     }
@@ -2084,8 +2179,8 @@ final class AudioPlayer: ObservableObject {
             let refused = self.player?.timeControlStatus == .paused
                 || self.player?.currentItem?.status == .failed
             guard refused else { return }
-            AppLogger.shared.log("⚠️ Playback never started — rebuilding the item at \(Int(self.currentTime))s")
-            let resume = self.currentTime
+            AppLogger.shared.log("⚠️ Playback never started — rebuilding the item at \(Int(self.reportedTime))s")
+            let resume = self.reportedTime
             self.preparePlayback(song)
             if resume > 1 { self.pendingSeekTime = resume }
             _ = self.activateAudioSession()
@@ -2133,6 +2228,16 @@ final class AudioPlayer: ObservableObject {
         interruptedWhilePlayingAt = nil
         endCrossfade()
         player?.pause(); isPlaying = false; publishPlaybackState(); updateLiveActivity()
+        if #available(iOS 16.0, *) {
+            // Newer systems pick the new rate up from the playback clock.
+        } else {
+            // The clock only runs once a second here; read the exact stop position so the
+            // lock screen doesn't freeze up to a second behind the audio.
+            if let time = player?.currentTime().seconds, time.isFinite {
+                setCurrentTime(streamOffset + time)
+            }
+            updateNowPlayingInfo()
+        }
     }
 
     /// Tells the system whether we are playing.
@@ -2192,7 +2297,7 @@ final class AudioPlayer: ObservableObject {
 
     func next() {
         if let remote { remote(.next); return }
-        if isNonstop, currentTime < 30, let artist = currentSong?.artist {
+        if isNonstop, reportedTime < 30, let artist = currentSong?.artist {
             nonstopSkips[artist, default: 0] += 1
         }
         AppLogger.shared.log("⏭ next() request | queueCount: \(queue.count) | queueIdx: \(queueIndex) | current: \(currentSong?.title ?? "nil")")
@@ -2248,7 +2353,7 @@ final class AudioPlayer: ObservableObject {
     /// a few seconds in. A swipe across the cover always means the song before.
     func previous(restartsFirst: Bool = true) {
         if let remote { remote(.previous); return }
-        if restartsFirst, currentTime > 3 { AppLogger.shared.log("⏮ previous() → restart"); seek(to: 0); return }
+        if restartsFirst, reportedTime > 3 { AppLogger.shared.log("⏮ previous() → restart"); seek(to: 0); return }
         guard !queue.isEmpty else { return }
         // Wrap to the end, mirroring next(). Forward already loops via `% queue.count`;
         // going back from the first track dead-ended on a restart instead, so an album that
@@ -2290,7 +2395,7 @@ final class AudioPlayer: ObservableObject {
         let generation = seekGeneration
         if reopen(at: time) { return }
         isSeeking = true
-        currentTime = time
+        setCurrentTime(time)
         updateNowPlayingInfo()
         let target = CMTime(seconds: time - streamOffset, preferredTimescale: 600)
         let tolerance = CMTime(seconds: 0.1, preferredTimescale: 600)
@@ -2332,7 +2437,7 @@ final class AudioPlayer: ObservableObject {
             pendingSeekTime = time
         }
         AppLogger.shared.log("⏩ Reopening \(song.title) at \(offset)s: not loaded yet")
-        currentTime = time
+        setCurrentTime(time)
         updateNowPlayingInfo()
         observePlayerItem(item, song: song)
         observeBuffer(item, songId: song.id)
@@ -2431,7 +2536,7 @@ final class AudioPlayer: ObservableObject {
 
     var progress: Double {
         guard duration > 0 else { return 0 }
-        return currentTime / duration
+        return displayTime / duration
     }
 
     var hasQueue: Bool { !queue.isEmpty && currentSong != nil }
@@ -3024,7 +3129,7 @@ final class AudioPlayer: ObservableObject {
         guard currentSong?.id == preview.id, !isPlaying else { return }
         songChangeDirection = 0
         currentSong = full
-        currentTime = resume
+        setCurrentTime(resume)
         pendingSeekTime = resume > 1 ? resume : nil
         preparePlayback(full)
         loadLyrics(for: full)
@@ -3036,7 +3141,7 @@ final class AudioPlayer: ObservableObject {
     @MainActor
     private func pausedPosition(in full: Song, from preview: Song) async -> TimeInterval {
         #if os(iOS)
-        let at = currentTime
+        let at = reportedTime
         guard at > 1, let offset = await previewOffset(preview, in: full) else { return 0 }
         return offset + at
         #else
@@ -3149,14 +3254,14 @@ final class AudioPlayer: ObservableObject {
         isSeeking = false
         streamOffset = 0
         streamClockUnchecked = false
-        bufferProgress = 0
+        setBufferProgress(0)
         incoming.automaticallyWaitsToMinimizeStalling = true
         player = incoming
         observePlayerItem(item, song: full)
         observeBuffer(item, songId: full.id)
         watchPlayback(of: item)
         if let length = full.duration, length > 0 { duration = Double(length) }
-        currentTime = incoming.currentTime().seconds
+        setCurrentTime(incoming.currentTime().seconds)
         songChangeDirection = 0
         currentSong = full
         announce(full)
@@ -3798,7 +3903,7 @@ final class AudioPlayer: ObservableObject {
             MPMediaItemPropertyTitle: song.title,
             MPMediaItemPropertyArtist: song.artist ?? String(localized: "Unknown"),
             MPMediaItemPropertyAlbumTitle: song.album ?? String(localized: "Unknown"),
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: reportedTime,
             MPMediaItemPropertyPlaybackDuration: duration,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying && remote == nil ? Double(pitchRate) : 0.0,
             // What the rate returns to after a pause, so a car's progress bar keeps moving
@@ -3854,7 +3959,7 @@ final class AudioPlayer: ObservableObject {
             if ServerManager.shared.currentServer != nil {
                 let songId = song.id
                 let albumId = song.albumId
-                Task {
+                Task { [weak self] in
                     // A song with no art of its own falls back to its album's, as Now Playing does.
                     var image = await ArtworkCache.shared.fetchImage(coverArt: coverArt, requestSize: artSize, key: cacheKey)
                     if image == nil, let albumId, albumId != coverArt {
@@ -3862,7 +3967,7 @@ final class AudioPlayer: ObservableObject {
                     }
                     if let image {
                         await MainActor.run {
-                            guard self.currentSong?.id == songId else { return }
+                            guard let self, self.currentSong?.id == songId else { return }
                             self.cachedArtwork = image
                             self.cachedArtworkSongId = songId
                             // Rebuild info with current time, not stale captured values
@@ -3898,7 +4003,6 @@ final class AudioPlayer: ObservableObject {
     /// play/pause, or the cover arriving. A new song without its cover yet drops the old
     /// one, so the widget never pairs a title with the previous song's cover.
     private func updateWidget(song: Song, artwork: PlatformImage?) {
-        MPRemoteCommandCenter.shared().likeCommand.isActive = song.isStarred
         #if os(iOS)
         let snapshot = NowPlayingSnapshot(songId: song.id, title: song.title,
                                           artist: song.artist ?? "", isPlaying: isPlaying,
@@ -3906,6 +4010,10 @@ final class AudioPlayer: ObservableObject {
         let coverArrived = artwork != nil && widgetCoverSongId != song.id
         guard snapshot != lastWidgetSnapshot || coverArrived else { return }
         lastWidgetSnapshot = snapshot
+        #endif
+        // Writing this before the snapshot guard touched MediaPlayer on every clock tick.
+        MPRemoteCommandCenter.shared().likeCommand.isActive = song.isStarred
+        #if os(iOS)
         if let url = NowPlayingSnapshot.coverURL {
             if coverArrived, let artwork {
                 widgetCoverSongId = song.id
@@ -3942,7 +4050,7 @@ final class AudioPlayer: ObservableObject {
             songTitle: song.title,
             artist: song.artist ?? String(localized: "Unknown"),
             album: song.album ?? String(localized: "Unknown"),
-            elapsed: currentTime,
+            elapsed: reportedTime,
             duration: duration,
             coverArtURL: coverURLString
         )

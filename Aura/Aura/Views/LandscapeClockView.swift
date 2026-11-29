@@ -29,6 +29,8 @@ struct LandscapeClockView: View {
     let close: () -> Void
 
     @EnvironmentObject private var player: AudioPlayer
+    /// iOS 15 keeps the ticking clock off the player's global publisher.
+    @ObservedObject private var ticker = AudioPlayer.shared.ticker
     @Environment(\.appAccentColor) private var accentColor
     @StateObject private var translator = LyricsTranslator.shared
     @State private var currentTime = Date()
@@ -200,7 +202,7 @@ struct LandscapeClockView: View {
 
     /// Where the song is, to read at a glance — not a slider to catch by mistake.
     private var progress: some View {
-        let fraction = player.duration > 0 ? min(max(player.currentTime / player.duration, 0), 1) : 0
+        let fraction = player.duration > 0 ? min(max(player.displayTime / player.duration, 0), 1) : 0
         return GeometryReader { bar in
             Capsule().fill(.white.opacity(0.18))
                 .overlay(alignment: .leading) {
@@ -361,13 +363,13 @@ private struct LandscapeLyrics: View {
         var last: Int?
         for (i, line) in player.lyrics.enumerated() {
             guard let time = line.time else { continue }
-            if time <= player.currentTime { last = i } else { break }
+            if time <= player.displayTime { last = i } else { break }
         }
         guard let last, let lineTime = player.lyrics[last].time else { return (0, false) }
         let next = last + 1 < player.lyrics.count ? player.lyrics[last + 1].time : nil
         let gap = (next ?? player.duration) - lineTime
         let sung = min(max(Double(player.lyrics[last].text.count) * 0.1, 4), 12)
-        if gap > sung + 2, player.currentTime > lineTime + sung { return (last, false) }
+        if gap > sung + 2, player.displayTime > lineTime + sung { return (last, false) }
         return (last, true)
     }
 }

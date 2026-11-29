@@ -143,7 +143,7 @@ final class SharePlay: ObservableObject {
             queue = Array(player.queue[low..<high])
             index = player.queueIndex - low
         }
-        let state = State(queue: queue, index: index, position: player.currentTime,
+        let state = State(queue: queue, index: index, position: player.reportedTime,
                           isPlaying: player.isPlaying, sentAt: Date())
         try? await messenger.send(state)
     }
@@ -163,7 +163,7 @@ final class SharePlay: ObservableObject {
                     player.seek(to: target + 1)
                 }
             }
-        } else if abs(player.currentTime - target) > 2 {
+        } else if abs(player.reportedTime - target) > 2 {
             player.seek(to: target)
         }
         if state.isPlaying != player.isPlaying {

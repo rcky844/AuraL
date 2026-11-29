@@ -97,7 +97,7 @@ final class WatchLink: NSObject {
             artist: song.artist ?? String(localized: "Unknown Artist"),
             artworkId: song.coverArt,
             isPlaying: player.isPlaying,
-            position: player.currentTime,
+            position: player.reportedTime,
             positionDate: Date(),
             duration: player.duration,
             isFavorite: song.isStarred,
