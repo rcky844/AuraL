@@ -151,6 +151,8 @@ All free, with no account and no in-app purchases.
 | NetEase lyrics-timing check | No | Yes | Yes |
 | Download | [App Store](https://apps.apple.com/app/apple-store/id6818241470?pt=129146420&mt=8&ct=github) | [Latest IPA](https://github.com/adrbn/aura/releases/latest) | [Mac DMG](https://github.com/adrbn/aura/releases/download/mac-v1.8.0-build.620/Aura-mac-1.8.0-build.620.dmg) |
 
+On iOS 15 to 17? [rcky844](https://github.com/rcky844) keeps an unofficial build for older devices: [ancient-ios-support](https://github.com/rcky844/aura/tree/ancient-ios-support).
+
 Every build needs a [Navidrome](https://www.navidrome.org) server, or any server speaking Subsonic API 1.16.1
 (OpenSubsonic extensions are used when offered). No server yet? Try Navidrome's public demo:
 `https://demo.navidrome.org`, user `demo`, password `demo`.
@@ -260,10 +262,14 @@ To the people whose reports and ideas shaped Aura:
 - [iSchack](https://github.com/iSchack): the Apple TV app, AirPlay on the Mac
 - [xkd88](https://github.com/xkd88): AirPlay to an Apple TV and a HomePod stereo pair
 - [eibhei](https://github.com/eibhei): favoriting the playing song from the widget and the Lock Screen
+- [vieirabiel](https://github.com/vieirabiel): AAC streaming
+- [LuckyRUS38](https://github.com/LuckyRUS38): picking up a queue on another device
 
 And to the people whose code is in Aura:
 
-- [Wai Han](https://github.com/waihankan): the search keyboard that goes away on scroll, the round close button, and the fix for two compile errors under Xcode 26.6
+- [Wai Han](https://github.com/waihankan): the search keyboard that goes away on scroll, the round close button, the fix for two compile errors under Xcode 26.6, and download progress on song rows
+- [rcky844](https://github.com/rcky844): iOS 18 and watchOS 11 support, the player bar on small screens, library actions in edit mode, and small-screen reports
+- [AYDJI](https://github.com/AYDJI): Discover Daily
 
 And to the people whose coffees on [Ko-fi](https://ko-fi.com/adrbn) keep Aura going: Greg and DummyHead.
 

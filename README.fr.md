@@ -153,6 +153,8 @@ Tout est gratuit, sans compte et sans achats intégrés.
 | Vérification NetEase du minutage des paroles | Non | Oui | Oui |
 | Télécharger | [App Store](https://apps.apple.com/app/apple-store/id6818241470?pt=129146420&mt=8&ct=github) | [Dernier IPA](https://github.com/adrbn/aura/releases/latest) | [DMG Mac](https://github.com/adrbn/aura/releases/download/mac-v1.8.0-build.620/Aura-mac-1.8.0-build.620.dmg) |
 
+Sous iOS 15 à 17 ? [rcky844](https://github.com/rcky844) maintient une version non officielle pour les anciens appareils : [ancient-ios-support](https://github.com/rcky844/aura/tree/ancient-ios-support).
+
 Chaque version demande un serveur [Navidrome](https://www.navidrome.org), ou n'importe quel serveur qui parle l'API
 Subsonic 1.16.1 (les extensions OpenSubsonic sont utilisées quand il les propose). Pas encore de serveur ? Essayez la
 démo publique de Navidrome : `https://demo.navidrome.org`, utilisateur `demo`, mot de passe `demo`.
@@ -266,10 +268,14 @@ Aux personnes dont les retours et les idées ont façonné Aura :
 - [iSchack](https://github.com/iSchack) : l'app Apple TV, AirPlay sur le Mac
 - [xkd88](https://github.com/xkd88) : AirPlay vers une Apple TV et une paire stéréo de HomePod
 - [eibhei](https://github.com/eibhei) : les favoris depuis le widget et l'écran verrouillé
+- [vieirabiel](https://github.com/vieirabiel) : le streaming en AAC
+- [LuckyRUS38](https://github.com/LuckyRUS38) : la reprise de la file sur un autre appareil
 
 Et aux personnes dont le code est dans Aura :
 
-- [Wai Han](https://github.com/waihankan) : le clavier de recherche qui se ferme au défilement, le bouton rond pour fermer, et la correction de deux erreurs de compilation sous Xcode 26.6
+- [Wai Han](https://github.com/waihankan) : le clavier de recherche qui se ferme au défilement, le bouton rond pour fermer, la correction de deux erreurs de compilation sous Xcode 26.6, et la progression des téléchargements sur les lignes de morceau
+- [rcky844](https://github.com/rcky844) : la prise en charge d'iOS 18 et watchOS 11, la barre du lecteur sur petits écrans, les actions de la bibliothèque en mode édition, et les signalements sur petits écrans
+- [AYDJI](https://github.com/AYDJI) : les Découvertes du jour
 
 Et aux personnes dont les cafés sur [Ko-fi](https://ko-fi.com/adrbn) font vivre Aura : Greg et DummyHead.
 

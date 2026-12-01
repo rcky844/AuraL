@@ -148,6 +148,8 @@ Radar 列出你的艺人的新发行，下载过的一切在没有信号时依�
 | NetEase 歌词时间轴检查 | 无 | 有 | 有 |
 | 下载 | [App Store](https://apps.apple.com/app/apple-store/id6818241470?pt=129146420&mt=8&ct=github) | [最新 IPA](https://github.com/adrbn/aura/releases/latest) | [Mac DMG](https://github.com/adrbn/aura/releases/download/mac-v1.8.0-build.620/Aura-mac-1.8.0-build.620.dmg) |
 
+还在用 iOS 15 至 17？[rcky844](https://github.com/rcky844) 维护着一个面向旧设备的非官方版本：[ancient-ios-support](https://github.com/rcky844/aura/tree/ancient-ios-support)。
+
 每个版本都需要一台 [Navidrome](https://www.navidrome.org) 服务器，或任何支持 Subsonic API 1.16.1 的服务器
 （服务器提供 OpenSubsonic 扩展时会使用）。还没有服务器？可以试试 Navidrome 的公开演示：
 `https://demo.navidrome.org`，用户名 `demo`，密码 `demo`。
@@ -248,6 +250,10 @@ Aura 做什么、长什么样由我决定，我阅读每一处更改，并在自
 - [willvebert](https://github.com/willvebert)：CarPlay 的按钮和返回导航、Siri 搜索、混音中的风格排除
 - [dominak3](https://github.com/dominak3)：自动切换服务器、可自定义的播放器按钮、喜爱歌曲下载、跟随手指滑动的迷你播放器、捷克语，以及大量错误报告
 - [eibhei](https://github.com/eibhei)：在小组件和锁定屏幕上收藏正在播放的歌曲
+- [vieirabiel](https://github.com/vieirabiel)：AAC 流媒体
+- [LuckyRUS38](https://github.com/LuckyRUS38)：在另一台设备上接着播放队列
+- [rcky844](https://github.com/rcky844)：支持 iOS 18 和 watchOS 11、小屏幕上的播放栏、编辑模式下的资料库操作
+- [AYDJI](https://github.com/AYDJI)：每日发现
 - [nClarke0101](https://github.com/nClarke0101)：自定义 HTTP 请求头、下载到 Apple Watch
 - [DMcWetty](https://github.com/DMcWetty)：同时使用多个音乐文件夹
 - [Dedeham](https://github.com/Dedeham)：返回时仍然保留的歌曲筛选

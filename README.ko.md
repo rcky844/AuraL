@@ -150,6 +150,8 @@ Apple Watch, CarPlay, Mac, Apple TV에 들어와요. 원래 음질 그대로 스
 | NetEase 가사 타이밍 확인 | 미지원 | 지원 | 지원 |
 | 다운로드 | [App Store](https://apps.apple.com/app/apple-store/id6818241470?pt=129146420&mt=8&ct=github) | [최신 IPA](https://github.com/adrbn/aura/releases/latest) | [Mac DMG](https://github.com/adrbn/aura/releases/download/mac-v1.8.0-build.620/Aura-mac-1.8.0-build.620.dmg) |
 
+iOS 15~17을 쓰고 있다면 [rcky844](https://github.com/rcky844) 님이 구형 기기용 비공식 빌드를 관리합니다: [ancient-ios-support](https://github.com/rcky844/aura/tree/ancient-ios-support).
+
 모든 빌드에는 [Navidrome](https://www.navidrome.org) 서버나 Subsonic API 1.16.1을 지원하는 서버가 필요해요
 (OpenSubsonic 확장을 제공하면 사용해요). 아직 서버가 없다면 Navidrome의 공개 데모를 써 보세요:
 `https://demo.navidrome.org`, 사용자 `demo`, 암호 `demo`.
@@ -253,6 +255,10 @@ Aura는 한 사람이 만드는 프로젝트로, Anthropic의 코딩 어시스�
 - [willvebert](https://github.com/willvebert): CarPlay의 버튼과 뒤로 가기 탐색, Siri 검색, 믹스의 장르 제외
 - [dominak3](https://github.com/dominak3): 자동 서버 전환, 사용자 지정 플레이어 버튼, 즐겨찾기 다운로드, 스와이프를 따라오는 미니 플레이어, 체코어, 그리고 많은 버그 보고
 - [eibhei](https://github.com/eibhei): 위젯과 잠금 화면에서 재생 중인 곡을 즐겨찾기
+- [vieirabiel](https://github.com/vieirabiel): AAC 스트리밍
+- [LuckyRUS38](https://github.com/LuckyRUS38): 다른 기기에서 대기열 이어 듣기
+- [rcky844](https://github.com/rcky844): iOS 18 및 watchOS 11 지원, 작은 화면의 플레이어 막대, 편집 모드의 보관함 동작
+- [AYDJI](https://github.com/AYDJI): 오늘의 발견
 - [nClarke0101](https://github.com/nClarke0101): 사용자 지정 HTTP 헤더, Apple Watch로 다운로드
 - [DMcWetty](https://github.com/DMcWetty): 여러 음악 폴더 동시 사용
 - [Dedeham](https://github.com/Dedeham): 돌아와도 유지되는 곡 필터

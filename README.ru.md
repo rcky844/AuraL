@@ -153,6 +153,8 @@ A до Z, интернет-радиостанции вашего сервера,
 | Проверка тайминга текстов через NetEase | Нет | Да | Да |
 | Скачать | [App Store](https://apps.apple.com/app/apple-store/id6818241470?pt=129146420&mt=8&ct=github) | [Последний IPA](https://github.com/adrbn/aura/releases/latest) | [DMG для Mac](https://github.com/adrbn/aura/releases/download/mac-v1.8.0-build.620/Aura-mac-1.8.0-build.620.dmg) |
 
+На iOS 15–17? [rcky844](https://github.com/rcky844) поддерживает неофициальную сборку для старых устройств: [ancient-ios-support](https://github.com/rcky844/aura/tree/ancient-ios-support).
+
 Любой версии нужен сервер [Navidrome](https://www.navidrome.org) или любой сервер с API Subsonic 1.16.1 (расширения
 OpenSubsonic используются, если сервер их предлагает). Сервера еще нет? Попробуйте публичную демо-версию Navidrome:
 `https://demo.navidrome.org`, пользователь `demo`, пароль `demo`.
@@ -259,6 +261,10 @@ Aura — проект одного человека, созданный с по�
 - [willvebert](https://github.com/willvebert): кнопки и навигация назад в CarPlay, поиск через Siri, исключение жанров из миксов
 - [dominak3](https://github.com/dominak3): автоматическое переключение сервера, настраиваемые кнопки плеера, загрузка Избранного, мини-плеер, следующий за жестом, чешский язык и множество сообщений об ошибках
 - [eibhei](https://github.com/eibhei): добавление играющей песни в избранное из виджета и с экрана блокировки
+- [vieirabiel](https://github.com/vieirabiel): потоковая передача в AAC
+- [LuckyRUS38](https://github.com/LuckyRUS38): продолжение очереди на другом устройстве
+- [rcky844](https://github.com/rcky844): поддержка iOS 18 и watchOS 11, панель плеера на маленьких экранах и действия медиатеки в режиме правки
+- [AYDJI](https://github.com/AYDJI): «Открытия дня»
 - [nClarke0101](https://github.com/nClarke0101): собственные HTTP-заголовки, загрузки на Apple Watch
 - [DMcWetty](https://github.com/DMcWetty): несколько папок с музыкой одновременно
 - [Dedeham](https://github.com/Dedeham): фильтры песен, которые сохраняются при возвращении

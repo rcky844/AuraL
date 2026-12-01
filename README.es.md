@@ -152,6 +152,8 @@ Todo gratis, sin cuenta y sin compras dentro de la app.
 | Comprobación de tiempos de letras con NetEase | No | Sí | Sí |
 | Descarga | [App Store](https://apps.apple.com/app/apple-store/id6818241470?pt=129146420&mt=8&ct=github) | [Último IPA](https://github.com/adrbn/aura/releases/latest) | [DMG para Mac](https://github.com/adrbn/aura/releases/download/mac-v1.8.0-build.620/Aura-mac-1.8.0-build.620.dmg) |
 
+¿En iOS 15 a 17? [rcky844](https://github.com/rcky844) mantiene una versión no oficial para dispositivos antiguos: [ancient-ios-support](https://github.com/rcky844/aura/tree/ancient-ios-support).
+
 Todas las versiones necesitan un servidor [Navidrome](https://www.navidrome.org), o cualquier servidor que hable la API
 de Subsonic 1.16.1 (se usan las extensiones de OpenSubsonic cuando las ofrece). ¿Aún no tienes servidor? Prueba la demo
 pública de Navidrome: `https://demo.navidrome.org`, usuario `demo`, contraseña `demo`.
@@ -259,6 +261,10 @@ A las personas cuyos informes e ideas dieron forma a Aura:
 - [willvebert](https://github.com/willvebert): los botones y la navegación hacia atrás de CarPlay, la búsqueda con Siri, los géneros excluidos de los mixes
 - [dominak3](https://github.com/dominak3): el cambio automático de servidor, los botones personalizables del reproductor, las descargas de Favoritos, el minirreproductor que sigue el gesto, el checo y muchos informes de errores
 - [eibhei](https://github.com/eibhei): marcar como favorita la canción en curso desde el widget y la pantalla bloqueada
+- [vieirabiel](https://github.com/vieirabiel): el streaming en AAC
+- [LuckyRUS38](https://github.com/LuckyRUS38): retomar la cola en otro dispositivo
+- [rcky844](https://github.com/rcky844): la compatibilidad con iOS 18 y watchOS 11, la barra del reproductor en pantallas pequeñas y las acciones de la biblioteca en modo edición
+- [AYDJI](https://github.com/AYDJI): los Descubrimientos del día
 - [nClarke0101](https://github.com/nClarke0101): las cabeceras HTTP personalizadas, las descargas en el Apple Watch
 - [DMcWetty](https://github.com/DMcWetty): varias carpetas de música a la vez
 - [Dedeham](https://github.com/Dedeham): filtros de canciones que se mantienen al volver

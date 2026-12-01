@@ -150,6 +150,8 @@ Radar、Wrapped、ダウンロード、イコライザ、メニューバーの�
 | NetEase による歌詞タイミングの確認 | なし | あり | あり |
 | ダウンロード | [App Store](https://apps.apple.com/app/apple-store/id6818241470?pt=129146420&mt=8&ct=github) | [最新の IPA](https://github.com/adrbn/aura/releases/latest) | [Mac 用 DMG](https://github.com/adrbn/aura/releases/download/mac-v1.8.0-build.620/Aura-mac-1.8.0-build.620.dmg) |
 
+iOS 15〜17 をお使いの場合は、[rcky844](https://github.com/rcky844) さんが古いデバイス向けの非公式ビルドを公開しています：[ancient-ios-support](https://github.com/rcky844/aura/tree/ancient-ios-support)。
+
 どの版にも [Navidrome](https://www.navidrome.org) サーバ、または Subsonic API 1.16.1 に対応したサーバが必要です
 （OpenSubsonic 拡張があれば使います）。まだサーバがない場合は Navidrome の公開デモを試せます：
 `https://demo.navidrome.org`、ユーザ `demo`、パスワード `demo`。
@@ -254,6 +256,10 @@ Aura は一人で作っているプロジェクトで、Anthropic のコーデ�
 - [willvebert](https://github.com/willvebert)：CarPlay のボタンと戻るナビゲーション、Siri 検索、ミックスからのジャンル除外
 - [dominak3](https://github.com/dominak3)：サーバの自動切り替え、カスタマイズできるプレーヤーボタン、お気に入りのダウンロード、スワイプに追従するミニプレーヤー、チェコ語、多数のバグ報告
 - [eibhei](https://github.com/eibhei)：ウィジェットとロック画面から再生中の曲をお気に入りに追加
+- [vieirabiel](https://github.com/vieirabiel)：AAC でのストリーミング
+- [LuckyRUS38](https://github.com/LuckyRUS38)：別のデバイスでキューの続きを再生
+- [rcky844](https://github.com/rcky844)：iOS 18 と watchOS 11 への対応、小さい画面でのプレーヤーバー、編集モードでのライブラリ操作
+- [AYDJI](https://github.com/AYDJI)：今日の発見
 - [nClarke0101](https://github.com/nClarke0101)：カスタム HTTP ヘッダ、Apple Watch へのダウンロード
 - [DMcWetty](https://github.com/DMcWetty)：複数のミュージックフォルダの同時使用
 - [Dedeham](https://github.com/Dedeham)：戻ってきても残る曲のフィルタ
