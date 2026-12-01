@@ -111,7 +111,7 @@ extension View {
     }
 
     /// Every pushed page gets the same immediate top-bar nudge, whether it is registered
-    /// by value, by item, or with a direct `NavigationLink`.
+    /// by value, by item, by a boolean binding, or with a direct `NavigationLink`.
     func auraSettledNavigationDestination<D: Hashable, C: View>(
         for data: D.Type,
         @ViewBuilder destination: @escaping (D) -> C
@@ -127,6 +127,15 @@ extension View {
     ) -> some View {
         navigationDestination(item: item) { value in
             destination(value).auraSettleTopBar()
+        }
+    }
+
+    func auraSettledNavigationDestination<C: View>(
+        isPresented: Binding<Bool>,
+        @ViewBuilder destination: @escaping () -> C
+    ) -> some View {
+        navigationDestination(isPresented: isPresented) {
+            destination().auraSettleTopBar()
         }
     }
 

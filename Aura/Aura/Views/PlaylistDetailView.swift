@@ -36,7 +36,9 @@ struct PlaylistDetailView: View {
                         // Cover + name sit at the top; the song list follows directly
                         // below the buttons rather than being pushed to mid-screen.
                         headerCover
-                        .frame(width: 200, height: 200)
+                        // The cover is drawn at 200 × Pad.scale; a 200 pt frame let it spill
+                        // over the title and the buttons on an iPad.
+                        .frame(width: 200 * Pad.scale, height: 200 * Pad.scale)
                         .coverMenu(cornerRadius: 12, actions: [
                             CoverMenuAction(title: String(localized: "Change Cover Art"), systemImage: "photo") {
                                 showCoverPicker = true
@@ -622,7 +624,7 @@ struct PlaylistDetailView: View {
             if isProcessingPhoto {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(.ultraThinMaterial)
-                    .frame(width: 200, height: 200)
+                    .frame(width: 200 * Pad.scale, height: 200 * Pad.scale)
                 ProgressView()
                     .scaleEffect(1.5)
                     .tint(.primary)
